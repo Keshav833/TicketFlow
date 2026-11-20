@@ -1,6 +1,38 @@
 from django.db import models
 from django.db.models import Q
-# Create your models here.
+from django.contrib.auth import get_user_model
+
+User = get_user_model()
+
+
+class Organizer(models.Model):
+    """Profile for event organizers"""
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name='organizer_profile',
+        help_text='User who is the organizer'
+    )
+    organization_name = models.CharField(
+        max_length=255,
+        help_text='Name of the organization'
+    )
+    bio = models.TextField(
+        blank=True,
+        help_text='Short biography or description'
+    )
+    verified = models.BooleanField(
+        default=False,
+        help_text='Whether this organizer has been verified by admin'
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['organization_name']
+
+    def __str__(self):
+        return self.organization_name
+
 
 class Venue(models.Model):
     name = models.CharField(max_length=200)
@@ -42,6 +74,15 @@ class Seat(models.Model):
 
 class Event(models.Model):
     name = models.CharField(max_length=200)
+
+    organizer = models.ForeignKey(
+        Organizer,
+        on_delete=models.PROTECT,
+        related_name='events',
+        null=True,
+        blank=True,
+        help_text='Organizer who created this event'
+    )
 
     venue = models.ForeignKey(
         Venue,
@@ -124,3 +165,57 @@ class EventSeat(models.Model):
 
     def __str__(self):
         return f"{self.event.name} - {self.seat}"
+
+
+class EventStaff(models.Model):
+    """
+    Assignment of staff members to events.
+    Staff can only check in customers for events they are explicitly assigned to.
+    """
+
+    class Role(models.TextChoices):
+        GATE_STAFF = 'gate_staff', 'Gate/Entry Staff'
+        ORGANIZER = 'event_organizer', 'Event Organizer'
+
+    event = models.ForeignKey(
+        Event,
+        on_delete=models.CASCADE,
+        related_name='staff_assignments',
+        help_text='Event this staff is assigned to'
+    )
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='event_staff_assignments',
+        help_text='Staff member assigned to this event'
+    )
+
+    role = models.CharField(
+        max_length=20,
+        choices=Role.choices,
+        default=Role.GATE_STAFF,
+        help_text='Role of this staff member at the event'
+    )
+
+    assigned_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='staff_assignments_created',
+        help_text='Admin who made this assignment'
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = [['event', 'user']]
+        ordering = ['event', 'user']
+        indexes = [
+            models.Index(fields=['event', 'user']),
+            models.Index(fields=['user', 'role']),
+        ]
+
+    def __str__(self):
+        return f"{self.user.username} - {self.event.name} ({self.get_role_display()})"
