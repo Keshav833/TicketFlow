@@ -42,6 +42,12 @@ class AuditLog(models.Model):
         STAFF_ASSIGNED_TO_EVENT = 'staff_assigned_event', 'Staff Assigned to Event'
         STAFF_REMOVED_FROM_EVENT = 'staff_removed_event', 'Staff Removed from Event'
 
+        # Event management
+        EVENT_CREATED = 'event_created', 'Event Created'
+        EVENT_UPDATED = 'event_updated', 'Event Updated'
+        EVENT_CANCELLED = 'event_cancelled', 'Event Cancelled'
+        EVENT_PUBLISHED = 'event_published', 'Event Published'
+
     actor = models.ForeignKey(
         User,
         on_delete=models.SET_NULL,
