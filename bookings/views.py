@@ -250,11 +250,11 @@ class RazorpayWebhookView(APIView):
             },
         },
     },
-    description="Verify a ticket and mark it as used.",
+    description="Verify a ticket and mark it as used. Staff must be assigned to the event.",
     tags=["Tickets"],
 )
 class TicketCheckInView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [IsAuthenticated]
     throttle_classes = [SafeScopedRateThrottle]
     throttle_scope = "ticket_checkin"
 
@@ -267,7 +267,9 @@ class TicketCheckInView(APIView):
         result = check_in_ticket(
             verification_token=serializer.validated_data[
                 "verification_token"
-            ]
+            ],
+            staff_user=request.user,
+            request=request,
         )
 
         return Response(

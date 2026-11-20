@@ -16,6 +16,16 @@ from bookings.models import (
 )
 
 
+def get_client_ip(request):
+    """
+    Extract client IP from request, accounting for proxies.
+    """
+    x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
+    if x_forwarded_for:
+        return x_forwarded_for.split(',')[0].strip()
+    return request.META.get('REMOTE_ADDR')
+
+
 class TicketCheckInConflict(APIException):
     status_code = 409
     default_detail = "Ticket cannot be checked in."
@@ -90,7 +100,21 @@ def generate_ticket_qr(ticket):
 
 
 @transaction.atomic
-def check_in_ticket(verification_token):
+def check_in_ticket(verification_token, staff_user=None, request=None):
+    """
+    Check in a ticket and mark it as used.
+    
+    Args:
+        verification_token: UUID of the ticket
+        staff_user: User performing the check-in
+        request: HTTP request object for extracting IP
+    
+    Logs the action to AuditLog for compliance.
+    """
+    from core.models import AuditLog
+    from events.models import EventStaff
+    from rest_framework.exceptions import PermissionDenied
+    
     try:
         ticket = (
             Ticket.objects
@@ -107,6 +131,22 @@ def check_in_ticket(verification_token):
         raise NotFound("Ticket not found.")
 
     booking = ticket.booking_item.booking
+    event = ticket.booking_item.event_seat.event
+
+    # Permission check: staff must be assigned to this event (unless admin)
+    if staff_user and staff_user.role == 'staff':
+        is_assigned = EventStaff.objects.filter(
+            event=event,
+            user=staff_user,
+            role=EventStaff.Role.GATE_STAFF
+        ).exists()
+        if not is_assigned:
+            logger.warning(
+                "Check-in rejected: staff user %s not assigned to event %s",
+                staff_user.username,
+                event.id,
+            )
+            raise PermissionDenied("You are not assigned to this event.")
 
     # Prevent duplicate or cancelled ticket check-ins.
     if ticket.status == Ticket.Status.USED:
@@ -114,6 +154,25 @@ def check_in_ticket(verification_token):
             "Duplicate check-in attempt for ticket %s",
             ticket.ticket_number,
         )
+        
+        # Log duplicate attempt
+        if staff_user:
+            ip_address = None
+            if request:
+                ip_address = get_client_ip(request)
+            AuditLog.log_action(
+                action=AuditLog.Action.TICKET_DUPLICATE_CHECK_IN,
+                actor=staff_user,
+                target_type='ticket',
+                target_id=ticket.id,
+                metadata={
+                    'ticket_number': ticket.ticket_number,
+                    'event_name': event.name,
+                    'first_used_at': ticket.used_at.isoformat() if ticket.used_at else None,
+                },
+                ip_address=ip_address,
+            )
+        
         raise TicketCheckInConflict(
             "Ticket has already been used."
         )
@@ -170,6 +229,25 @@ def check_in_ticket(verification_token):
         ticket.ticket_number,
         booking.id,
     )
+    
+    # Log successful check-in to AuditLog
+    if staff_user:
+        ip_address = None
+        if request:
+            ip_address = get_client_ip(request)
+        AuditLog.log_action(
+            action=AuditLog.Action.TICKET_CHECK_IN,
+            actor=staff_user,
+            target_type='ticket',
+            target_id=ticket.id,
+            metadata={
+                'ticket_number': ticket.ticket_number,
+                'event_name': event.name,
+                'seat': str(event_seat.seat),
+                'customer': booking.user.username,
+            },
+            ip_address=ip_address,
+        )
 
     return {
         "detail": "Ticket verified successfully.",
