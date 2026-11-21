@@ -114,6 +114,7 @@ export interface User {
   id: number
   username: string
   email: string
+  role?: 'admin' | 'organizer' | 'staff' | 'customer'
 }
 
 export interface TokenPair {

@@ -12,6 +12,9 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { SeatSelectionPage } from './pages/SeatSelectionPage'
 import { TicketDetailPage, TicketWalletPage } from './pages/TicketPages'
+import AdminDashboard from './pages/admin/AdminDashboard'
+import OrganizerDashboard from './pages/organizer/OrganizerDashboard'
+import StaffScanner from './pages/staff/StaffScanner'
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth()
@@ -81,6 +84,18 @@ export function App() {
           <Route path="profile" element={
             <ProtectedRoute><ProfilePage /></ProtectedRoute>
           } />
+          
+          {/* Phase 4: Dashboard Routes */}
+          <Route path="admin" element={
+            <ProtectedRoute><AdminDashboard /></ProtectedRoute>
+          } />
+          <Route path="organizer" element={
+            <ProtectedRoute><OrganizerDashboard /></ProtectedRoute>
+          } />
+          <Route path="staff/scanner" element={
+            <ProtectedRoute><StaffScanner /></ProtectedRoute>
+          } />
+          
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
