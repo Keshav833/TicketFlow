@@ -30,6 +30,7 @@ from bookings.dashboard import AdminDashboardStatsView
 urlpatterns = [
     path('admin/', admin.site.urls),
     path("api/", include("core.urls")),
+    path("api/", include("core.admin_urls")),
     path("api/", include("events.urls")),
     path("api/", include("events.organizer_urls")),
     path(
