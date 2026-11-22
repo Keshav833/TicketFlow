@@ -13,7 +13,9 @@ import { ProfilePage } from './pages/ProfilePage'
 import { SeatSelectionPage } from './pages/SeatSelectionPage'
 import { TicketDetailPage, TicketWalletPage } from './pages/TicketPages'
 import AdminDashboard from './pages/admin/AdminDashboard'
+import AdminDashboardEnhanced from './pages/admin/AdminDashboardEnhanced'
 import OrganizerDashboard from './pages/organizer/OrganizerDashboard'
+import OrganizerDashboardEnhanced from './pages/organizer/OrganizerDashboardEnhanced'
 import StaffScanner from './pages/staff/StaffScanner'
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
@@ -87,10 +89,10 @@ export function App() {
           
           {/* Phase 4: Dashboard Routes */}
           <Route path="admin" element={
-            <ProtectedRoute><AdminDashboard /></ProtectedRoute>
+            <ProtectedRoute><AdminDashboardEnhanced /></ProtectedRoute>
           } />
           <Route path="organizer" element={
-            <ProtectedRoute><OrganizerDashboard /></ProtectedRoute>
+            <ProtectedRoute><OrganizerDashboardEnhanced /></ProtectedRoute>
           } />
           <Route path="staff/scanner" element={
             <ProtectedRoute><StaffScanner /></ProtectedRoute>
