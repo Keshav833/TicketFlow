@@ -41,6 +41,14 @@ class AuditLog(models.Model):
         # Event staff assignment
         STAFF_ASSIGNED_TO_EVENT = 'staff_assigned_event', 'Staff Assigned to Event'
         STAFF_REMOVED_FROM_EVENT = 'staff_removed_event', 'Staff Removed from Event'
+        STAFF_INVITED = 'staff_invited', 'Staff Invited to Event'
+        STAFF_ACCEPTED = 'staff_accepted', 'Staff Accepted Invite'
+        STAFF_REVOKED = 'staff_revoked', 'Staff Access Revoked'
+
+        # Organizer applications
+        APPLICATION_SUBMITTED = 'application_submitted', 'Organizer Application Submitted'
+        APPLICATION_APPROVED = 'application_approved', 'Organizer Application Approved'
+        APPLICATION_REJECTED = 'application_rejected', 'Organizer Application Rejected'
 
         # Event management
         EVENT_CREATED = 'event_created', 'Event Created'
@@ -73,6 +81,7 @@ class AuditLog(models.Model):
             ('user', 'User'),
             ('event', 'Event'),
             ('event_staff', 'Event Staff'),
+            ('organizer_application', 'Organizer Application'),
         ],
         help_text='Type of object being acted upon'
     )
