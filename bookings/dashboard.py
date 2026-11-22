@@ -3,13 +3,13 @@ from decimal import Decimal
 
 from django.db.models import Count, Q, Sum
 from django.utils import timezone
-from rest_framework.permissions import IsAdminUser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from bookings.models import Booking, Payment, Ticket
 from config.throttling import SafeScopedRateThrottle
 from events.models import Event
+from core.permissions import IsAdminRole
 
 
 def _local_day_bounds(day):
@@ -19,7 +19,7 @@ def _local_day_bounds(day):
 
 
 class AdminDashboardStatsView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [IsAdminRole]
     throttle_classes = [SafeScopedRateThrottle]
     throttle_scope = "admin_dashboard"
 

@@ -4,9 +4,9 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
-from rest_framework.permissions import IsAdminUser
 from drf_spectacular.utils import extend_schema
 from config.throttling import SafeScopedRateThrottle
+from core.permissions import IsStaffRole, IsAssignedGateStaff
 
 from .serializers import (
     BookingSerializer,
@@ -250,11 +250,11 @@ class RazorpayWebhookView(APIView):
             },
         },
     },
-    description="Verify a ticket and mark it as used. Staff must be assigned to the event.",
+    description="Verify a ticket and mark it as used. Must be a staff member assigned to the event.",
     tags=["Tickets"],
 )
 class TicketCheckInView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStaffRole]
     throttle_classes = [SafeScopedRateThrottle]
     throttle_scope = "ticket_checkin"
 
