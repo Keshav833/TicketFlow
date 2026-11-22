@@ -465,10 +465,31 @@ class Ticket(models.Model):
         unique=True,
     )
 
+    # Phase 3: Add token_type and signed_token for JWT/HMAC support
+    class TokenType(models.TextChoices):
+        UUID = 'uuid', 'UUID (Legacy)'
+        SIGNED = 'signed', 'Signed JWT/HMAC'
+
     verification_token = models.UUIDField(
         default=uuid.uuid4,
         unique=True,
         editable=False,
+        help_text='Legacy UUID token (Phase 1 backward compat)'
+    )
+
+    token_type = models.CharField(
+        max_length=20,
+        choices=TokenType.choices,
+        default=TokenType.UUID,
+        help_text='Type of token: UUID (legacy) or Signed JWT/HMAC'
+    )
+
+    signed_token = models.CharField(
+        max_length=500,
+        blank=True,
+        null=True,
+        unique=True,
+        help_text='JWT or HMAC-signed token (Phase 3+)'
     )
 
     qr_code = models.ImageField(
@@ -481,6 +502,7 @@ class Ticket(models.Model):
         max_length=20,
         choices=Status.choices,
         default=Status.ISSUED,
+        db_index=True,
     )
 
     issued_at = models.DateTimeField(auto_now_add=True)
@@ -489,6 +511,12 @@ class Ticket(models.Model):
         null=True,
         blank=True,
     )
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['status', 'issued_at']),
+            models.Index(fields=['booking_item', 'status']),
+        ]
 
     def __str__(self):
         return f"Ticket {self.ticket_number} - {self.status}"
