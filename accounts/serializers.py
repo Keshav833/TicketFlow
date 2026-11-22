@@ -10,6 +10,7 @@ class MeSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     username = serializers.CharField()
     email = serializers.EmailField()
+    role = serializers.CharField(read_only=True)  # Include role in response but read-only
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(
@@ -59,5 +60,5 @@ class RegisterSerializer(serializers.ModelSerializer):
             username=validated_data["username"],
             email=validated_data["email"],
             password=validated_data["password"],
+            # role is NOT set here - defaults to CUSTOMER via User model
         )
-    
