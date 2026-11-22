@@ -167,11 +167,99 @@ class EventSeat(models.Model):
         return f"{self.event.name} - {self.seat}"
 
 
+class OrganizerApplication(models.Model):
+    """
+    Application for a customer to become an organizer.
+    One PENDING application per user at a time.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'Pending'
+        APPROVED = 'approved', 'Approved'
+        REJECTED = 'rejected', 'Rejected'
+
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name='organizer_application',
+        help_text='Customer applying to become an organizer'
+    )
+
+    organization_name = models.CharField(
+        max_length=255,
+        help_text='Name of the organization'
+    )
+
+    phone = models.CharField(
+        max_length=20,
+        blank=True,
+        help_text='Contact phone number'
+    )
+
+    description = models.TextField(
+        blank=True,
+        help_text='Description of the organization and event types'
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+        db_index=True,
+        help_text='Application status'
+    )
+
+    reviewed_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='reviewed_applications',
+        help_text='Admin who reviewed this application'
+    )
+
+    review_note = models.TextField(
+        blank=True,
+        help_text='Admin notes on approval or rejection reason'
+    )
+
+    reviewed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text='When the application was reviewed'
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+        help_text='When the application was submitted'
+    )
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['status', 'created_at']),
+            models.Index(fields=['user', 'status']),
+        ]
+
+    def __str__(self):
+        return f"{self.user.username} - {self.status}"
+
+
 class EventStaff(models.Model):
     """
-    Assignment of staff members to events.
-    Staff can only check in customers for events they are explicitly assigned to.
+    Invitation and assignment of staff members to events.
+    Staff can only check in customers for events they have an ACTIVE assignment for.
+    
+    Status flow:
+    - INVITED: Invite sent, awaiting acceptance
+    - ACTIVE: Accepted and currently assigned
+    - REVOKED: Removed from the event
     """
+
+    class Status(models.TextChoices):
+        INVITED = 'invited', 'Invited'
+        ACTIVE = 'active', 'Active'
+        REVOKED = 'revoked', 'Revoked'
 
     class Role(models.TextChoices):
         GATE_STAFF = 'gate_staff', 'Gate/Entry Staff'
@@ -186,9 +274,15 @@ class EventStaff(models.Model):
 
     user = models.ForeignKey(
         User,
-        on_delete=models.CASCADE,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         related_name='event_staff_assignments',
-        help_text='Staff member assigned to this event'
+        help_text='Staff member assigned to this event (null until accepted)'
+    )
+
+    email = models.EmailField(
+        help_text='Email of the invited staff member'
     )
 
     role = models.CharField(
@@ -198,24 +292,171 @@ class EventStaff(models.Model):
         help_text='Role of this staff member at the event'
     )
 
-    assigned_by = models.ForeignKey(
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.INVITED,
+        db_index=True,
+        help_text='Status of the invitation/assignment'
+    )
+
+    invite_token_hash = models.CharField(
+        max_length=64,
+        unique=True,
+        null=True,
+        blank=True,
+        help_text='SHA-256 hash of the invite token (never store raw token)'
+    )
+
+    invited_by = models.ForeignKey(
         User,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='staff_assignments_created',
-        help_text='Admin who made this assignment'
+        related_name='staff_invites_sent',
+        help_text='Organizer or admin who sent the invite'
     )
 
-    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text='When the invite expires (48h after creation)'
+    )
+
+    accepted_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text='When the invite was accepted'
+    )
+
+    revoked_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text='When the assignment was revoked'
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+        help_text='When the invite was created'
+    )
 
     class Meta:
-        unique_together = [['event', 'user']]
-        ordering = ['event', 'user']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['event', 'email'],
+                condition=Q(status__in=[Status.INVITED, Status.ACTIVE]),
+                name='unique_non_revoked_invite_per_event',
+                help_text='Only one non-revoked invite per email per event'
+            ),
+        ]
+        ordering = ['-created_at']
         indexes = [
-            models.Index(fields=['event', 'user']),
-            models.Index(fields=['user', 'role']),
+            models.Index(fields=['event', 'user', 'status']),
+            models.Index(fields=['email', 'status']),
+            models.Index(fields=['invite_token_hash']),
+            models.Index(fields=['user', 'status']),
         ]
 
     def __str__(self):
-        return f"{self.user.username} - {self.event.name} ({self.get_role_display()})"
+        return f"{self.email} - {self.event.name} ({self.status})"
+
+
+class ScanLog(models.Model):
+    """
+    Append-only audit trail of all ticket scan attempts.
+    Records every attempt, including failures, for compliance and debugging.
+    """
+
+    class Result(models.TextChoices):
+        VALID = 'valid', 'Valid Check-In'
+        DUPLICATE = 'duplicate', 'Duplicate Scan'
+        INVALID = 'invalid', 'Invalid Token'
+        CANCELLED = 'cancelled', 'Cancelled Booking'
+        REFUNDED = 'refunded', 'Refunded Booking'
+        WRONG_EVENT = 'wrong_event', 'Wrong Event'
+        OUTSIDE_WINDOW = 'outside_window', 'Outside Entry Window'
+        NOT_ASSIGNED = 'not_assigned', 'Staff Not Assigned'
+
+    ticket = models.ForeignKey(
+        'bookings.Ticket',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='scan_logs',
+        help_text='Ticket scanned (null if token was invalid)'
+    )
+
+    event = models.ForeignKey(
+        Event,
+        on_delete=models.CASCADE,
+        related_name='scan_logs',
+        help_text='Event where the scan occurred'
+    )
+
+    staff_user = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='scan_logs',
+        help_text='Staff member who performed the scan'
+    )
+
+    result = models.CharField(
+        max_length=20,
+        choices=Result.choices,
+        db_index=True,
+        help_text='Result of the scan attempt'
+    )
+
+    gate = models.CharField(
+        max_length=100,
+        blank=True,
+        help_text='Gate or entrance identifier (optional)'
+    )
+
+    scanned_at = models.DateTimeField(
+        auto_now_add=True,
+        db_index=True,
+        help_text='When the ticket was scanned'
+    )
+
+    device_info = models.CharField(
+        max_length=255,
+        blank=True,
+        help_text='Device or app identifier'
+    )
+
+    ip_address = models.GenericIPAddressField(
+        null=True,
+        blank=True,
+        help_text='Client IP address'
+    )
+
+    duplicate_of = models.ForeignKey(
+        'self',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='duplicate_scans',
+        help_text='If DUPLICATE, reference to the first scan'
+    )
+
+    metadata = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text='Additional context (e.g., error details)'
+    )
+
+    class Meta:
+        ordering = ['-scanned_at']
+        indexes = [
+            models.Index(fields=['event', 'scanned_at']),
+            models.Index(fields=['staff_user', 'scanned_at']),
+            models.Index(fields=['ticket', 'result']),
+            models.Index(fields=['result', 'scanned_at']),
+        ]
+        verbose_name_plural = 'Scan logs'
+
+    def __str__(self):
+        return f"{self.event.name} - {self.result} at {self.scanned_at}"
