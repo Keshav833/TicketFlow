@@ -5,6 +5,21 @@ from .views import (
     EventSeatListView,
     EventViewSet,
     VenueViewSet,
+    OrganizerEventCreateView,
+    OrganizerEventUpdateView,
+    OrganizerEventDeleteView,
+    OrganizerEventDetailView,
+    OrganizerEventListView,
+    OrganizerDashboardStatsView,
+    # Phase 2: Applications & Staff
+    OrganizerApplicationCreateView,
+    OrganizerApplicationListView,
+    OrganizerApplicationApproveView,
+    OrganizerApplicationRejectView,
+    EventStaffInviteView,
+    EventStaffAcceptInviteView,
+    EventStaffListView,
+    EventStaffRevokeView,
 )
 
 router = DefaultRouter()
@@ -12,10 +27,32 @@ router.register("events", EventViewSet, basename="event")
 router.register("venues", VenueViewSet, basename="venue")
 
 urlpatterns = [
+    # Public event browsing
     path(
         "events/<int:event_id>/seats/",
         EventSeatListView.as_view(),
         name="event-seats",
     ),
+    
+    # Organizer event management
+    path("organizer/events/create/", OrganizerEventCreateView.as_view(), name="organizer-event-create"),
+    path("organizer/events/", OrganizerEventListView.as_view(), name="organizer-event-list"),
+    path("organizer/events/<int:event_id>/", OrganizerEventDetailView.as_view(), name="organizer-event-detail"),
+    path("organizer/events/<int:event_id>/update/", OrganizerEventUpdateView.as_view(), name="organizer-event-update"),
+    path("organizer/events/<int:event_id>/delete/", OrganizerEventDeleteView.as_view(), name="organizer-event-delete"),
+    path("organizer/dashboard/stats/", OrganizerDashboardStatsView.as_view(), name="organizer-dashboard-stats"),
+    
+    # Phase 2: Organizer Applications
+    path("organizer/apply/", OrganizerApplicationCreateView.as_view(), name="organizer-apply"),
+    path("admin/organizer-applications/", OrganizerApplicationListView.as_view(), name="admin-organizer-applications"),
+    path("admin/organizer-applications/<int:app_id>/approve/", OrganizerApplicationApproveView.as_view(), name="admin-organizer-approve"),
+    path("admin/organizer-applications/<int:app_id>/reject/", OrganizerApplicationRejectView.as_view(), name="admin-organizer-reject"),
+    
+    # Phase 2: Event Staff Management
+    path("events/<int:event_id>/staff/invite/", EventStaffInviteView.as_view(), name="staff-invite"),
+    path("staff/accept-invite/", EventStaffAcceptInviteView.as_view(), name="staff-accept-invite"),
+    path("events/<int:event_id>/staff/", EventStaffListView.as_view(), name="staff-list"),
+    path("events/<int:event_id>/staff/<int:staff_id>/revoke/", EventStaffRevokeView.as_view(), name="staff-revoke"),
+    
     path("", include(router.urls)),
 ]

@@ -3,7 +3,7 @@ Serializers for event management, including organizer-specific operations.
 """
 
 from rest_framework import serializers
-from .models import Event, Venue, EventSeat, TicketTier, Organizer, EventStaff
+from .models import Event, Venue, EventSeat, TicketTier, Organizer, EventStaff, Seat
 from django.contrib.auth import get_user_model
 
 User = get_user_model()
@@ -13,6 +13,13 @@ class VenueSerializer(serializers.ModelSerializer):
     class Meta:
         model = Venue
         fields = ['id', 'name', 'address', 'city']
+
+
+class SeatSerializer(serializers.ModelSerializer):
+    """Serializer for individual seats in a venue"""
+    class Meta:
+        model = Seat
+        fields = ['id', 'venue', 'row', 'number']
 
 
 class TicketTierSerializer(serializers.ModelSerializer):
@@ -128,9 +135,9 @@ class EventCreateUpdateSerializer(serializers.ModelSerializer):
 
 
 class EventStaffSerializer(serializers.ModelSerializer):
-    username = serializers.CharField(source='user.username', read_only=True)
-    email = serializers.EmailField(source='user.email', read_only=True)
-    assigned_by_username = serializers.CharField(source='assigned_by.username', read_only=True, allow_null=True)
+    username = serializers.CharField(source='user.username', read_only=True, allow_null=True)
+    user_email = serializers.EmailField(source='user.email', read_only=True, allow_null=True)
+    invited_by_username = serializers.CharField(source='invited_by.username', read_only=True, allow_null=True)
 
     class Meta:
         model = EventStaff
@@ -139,9 +146,101 @@ class EventStaffSerializer(serializers.ModelSerializer):
             'user',
             'username',
             'email',
+            'user_email',
             'role',
-            'assigned_by',
-            'assigned_by_username',
+            'status',
+            'invited_by',
+            'invited_by_username',
+            'expires_at',
+            'accepted_at',
+            'revoked_at',
             'created_at',
         ]
-        read_only_fields = ['id', 'username', 'email', 'assigned_by_username', 'created_at']
+        read_only_fields = [
+            'id', 'username', 'user_email', 'invited_by_username',
+            'status', 'expires_at', 'accepted_at', 'revoked_at', 'created_at'
+        ]
+
+
+class EventStaffInviteSerializer(serializers.Serializer):
+    """Serializer for inviting staff to an event"""
+    email = serializers.EmailField()
+    role = serializers.ChoiceField(
+        choices=EventStaff.Role.choices,
+        default=EventStaff.Role.GATE_STAFF
+    )
+
+    def validate_email(self, value):
+        # Basic email validation beyond the EmailField
+        if not value or '@' not in value:
+            raise serializers.ValidationError("Invalid email address.")
+        return value.lower()
+
+
+class OrganizerApplicationSerializer(serializers.ModelSerializer):
+    """Serializer for organizer applications"""
+    username = serializers.CharField(source='user.username', read_only=True)
+    user_email = serializers.EmailField(source='user.email', read_only=True)
+    reviewed_by_username = serializers.CharField(source='reviewed_by.username', read_only=True, allow_null=True)
+
+    class Meta:
+        model = OrganizerApplication
+        fields = [
+            'id',
+            'user',
+            'username',
+            'user_email',
+            'organization_name',
+            'phone',
+            'description',
+            'status',
+            'reviewed_by',
+            'reviewed_by_username',
+            'review_note',
+            'reviewed_at',
+            'created_at',
+        ]
+        read_only_fields = [
+            'id', 'user', 'username', 'user_email', 'status',
+            'reviewed_by', 'reviewed_by_username', 'review_note',
+            'reviewed_at', 'created_at'
+        ]
+
+
+class OrganizerApplicationCreateSerializer(serializers.ModelSerializer):
+    """Serializer for submitting a new organizer application"""
+
+    class Meta:
+        model = OrganizerApplication
+        fields = [
+            'organization_name',
+            'phone',
+            'description',
+        ]
+
+    def validate_organization_name(self, value):
+        if not value or len(value.strip()) < 3:
+            raise serializers.ValidationError("Organization name must be at least 3 characters.")
+        return value
+
+    def create(self, validated_data):
+        # Set the user to the current request user
+        # This is done in the view, so we just return the data
+        return validated_data
+
+
+class OrganizerApplicationApproveSerializer(serializers.Serializer):
+    """Serializer for approving an organizer application"""
+    review_note = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        help_text="Optional notes on the approval"
+    )
+
+
+class OrganizerApplicationRejectSerializer(serializers.Serializer):
+    """Serializer for rejecting an organizer application"""
+    review_note = serializers.CharField(
+        required=True,
+        help_text="Reason for rejection (shown to applicant)"
+    )

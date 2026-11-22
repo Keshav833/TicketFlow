@@ -7,22 +7,29 @@ from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from django.utils import timezone
-from .models import Event, EventSeat, Seat, Venue, Organizer, EventStaff
+from .models import Event, EventSeat, Seat, Venue, Organizer, EventStaff, OrganizerApplication
 from rest_framework import generics
 from .filters import BoundedEventSearchFilter, EventFilter
 from bookings.models import Booking, BookingItem, Hold
 from drf_spectacular.utils import extend_schema
+import hashlib
+import secrets
+from datetime import timedelta
 
 from .serializers import (
     EventSeatSerializer,
-    EventSerializer,
+    EventListSerializer,
     SeatSerializer,
     VenueSerializer,
     EventDetailSerializer,
-    EventListSerializer,
     EventCreateUpdateSerializer,
     OrganizerSerializer,
     EventStaffSerializer,
+    EventStaffInviteSerializer,
+    OrganizerApplicationSerializer,
+    OrganizerApplicationCreateSerializer,
+    OrganizerApplicationApproveSerializer,
+    OrganizerApplicationRejectSerializer,
 )
 from .cache import (
     CACHE_MISS,
@@ -31,8 +38,17 @@ from .cache import (
     seat_availability_cache_key,
     set_cached_response,
 )
-from core.permissions import IsOrganizerRole, IsEventOrganizer
+from core.permissions import (
+    IsOrganizerRole,
+    IsEventOrganizer,
+    IsAdminRole,
+    IsEventOrganizerOrAdmin,
+    IsCustomer,
+)
 from core.models import AuditLog
+from django.contrib.auth import get_user_model
+
+User = get_user_model()
 
 # ReadOnlyModelViewSet automatically provides the list and retrieve actions.
 #  It does not provide create, update, or delete actions.
@@ -40,7 +56,7 @@ class EventViewSet(viewsets.ReadOnlyModelViewSet):
     # select_related("venue") fetches the related venue in the same SQL query using a join
     # Since our serializer reads venue.name, this helps avoid an extra database query for every event.
     queryset = Event.objects.select_related("venue").all()
-    serializer_class = EventSerializer
+    serializer_class = EventListSerializer
     permission_classes = [AllowAny]
     throttle_scope = "event_browsing"
 
@@ -453,3 +469,484 @@ class OrganizerDashboardStatsView(generics.GenericAPIView):
             'bookings_by_status': booking_by_status,
             'tickets_by_status': ticket_by_status,
         })
+
+
+# ============================================================================
+# PHASE 2: ORGANIZER APPLICATION & STAFF INVITE ENDPOINTS
+# ============================================================================
+
+
+@extend_schema(
+    request=OrganizerApplicationCreateSerializer,
+    responses={201: OrganizerApplicationSerializer},
+    description="Apply to become an event organizer. Users must have CUSTOMER role.",
+    tags=["Organizer Applications"],
+)
+class OrganizerApplicationCreateView(generics.CreateAPIView):
+    """Submit an application to become an event organizer"""
+    permission_classes = [IsAuthenticated, IsCustomer]
+    serializer_class = OrganizerApplicationCreateSerializer
+    throttle_scope = "organizer_apply"
+
+    def perform_create(self, serializer):
+        # Check if user already has a pending or approved application
+        existing_app = OrganizerApplication.objects.filter(
+            user=self.request.user,
+            status__in=[OrganizerApplication.Status.PENDING, OrganizerApplication.Status.APPROVED]
+        ).first()
+
+        if existing_app:
+            if existing_app.status == OrganizerApplication.Status.PENDING:
+                raise ValidationError("You already have a pending application.")
+            else:
+                raise ValidationError("Your application has already been approved.")
+
+        # Create the application
+        app = serializer.save(user=self.request.user)
+
+        # Log audit trail
+        AuditLog.log_action(
+            action=AuditLog.Action.APPLICATION_SUBMITTED,
+            actor=self.request.user,
+            target_type='organizer_application',
+            target_id=app.id,
+            metadata={
+                'organization_name': app.organization_name,
+            },
+            ip_address=self._get_client_ip(),
+        )
+
+    def get_serializer(self, *args, **kwargs):
+        return super().get_serializer(*args, **kwargs)
+
+    def _get_client_ip(self):
+        x_forwarded_for = self.request.META.get('HTTP_X_FORWARDED_FOR')
+        if x_forwarded_for:
+            return x_forwarded_for.split(',')[0].strip()
+        return self.request.META.get('REMOTE_ADDR')
+
+
+@extend_schema(
+    responses={200: OrganizerApplicationSerializer(many=True)},
+    description="List all organizer applications. Admins only.",
+    tags=["Admin - Applications"],
+)
+class OrganizerApplicationListView(generics.ListAPIView):
+    """List organizer applications (admin only)"""
+    permission_classes = [IsAuthenticated, IsAdminRole]
+    serializer_class = OrganizerApplicationSerializer
+    queryset = OrganizerApplication.objects.all().select_related('user', 'reviewed_by').order_by('-created_at')
+    filter_backends = [DjangoFilterBackend, filters.OrderingFilter]
+    filterset_fields = ['status']
+    ordering_fields = ['created_at', 'status']
+    throttle_scope = "admin_browse"
+
+
+@extend_schema(
+    request=OrganizerApplicationApproveSerializer,
+    responses={200: OrganizerApplicationSerializer},
+    description="Approve an organizer application. Creates Organizer profile and sets role to ORGANIZER.",
+    tags=["Admin - Applications"],
+)
+class OrganizerApplicationApproveView(generics.GenericAPIView):
+    """Approve an organizer application"""
+    permission_classes = [IsAuthenticated, IsAdminRole]
+    serializer_class = OrganizerApplicationApproveSerializer
+    queryset = OrganizerApplication.objects.all()
+    lookup_field = 'id'
+    lookup_url_kwarg = 'app_id'
+
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        app = self.get_object()
+
+        # Check if already approved
+        if app.status != OrganizerApplication.Status.PENDING:
+            raise ValidationError(f"Application is already {app.status}.")
+
+        # Check if Organizer profile already exists (shouldn't happen, but be safe)
+        if hasattr(app.user, 'organizer_profile'):
+            raise ValidationError("User already has an organizer profile.")
+
+        # Create Organizer profile
+        organizer = Organizer.objects.create(
+            user=app.user,
+            organization_name=app.organization_name,
+            bio=app.description,
+            verified=True  # Admin approval means verified
+        )
+
+        # Update user role to ORGANIZER
+        app.user.role = User.Role.ORGANIZER
+        app.user.save()
+
+        # Mark application as approved
+        app.status = OrganizerApplication.Status.APPROVED
+        app.reviewed_by = request.user
+        app.review_note = serializer.validated_data.get('review_note', '')
+        app.reviewed_at = timezone.now()
+        app.save()
+
+        # Log audit trail
+        AuditLog.log_action(
+            action=AuditLog.Action.APPLICATION_APPROVED,
+            actor=request.user,
+            target_type='organizer_application',
+            target_id=app.id,
+            metadata={
+                'user': app.user.username,
+                'organization': app.organization_name,
+            },
+            ip_address=self._get_client_ip(),
+        )
+
+        return Response(
+            OrganizerApplicationSerializer(app).data,
+            status=status.HTTP_200_OK
+        )
+
+    def _get_client_ip(self):
+        x_forwarded_for = self.request.META.get('HTTP_X_FORWARDED_FOR')
+        if x_forwarded_for:
+            return x_forwarded_for.split(',')[0].strip()
+        return self.request.META.get('REMOTE_ADDR')
+
+
+@extend_schema(
+    request=OrganizerApplicationRejectSerializer,
+    responses={200: OrganizerApplicationSerializer},
+    description="Reject an organizer application.",
+    tags=["Admin - Applications"],
+)
+class OrganizerApplicationRejectView(generics.GenericAPIView):
+    """Reject an organizer application"""
+    permission_classes = [IsAuthenticated, IsAdminRole]
+    serializer_class = OrganizerApplicationRejectSerializer
+    queryset = OrganizerApplication.objects.all()
+    lookup_field = 'id'
+    lookup_url_kwarg = 'app_id'
+
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        app = self.get_object()
+
+        # Check if already reviewed
+        if app.status != OrganizerApplication.Status.PENDING:
+            raise ValidationError(f"Application is already {app.status}.")
+
+        # Mark application as rejected
+        app.status = OrganizerApplication.Status.REJECTED
+        app.reviewed_by = request.user
+        app.review_note = serializer.validated_data['review_note']
+        app.reviewed_at = timezone.now()
+        app.save()
+
+        # Log audit trail
+        AuditLog.log_action(
+            action=AuditLog.Action.APPLICATION_REJECTED,
+            actor=request.user,
+            target_type='organizer_application',
+            target_id=app.id,
+            metadata={
+                'user': app.user.username,
+                'reason': app.review_note,
+            },
+            ip_address=self._get_client_ip(),
+        )
+
+        return Response(
+            OrganizerApplicationSerializer(app).data,
+            status=status.HTTP_200_OK
+        )
+
+    def _get_client_ip(self):
+        x_forwarded_for = self.request.META.get('HTTP_X_FORWARDED_FOR')
+        if x_forwarded_for:
+            return x_forwarded_for.split(',')[0].strip()
+        return self.request.META.get('REMOTE_ADDR')
+
+
+def _hash_invite_token(token):
+    """Hash an invite token using SHA-256"""
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def _generate_invite_token():
+    """Generate a secure 32-character hex token"""
+    return secrets.token_hex(16)
+
+
+@extend_schema(
+    request=EventStaffInviteSerializer,
+    responses={201: EventStaffSerializer},
+    description="Invite a staff member to an event. Event organizer or admin only.",
+    tags=["Event Staff"],
+)
+class EventStaffInviteView(generics.CreateAPIView):
+    """Invite a staff member to an event"""
+    permission_classes = [IsAuthenticated, IsEventOrganizerOrAdmin]
+    serializer_class = EventStaffInviteSerializer
+    throttle_scope = "staff_invite"
+
+    def get_event(self):
+        """Get the event from URL kwargs and check permissions"""
+        try:
+            event = Event.objects.get(id=self.kwargs['event_id'])
+        except Event.DoesNotExist:
+            raise NotFound("Event not found.")
+
+        # Check permission
+        self.check_object_permissions(self.request, event)
+        return event
+
+    def perform_create(self, serializer):
+        event = self.get_event()
+        email = serializer.validated_data['email']
+        role = serializer.validated_data.get('role', EventStaff.Role.GATE_STAFF)
+
+        # Check if an active invite already exists for this email/event
+        existing = EventStaff.objects.filter(
+            event=event,
+            email=email,
+            status__in=[EventStaff.Status.INVITED, EventStaff.Status.ACTIVE]
+        ).first()
+
+        if existing:
+            raise ValidationError(
+                f"This email already has a {existing.get_status_display().lower()} invitation for this event."
+            )
+
+        # Generate invite token and hash
+        token = _generate_invite_token()
+        token_hash = _hash_invite_token(token)
+        expires_at = timezone.now() + timedelta(hours=48)
+
+        # Create EventStaff record
+        staff = EventStaff.objects.create(
+            event=event,
+            email=email,
+            role=role,
+            status=EventStaff.Status.INVITED,
+            invite_token_hash=token_hash,
+            invited_by=self.request.user,
+            expires_at=expires_at,
+        )
+
+        # Store raw token in response (only shown once, never stored)
+        # We'll handle this in get_serializer_context
+        self.invite_token = token
+
+        # Log audit trail
+        AuditLog.log_action(
+            action=AuditLog.Action.STAFF_INVITED,
+            actor=self.request.user,
+            target_type='event_staff',
+            target_id=staff.id,
+            metadata={
+                'event_id': event.id,
+                'event_name': event.name,
+                'invited_email': email,
+                'role': role,
+            },
+            ip_address=self._get_client_ip(),
+        )
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        self.perform_create(serializer)
+
+        # Get the created staff object (most recent for this email/event)
+        event = self.get_event()
+        staff = EventStaff.objects.filter(
+            event=event,
+            email=serializer.validated_data['email'],
+            status=EventStaff.Status.INVITED
+        ).latest('created_at')
+
+        response_data = EventStaffSerializer(staff).data
+        # Include the raw token in the response (warning: only shown once)
+        response_data['invite_token'] = getattr(self, 'invite_token', None)
+        response_data['_note'] = 'Save the invite_token; it will not be shown again. Share it with the staff member to accept.'
+
+        return Response(response_data, status=status.HTTP_201_CREATED)
+
+    def _get_client_ip(self):
+        x_forwarded_for = self.request.META.get('HTTP_X_FORWARDED_FOR')
+        if x_forwarded_for:
+            return x_forwarded_for.split(',')[0].strip()
+        return self.request.META.get('REMOTE_ADDR')
+
+
+@extend_schema(
+    responses={200: EventStaffSerializer},
+    description="Accept a staff invite using an invite token.",
+    tags=["Event Staff"],
+)
+class EventStaffAcceptInviteView(generics.GenericAPIView):
+    """Accept a staff invite by token"""
+    permission_classes = [IsAuthenticated]
+    throttle_scope = "staff_accept_invite"
+
+    def post(self, request, *args, **kwargs):
+        token = request.data.get('token', '')
+
+        if not token:
+            raise ValidationError({"token": "Invite token is required."})
+
+        # Hash the token
+        token_hash = _hash_invite_token(token)
+
+        # Find the EventStaff record
+        try:
+            staff = EventStaff.objects.get(
+                invite_token_hash=token_hash,
+                status=EventStaff.Status.INVITED
+            )
+        except EventStaff.DoesNotExist:
+            raise ValidationError({"token": "Invalid or expired invite token."})
+
+        # Check if invite has expired
+        if staff.expires_at and staff.expires_at < timezone.now():
+            raise ValidationError({"token": "This invite has expired."})
+
+        # Check if the email matches the user's email (security: prevent transferring invites)
+        if staff.email.lower() != request.user.email.lower():
+            raise ValidationError({"email": "This invite was not sent to your email address."})
+
+        # Check if user's role allows staff assignment (don't override existing roles)
+        # Allow CUSTOMER or STAFF to accept; ORGANIZER and ADMIN shouldn't need staff invites
+        if request.user.role not in (User.Role.CUSTOMER, User.Role.STAFF):
+            raise PermissionDenied("You cannot accept a staff invite with your current role.")
+
+        # Update EventStaff record
+        staff.user = request.user
+        staff.status = EventStaff.Status.ACTIVE
+        staff.accepted_at = timezone.now()
+        staff.invite_token_hash = None  # Clear token hash after acceptance
+        staff.save()
+
+        # Update user role to STAFF if not already
+        if request.user.role != User.Role.STAFF:
+            request.user.role = User.Role.STAFF
+            request.user.save()
+
+        # Log audit trail
+        AuditLog.log_action(
+            action=AuditLog.Action.STAFF_ACCEPTED,
+            actor=request.user,
+            target_type='event_staff',
+            target_id=staff.id,
+            metadata={
+                'event_id': staff.event.id,
+                'event_name': staff.event.name,
+            },
+            ip_address=self._get_client_ip(),
+        )
+
+        return Response(
+            EventStaffSerializer(staff).data,
+            status=status.HTTP_200_OK
+        )
+
+    def _get_client_ip(self):
+        x_forwarded_for = self.request.META.get('HTTP_X_FORWARDED_FOR')
+        if x_forwarded_for:
+            return x_forwarded_for.split(',')[0].strip()
+        return self.request.META.get('REMOTE_ADDR')
+
+
+@extend_schema(
+    responses={200: EventStaffSerializer(many=True)},
+    description="List staff assigned to an event. Event organizer or admin only.",
+    tags=["Event Staff"],
+)
+class EventStaffListView(generics.ListAPIView):
+    """List staff for an event"""
+    permission_classes = [IsAuthenticated, IsEventOrganizerOrAdmin]
+    serializer_class = EventStaffSerializer
+    throttle_scope = "event_browsing"
+    filter_backends = [DjangoFilterBackend, filters.OrderingFilter]
+    filterset_fields = ['status', 'role']
+    ordering_fields = ['created_at', 'status', 'email']
+    ordering = ['-created_at']
+
+    def get_queryset(self):
+        event_id = self.kwargs.get('event_id')
+        try:
+            event = Event.objects.get(id=event_id)
+        except Event.DoesNotExist:
+            return EventStaff.objects.none()
+
+        # Check permission
+        self.check_object_permissions(self.request, event)
+
+        return EventStaff.objects.filter(event=event).select_related('user', 'invited_by').order_by('-created_at')
+
+
+@extend_schema(
+    responses={204: None},
+    description="Revoke staff access to an event. Event organizer or admin only.",
+    tags=["Event Staff"],
+)
+class EventStaffRevokeView(generics.GenericAPIView):
+    """Revoke a staff member's access to an event"""
+    permission_classes = [IsAuthenticated, IsEventOrganizerOrAdmin]
+    queryset = EventStaff.objects.all()
+    throttle_scope = "staff_manage"
+
+    def get_event(self):
+        """Get the event and check permissions"""
+        try:
+            event = Event.objects.get(id=self.kwargs['event_id'])
+        except Event.DoesNotExist:
+            raise NotFound("Event not found.")
+
+        self.check_object_permissions(self.request, event)
+        return event
+
+    def get_object(self):
+        """Get the EventStaff object"""
+        event = self.get_event()
+        try:
+            return EventStaff.objects.get(id=self.kwargs['staff_id'], event=event)
+        except EventStaff.DoesNotExist:
+            raise NotFound("Staff assignment not found.")
+
+    def post(self, request, *args, **kwargs):
+        staff = self.get_object()
+
+        # Check if already revoked
+        if staff.status == EventStaff.Status.REVOKED:
+            raise ValidationError("This staff member is already revoked.")
+
+        # Revoke the assignment
+        staff.status = EventStaff.Status.REVOKED
+        staff.revoked_at = timezone.now()
+        staff.save()
+
+        # Log audit trail
+        AuditLog.log_action(
+            action=AuditLog.Action.STAFF_REVOKED,
+            actor=request.user,
+            target_type='event_staff',
+            target_id=staff.id,
+            metadata={
+                'event_id': staff.event.id,
+                'event_name': staff.event.name,
+                'staff_email': staff.email,
+            },
+            ip_address=self._get_client_ip(),
+        )
+
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    def _get_client_ip(self):
+        x_forwarded_for = self.request.META.get('HTTP_X_FORWARDED_FOR')
+        if x_forwarded_for:
+            return x_forwarded_for.split(',')[0].strip()
+        return self.request.META.get('REMOTE_ADDR')
