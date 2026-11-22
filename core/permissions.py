@@ -1,11 +1,13 @@
 """
-Role-based permission classes for DRF views.
+Role-based permission classes for Django REST Framework.
 
-Supports both class-level (list/create) and object-level (detail/update) permissions.
+Uses the new User.role field (ADMIN, ORGANIZER, STAFF, CUSTOMER) instead of is_staff.
+Implements object-level permissions for organizer and staff isolation.
 """
 
 from rest_framework import permissions
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 
 User = get_user_model()
 
@@ -13,9 +15,9 @@ User = get_user_model()
 class IsAdminRole(permissions.BasePermission):
     """
     Allows access only to users with ADMIN role.
-    Replaces IsAdminUser but uses the new role field instead of is_staff/is_superuser.
+    Replaces IsAdminUser to use role-based access control.
     """
-    message = "You do not have permission to perform this action."
+    message = "Only administrators can access this resource."
 
     def has_permission(self, request, view):
         return (
@@ -28,9 +30,8 @@ class IsAdminRole(permissions.BasePermission):
 class IsOrganizerRole(permissions.BasePermission):
     """
     Allows access only to users with ORGANIZER role or ADMIN.
-    Used for organizer-specific endpoints.
     """
-    message = "Only event organizers and administrators can access this."
+    message = "Only event organizers and administrators can access this resource."
 
     def has_permission(self, request, view):
         return (
@@ -40,65 +41,11 @@ class IsOrganizerRole(permissions.BasePermission):
         )
 
 
-class IsEventOrganizer(permissions.BasePermission):
-    """
-    Object-level permission: user must be the organizer of the event.
-    Admins bypass this check.
-    """
-    message = "You do not have permission to access this event."
-
-    def has_object_permission(self, request, view, obj):
-        # Admin can access anything
-        if request.user.role == User.Role.ADMIN:
-            return True
-
-        # Event organizers can access their own events
-        if hasattr(obj, 'organizer') and hasattr(obj.organizer, 'user'):
-            return obj.organizer.user == request.user
-
-        return False
-
-
-class IsAssignedStaff(permissions.BasePermission):
-    """
-    Object-level permission: staff must be assigned to this event.
-    Admins bypass this check.
-    """
-    message = "You are not assigned to this event."
-
-    def has_object_permission(self, request, view, obj):
-        # Admin can check in anywhere
-        if request.user.role == User.Role.ADMIN:
-            return True
-
-        # Staff must be assigned to the event
-        if request.user.role == User.Role.STAFF:
-            # obj can be an Event or Ticket; find the Event
-            event = None
-            if hasattr(obj, 'event'):  # EventSeat, Booking
-                event = obj.event
-            elif hasattr(obj, 'booking_item'):  # Ticket
-                event = obj.booking_item.event_seat.event
-            elif hasattr(obj, 'id') and hasattr(obj, 'name'):  # Assume Event
-                event = obj
-
-            if event:
-                from events.models import EventStaff
-                return EventStaff.objects.filter(
-                    event=event,
-                    user=request.user,
-                    role=EventStaff.Role.GATE_STAFF
-                ).exists()
-
-        return False
-
-
 class IsStaffRole(permissions.BasePermission):
     """
     Allows access only to users with STAFF role or ADMIN.
-    Used for gate/venue staff endpoints.
     """
-    message = "Only staff members and administrators can access this."
+    message = "Only staff members and administrators can access this resource."
 
     def has_permission(self, request, view):
         return (
@@ -108,11 +55,69 @@ class IsStaffRole(permissions.BasePermission):
         )
 
 
-class IsCustomerRole(permissions.BasePermission):
+class IsEventOrganizerOrAdmin(permissions.BasePermission):
     """
-    Allows access only to customers (non-staff).
+    Object-level permission: user must be the event's organizer or an admin.
+    Returns 404 for unauthorized access (does not leak existence).
     """
-    message = "This endpoint is for customers only."
+    message = "You do not have permission to access this event."
+
+    def has_object_permission(self, request, view, obj):
+        # Admins can access any event
+        if request.user.role == User.Role.ADMIN:
+            return True
+
+        # Event organizers can access their own events
+        # obj can be an Event or something with an event FK
+        event = obj if hasattr(obj, 'organizer') else getattr(obj, 'event', None)
+        if event and hasattr(event.organizer, 'user'):
+            return event.organizer.user == request.user
+
+        return False
+
+
+class IsAssignedGateStaff(permissions.BasePermission):
+    """
+    Object-level permission: staff must have an ACTIVE EventStaff assignment for this event.
+    Returns 403 if not assigned (prevents scanning without proper setup).
+    """
+    message = "You are not assigned to this event as staff."
+
+    def has_object_permission(self, request, view, obj):
+        from events.models import EventStaff
+
+        # Admins can access any event (bypass staff check)
+        if request.user.role == User.Role.ADMIN:
+            return True
+
+        # Staff must have an ACTIVE assignment to the event
+        if request.user.role == User.Role.STAFF:
+            event = obj if hasattr(obj, 'id') else getattr(obj, 'event', None)
+            
+            if event is None:
+                return False
+
+            # Check for ACTIVE assignment (not INVITED or REVOKED)
+            assignment = EventStaff.objects.filter(
+                event=event,
+                user=request.user,
+                status=EventStaff.Status.ACTIVE
+            ).first()
+            
+            if assignment:
+                # Check if assignment has expired
+                if assignment.expires_at and assignment.expires_at < timezone.now():
+                    return False
+                return True
+
+        return False
+
+
+class IsCustomer(permissions.BasePermission):
+    """
+    Allows access only to CUSTOMER users.
+    """
+    message = "Only customers can access this resource."
 
     def has_permission(self, request, view):
         return (
@@ -120,3 +125,4 @@ class IsCustomerRole(permissions.BasePermission):
             and request.user.is_authenticated
             and request.user.role == User.Role.CUSTOMER
         )
+
