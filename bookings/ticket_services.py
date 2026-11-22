@@ -14,6 +14,7 @@ from bookings.models import (
     Payment,
     Ticket,
 )
+from events.models import ScanLog
 
 
 def get_client_ip(request):
@@ -98,165 +99,326 @@ def generate_ticket_qr(ticket):
     return ticket
 
 
+def _record_scan_log(ticket, event, staff_user, result, metadata=None, duplicate_of=None, request=None):
+    """
+    Helper to record a scan attempt to ScanLog.
+
+    Args:
+        ticket: Ticket object (can be None if invalid token)
+        event: Event object
+        staff_user: User performing the scan
+        result: ScanLog.Result choice
+        metadata: Additional context
+        duplicate_of: Reference to first scan if duplicate
+        request: HTTP request (for IP extraction)
+    """
+    ip_address = None
+    if request:
+        ip_address = get_client_ip(request)
+
+    ScanLog.objects.create(
+        ticket=ticket,
+        event=event,
+        staff_user=staff_user,
+        result=result,
+        duplicate_of=duplicate_of,
+        metadata=metadata or {},
+        ip_address=ip_address,
+    )
+
 
 @transaction.atomic
 def check_in_ticket(verification_token, staff_user=None, request=None):
     """
     Check in a ticket and mark it as used.
     
+    Phase 3: Hardened check-in with:
+    - Support for both UUID (legacy) and signed tokens
+    - Atomic duplicate detection (SELECT FOR UPDATE)
+    - ScanLog audit trail for every attempt
+    - Comprehensive validation order
+    
     Args:
-        verification_token: UUID of the ticket
+        verification_token: UUID or signed token of the ticket
         staff_user: User performing the check-in
         request: HTTP request object for extracting IP
     
-    Logs the action to AuditLog for compliance.
+    Returns:
+        dict: Check-in result with ticket and event details
+    
+    Raises:
+        TicketCheckInConflict: If ticket cannot be checked in
+        NotFound: If ticket not found
+        PermissionDenied: If user not assigned to event
     """
     from core.models import AuditLog
     from events.models import EventStaff
     from rest_framework.exceptions import PermissionDenied
+    from bookings.ticket_token_service import TicketTokenService, TokenSigningError
     
+    ticket = None
+    event = None
+    metadata = {}
+
     try:
-        ticket = (
-            Ticket.objects
-            .select_for_update(of=("self",))
-            .select_related(
-                "booking_item__booking",
-                "booking_item__event_seat__event",
-                "booking_item__event_seat__seat",
-            )
-            .get(verification_token=verification_token)
-        )
-    except Ticket.DoesNotExist:
-        logger.warning("Check-in attempted with an unknown ticket token")
-        raise NotFound("Ticket not found.")
+        # Phase 3: Handle both UUID and signed tokens
+        if TicketTokenService.is_signed_token(verification_token):
+            # Verify signed token and extract claims
+            try:
+                claims = TicketTokenService.verify_and_extract(verification_token)
+                ticket_id = claims.get('tid')
+                event_id = claims.get('eid')
+                metadata['token_type'] = 'signed'
+            except TokenSigningError as e:
+                metadata['error'] = str(e)
+                metadata['token_type'] = 'signed'
+                # Try to find event from request or default
+                event = None
+                _record_scan_log(
+                    ticket=None,
+                    event=event,
+                    staff_user=staff_user,
+                    result=ScanLog.Result.INVALID,
+                    metadata=metadata,
+                    request=request
+                )
+                raise NotFound(f"Invalid token: {str(e)}")
 
-    booking = ticket.booking_item.booking
-    event = ticket.booking_item.event_seat.event
+            # Fetch ticket with lock (atomic duplicate detection)
+            try:
+                ticket = (
+                    Ticket.objects
+                    .select_for_update(of=("self",))
+                    .select_related(
+                        "booking_item__booking",
+                        "booking_item__event_seat__event",
+                        "booking_item__event_seat__seat",
+                    )
+                    .get(id=ticket_id)
+                )
+            except Ticket.DoesNotExist:
+                metadata['ticket_id_from_token'] = ticket_id
+                _record_scan_log(
+                    ticket=None,
+                    event=None,
+                    staff_user=staff_user,
+                    result=ScanLog.Result.INVALID,
+                    metadata=metadata,
+                    request=request
+                )
+                raise NotFound("Ticket not found.")
 
-    # Permission check: staff must be assigned to this event (unless admin)
-    if staff_user and staff_user.role == 'staff':
-        is_assigned = EventStaff.objects.filter(
-            event=event,
-            user=staff_user,
-            role=EventStaff.Role.GATE_STAFF
-        ).exists()
-        if not is_assigned:
+        else:
+            # UUID token (legacy, Phase 1 backward compat)
+            metadata['token_type'] = 'uuid'
+            try:
+                ticket = (
+                    Ticket.objects
+                    .select_for_update(of=("self",))
+                    .select_related(
+                        "booking_item__booking",
+                        "booking_item__event_seat__event",
+                        "booking_item__event_seat__seat",
+                    )
+                    .get(verification_token=verification_token)
+                )
+            except Ticket.DoesNotExist:
+                logger.warning("Check-in attempted with an unknown ticket token")
+                _record_scan_log(
+                    ticket=None,
+                    event=None,
+                    staff_user=staff_user,
+                    result=ScanLog.Result.INVALID,
+                    metadata=metadata,
+                    request=request
+                )
+                raise NotFound("Ticket not found.")
+
+        booking = ticket.booking_item.booking
+        event = ticket.booking_item.event_seat.event
+
+        # Permission check: staff must be assigned to this event (unless admin)
+        if staff_user and staff_user.role == 'staff':
+            is_assigned = EventStaff.objects.filter(
+                event=event,
+                user=staff_user,
+                status=EventStaff.Status.ACTIVE
+            ).exists()
+            if not is_assigned:
+                logger.warning(
+                    "Check-in rejected: staff user %s not assigned to event %s",
+                    staff_user.username,
+                    event.id,
+                )
+                metadata['error'] = 'Staff not assigned to event'
+                _record_scan_log(
+                    ticket=ticket,
+                    event=event,
+                    staff_user=staff_user,
+                    result=ScanLog.Result.NOT_ASSIGNED,
+                    metadata=metadata,
+                    request=request
+                )
+                raise PermissionDenied("You are not assigned to this event.")
+
+        # Validation order (atomic, within transaction):
+        # 1. Check ticket status (duplicate detection)
+        if ticket.status == Ticket.Status.USED:
             logger.warning(
-                "Check-in rejected: staff user %s not assigned to event %s",
-                staff_user.username,
-                event.id,
+                "Duplicate check-in attempt for ticket %s",
+                ticket.ticket_number,
             )
-            raise PermissionDenied("You are not assigned to this event.")
+            
+            metadata['first_used_at'] = ticket.used_at.isoformat() if ticket.used_at else None
+            
+            # Find the first scan attempt for linking
+            first_scan = ScanLog.objects.filter(
+                ticket=ticket,
+                result=ScanLog.Result.VALID
+            ).order_by('scanned_at').first()
+            
+            _record_scan_log(
+                ticket=ticket,
+                event=event,
+                staff_user=staff_user,
+                result=ScanLog.Result.DUPLICATE,
+                metadata=metadata,
+                duplicate_of=first_scan,
+                request=request
+            )
+            
+            raise TicketCheckInConflict("Ticket has already been used.")
 
-    # Prevent duplicate or cancelled ticket check-ins.
-    if ticket.status == Ticket.Status.USED:
-        logger.warning(
-            "Duplicate check-in attempt for ticket %s",
+        if ticket.status == Ticket.Status.CANCELLED:
+            logger.warning(
+                "Check-in rejected: ticket %s is cancelled",
+                ticket.ticket_number,
+            )
+            metadata['error'] = 'Ticket cancelled'
+            _record_scan_log(
+                ticket=ticket,
+                event=event,
+                staff_user=staff_user,
+                result=ScanLog.Result.CANCELLED,
+                metadata=metadata,
+                request=request
+            )
+            raise TicketCheckInConflict("Ticket has been cancelled.")
+
+        # 2. Verify booking status
+        if booking.status != Booking.Status.CONFIRMED:
+            logger.warning(
+                "Check-in rejected: booking %s is not confirmed",
+                booking.id,
+            )
+            metadata['booking_status'] = booking.status
+            _record_scan_log(
+                ticket=ticket,
+                event=event,
+                staff_user=staff_user,
+                result=ScanLog.Result.WRONG_EVENT,
+                metadata=metadata,
+                request=request
+            )
+            raise TicketCheckInConflict("Booking is not confirmed.")
+
+        # 3. Verify payment status
+        payment_succeeded = Payment.objects.filter(
+            booking=booking,
+            status=Payment.Status.SUCCEEDED,
+        ).exists()
+
+        if not payment_succeeded:
+            logger.warning(
+                "Check-in rejected: payment not completed for booking %s",
+                booking.id,
+            )
+            metadata['error'] = 'Payment not completed'
+            _record_scan_log(
+                ticket=ticket,
+                event=event,
+                staff_user=staff_user,
+                result=ScanLog.Result.WRONG_EVENT,
+                metadata=metadata,
+                request=request
+            )
+            raise TicketCheckInConflict("Payment has not been completed.")
+
+        # Mark ticket as used (within transaction for atomicity)
+        ticket.status = Ticket.Status.USED
+        ticket.used_at = timezone.now()
+
+        ticket.save(
+            update_fields=[
+                "status",
+                "used_at",
+            ]
+        )
+
+        event_seat = ticket.booking_item.event_seat
+
+        logger.info(
+            "Ticket %s checked in successfully for booking %s",
             ticket.ticket_number,
+            booking.id,
         )
         
-        # Log duplicate attempt
+        # Log successful check-in
+        metadata['seat'] = str(event_seat.seat)
+        metadata['customer'] = booking.user.username
+        
+        _record_scan_log(
+            ticket=ticket,
+            event=event,
+            staff_user=staff_user,
+            result=ScanLog.Result.VALID,
+            metadata=metadata,
+            request=request
+        )
+        
+        # Also log to AuditLog for backward compatibility
         if staff_user:
             ip_address = None
             if request:
                 ip_address = get_client_ip(request)
             AuditLog.log_action(
-                action=AuditLog.Action.TICKET_DUPLICATE_CHECK_IN,
+                action=AuditLog.Action.TICKET_CHECK_IN,
                 actor=staff_user,
                 target_type='ticket',
                 target_id=ticket.id,
                 metadata={
                     'ticket_number': ticket.ticket_number,
                     'event_name': event.name,
-                    'first_used_at': ticket.used_at.isoformat() if ticket.used_at else None,
+                    'seat': str(event_seat.seat),
+                    'customer': booking.user.username,
                 },
                 ip_address=ip_address,
             )
-        
-        raise TicketCheckInConflict(
-            "Ticket has already been used."
-        )
 
-    if ticket.status == Ticket.Status.CANCELLED:
-        logger.warning(
-            "Check-in rejected: ticket %s is cancelled",
-            ticket.ticket_number,
-        )
-        raise TicketCheckInConflict(
-            "Ticket has been cancelled."
-        )
+        return {
+            "detail": "Ticket verified successfully.",
+            "ticket_number": ticket.ticket_number,
+            "status": ticket.status,
+            "event": event_seat.event.name,
+            "seat": str(event_seat.seat),
+            "used_at": ticket.used_at,
+        }
 
-    # Verify booking status.
-    if booking.status != Booking.Status.CONFIRMED:
-        logger.warning(
-            "Check-in rejected: booking %s is not confirmed",
-            booking.id,
-        )
-        raise TicketCheckInConflict(
-            "Booking is not confirmed."
-        )
-
-    # Verify successful payment.
-    payment_succeeded = Payment.objects.filter(
-        booking=booking,
-        status=Payment.Status.SUCCEEDED,
-    ).exists()
-
-    if not payment_succeeded:
-        logger.warning(
-            "Check-in rejected: payment not completed for booking %s",
-            booking.id,
-        )
-        raise TicketCheckInConflict(
-            "Payment has not been completed."
-        )
-
-    # Mark ticket as used.
-    ticket.status = Ticket.Status.USED
-    ticket.used_at = timezone.now()
-
-    ticket.save(
-        update_fields=[
-            "status",
-            "used_at",
-        ]
-    )
-
-    event_seat = ticket.booking_item.event_seat
-
-    logger.info(
-        "Ticket %s checked in successfully for booking %s",
-        ticket.ticket_number,
-        booking.id,
-    )
-    
-    # Log successful check-in to AuditLog
-    if staff_user:
-        ip_address = None
-        if request:
-            ip_address = get_client_ip(request)
-        AuditLog.log_action(
-            action=AuditLog.Action.TICKET_CHECK_IN,
-            actor=staff_user,
-            target_type='ticket',
-            target_id=ticket.id,
-            metadata={
-                'ticket_number': ticket.ticket_number,
-                'event_name': event.name,
-                'seat': str(event_seat.seat),
-                'customer': booking.user.username,
-            },
-            ip_address=ip_address,
-        )
-
-    return {
-        "detail": "Ticket verified successfully.",
-        "ticket_number": ticket.ticket_number,
-        "status": ticket.status,
-        "event": event_seat.event.name,
-        "seat": str(event_seat.seat),
-        "used_at": ticket.used_at,
-    }
+    except (TicketCheckInConflict, NotFound, PermissionDenied):
+        raise
+    except Exception as e:
+        logger.error(f"Unexpected error during check-in: {str(e)}")
+        if ticket and event:
+            metadata['unexpected_error'] = str(e)
+            _record_scan_log(
+                ticket=ticket,
+                event=event,
+                staff_user=staff_user,
+                result=ScanLog.Result.INVALID,
+                metadata=metadata,
+                request=request
+            )
+        raise TicketCheckInConflict(f"Check-in failed: {str(e)}")
 
 
 class TicketFileUnavailable(APIException):
