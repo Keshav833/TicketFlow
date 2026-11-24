@@ -6,8 +6,8 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('bookings', '0003_processing'),  # Adjust to actual previous migration
-    ]
+    ('bookings', '0016_payment_reconciliation'),
+]
 
     operations = [
         # Add new fields to Ticket for signed token support
