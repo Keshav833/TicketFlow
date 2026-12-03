@@ -138,3 +138,21 @@ export interface PaymentVerification {
   payment_status: string
   booking_status: BookingStatus
 }
+
+export type ApplicationStatus = 'pending' | 'approved' | 'rejected'
+
+export interface OrganizerApplication {
+  id: number
+  user: number
+  username: string
+  user_email: string
+  organization_name: string
+  phone: string
+  description: string
+  status: ApplicationStatus
+  reviewed_by: number | null
+  reviewed_by_username: string | null
+  review_note: string
+  reviewed_at: string | null
+  created_at: string
+}

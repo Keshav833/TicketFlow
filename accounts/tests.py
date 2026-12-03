@@ -47,3 +47,23 @@ def test_password_is_hashed():
     assert user.check_password("secretpassword123")
     #  uses Django's built-in cryptographic tool to double-check that the scrambled hash still accurately verifies and matches the original "secretpassword123" during login.
 
+
+@pytest.mark.django_db
+def test_me_view_returns_user_role():
+    user = User.objects.create_user(
+        username="organizer_user",
+        email="org@example.com",
+        password="secretpassword123",
+        role=User.Role.ORGANIZER,
+    )
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    response = client.get("/api/auth/me/")
+    assert response.status_code == 200
+    assert response.data["id"] == user.id
+    assert response.data["username"] == "organizer_user"
+    assert response.data["email"] == "org@example.com"
+    assert response.data["role"] == "organizer"
+
+

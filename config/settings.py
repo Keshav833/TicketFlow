@@ -83,7 +83,7 @@ if _env_bool("DJANGO_TRUST_X_FORWARDED_PROTO", False):
 TIME_ZONE = "Asia/Kolkata"
 
 # Redis connection details are shared, while each feature uses a separate DB.
-REDIS_URL = os.getenv("REDIS_URL", "redis://127.0.0.1:6379")
+REDIS_URL = os.getenv("REDIS_URL", "redis://127.0.0.1:6379/1")
 _redis_parts = urlsplit(REDIS_URL)
 
 
@@ -101,7 +101,7 @@ def _redis_database_url(database):
 CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", _redis_database_url(0))
 CELERY_RESULT_BACKEND = os.getenv(
     "CELERY_RESULT_BACKEND",
-    _redis_database_url(1),
+    _redis_database_url(2),
 )
 
 IS_RUNNING_TESTS = "pytest" in sys.argv[0] or "test" in sys.argv
@@ -131,13 +131,13 @@ CACHES = {
         "LOCATION": (
             "ticketflow-test-cache"
             if IS_RUNNING_TESTS
-            else _redis_database_url(2)
+            else REDIS_URL
         ),
         "OPTIONS": {} if IS_RUNNING_TESTS else {
             "socket_connect_timeout": float(
-                os.getenv("REDIS_CACHE_CONNECT_TIMEOUT", "1")
+                os.getenv("REDIS_CACHE_CONNECT_TIMEOUT", "0.2")
             ),
-            "socket_timeout": float(os.getenv("REDIS_CACHE_TIMEOUT", "1")),
+            "socket_timeout": float(os.getenv("REDIS_CACHE_TIMEOUT", "0.2")),
             "max_connections": int(os.getenv("REDIS_CACHE_MAX_CONNECTIONS", "100")),
         },
     },
@@ -207,7 +207,13 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "login": os.getenv("THROTTLE_LOGIN_RATE", "5/minute"),
         "auth_refresh": os.getenv("THROTTLE_AUTH_REFRESH_RATE", "30/minute"),
-        "registration": os.getenv("THROTTLE_REGISTRATION_RATE", "5/hour"),
+        "registration": os.getenv(
+            "THROTTLE_RATE_REGISTER",
+            os.getenv(
+                "THROTTLE_REGISTRATION_RATE",
+                "100/minute" if DEBUG else "10/minute",
+            ),
+        ),
         "event_browsing": os.getenv("THROTTLE_EVENT_BROWSING_RATE", "100/minute"),
         "seat_availability": os.getenv(
             "THROTTLE_SEAT_AVAILABILITY_RATE",
@@ -222,6 +228,16 @@ REST_FRAMEWORK = {
         "ticket_checkin": os.getenv("THROTTLE_TICKET_CHECKIN_RATE", "10/minute"),
         "booking_cancel": os.getenv("THROTTLE_BOOKING_CANCEL_RATE", "10/minute"),
         "admin_dashboard": os.getenv("THROTTLE_ADMIN_DASHBOARD_RATE", "60/minute"),
+        "admin_browse": os.getenv("THROTTLE_ADMIN_BROWSE_RATE", "120/minute"),
+        "admin_write": os.getenv("THROTTLE_ADMIN_WRITE_RATE", "60/minute"),
+        "organizer_dashboard": os.getenv("THROTTLE_ORGANIZER_DASHBOARD_RATE", "60/minute"),
+        "organizer_apply": os.getenv("THROTTLE_ORGANIZER_APPLY_RATE", "10/hour"),
+        "event_create": os.getenv("THROTTLE_EVENT_CREATE_RATE", "20/hour"),
+        "event_update": os.getenv("THROTTLE_EVENT_UPDATE_RATE", "30/hour"),
+        "event_delete": os.getenv("THROTTLE_EVENT_DELETE_RATE", "20/hour"),
+        "staff_invite": os.getenv("THROTTLE_STAFF_INVITE_RATE", "30/hour"),
+        "staff_accept_invite": os.getenv("THROTTLE_STAFF_ACCEPT_RATE", "20/hour"),
+        "staff_manage": os.getenv("THROTTLE_STAFF_MANAGE_RATE", "30/hour"),
     },
     # Do not trust client-supplied X-Forwarded-For unless a trusted proxy count
     # is explicitly configured and the proxy sanitizes that header.

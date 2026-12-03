@@ -125,6 +125,20 @@ class TestOrganizerApplicationCreate:
         assert app.status == OrganizerApplication.Status.PENDING
         assert app.reviewed_by is None
 
+        # Verify GET returns this application
+        get_resp = api_client.get('/api/organizer/apply/')
+        assert get_resp.status_code == status.HTTP_200_OK
+        assert get_resp.data['id'] == app.id
+        assert get_resp.data['organization_name'] == 'My Event Company'
+        assert get_resp.data['status'] == 'pending'
+
+    def test_customer_without_application_returns_null(self, api_client, customer_user):
+        """CUSTOMER without an application receives 200 OK with None"""
+        api_client.force_authenticate(user=customer_user)
+        response = api_client.get('/api/organizer/apply/')
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data is None
+
     def test_organizer_cannot_apply(self, api_client, organizer_user):
         """ORGANIZER cannot submit an application (not IsCustomer)"""
         api_client.force_authenticate(user=organizer_user)

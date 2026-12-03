@@ -26,9 +26,11 @@ export function SkeletonCards({ count = 3 }: { count?: number }) {
 }
 
 export function ErrorState({
+  title = "We couldn’t load this",
   message,
   onRetry,
 }: {
+  title?: string
   message: string
   onRetry?: () => void
 }) {
@@ -36,7 +38,7 @@ export function ErrorState({
     <div className="feedback-card error-card" role="alert">
       <span className="feedback-icon"><AlertCircle size={21} /></span>
       <div>
-        <h2>We couldn’t load this</h2>
+        <h2>{title}</h2>
         <p>{message}</p>
         {onRetry && (
           <button className="button button-secondary button-small" onClick={onRetry}>

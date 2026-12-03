@@ -7,6 +7,7 @@ from rest_framework.permissions import AllowAny
 from drf_spectacular.utils import extend_schema
 from config.throttling import SafeScopedRateThrottle
 from core.permissions import IsStaffRole, IsAssignedGateStaff
+from core.permissions import IsAdminRole
 
 from .serializers import (
     BookingSerializer,
@@ -190,7 +191,7 @@ class VerifyPaymentView(APIView):
     tags=["Payments"],
 )
 class StaffPaymentReconcileView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [IsAdminRole]
     throttle_classes = [SafeScopedRateThrottle]
     throttle_scope = "payment_reconcile"
 

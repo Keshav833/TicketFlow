@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { LoadingState, ErrorState } from '../Feedback'
 import { AlertTriangle, CheckCircle } from 'lucide-react'
 import type { RefundTracking, RefundRecord } from '../../types/dashboards'
+import { api } from '../../api'
 
 export default function AdminRefundTracking() {
   const [data, setData] = useState<RefundTracking | null>(null)
@@ -16,15 +17,10 @@ export default function AdminRefundTracking() {
   const fetchRefunds = async () => {
     try {
       setLoading(true)
-      const params = new URLSearchParams()
-      if (statusFilter) params.append('status', statusFilter)
-      params.append('page_size', '50')
+      const params: Record<string, string> = { page_size: '50' }
+      if (statusFilter) params.status = statusFilter
 
-      const response = await fetch(`/api/admin/tracking/refunds/?${params}`, {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('access_token')}` },
-      })
-      if (!response.ok) throw new Error('Failed to load refunds')
-      const apiData = await response.json()
+      const { data: apiData } = await api.adminRefundTracking(params)
       setData(apiData)
       setError(null)
     } catch (err) {
@@ -63,12 +59,12 @@ export default function AdminRefundTracking() {
       {/* Filter */}
       <div className="bg-white rounded-lg shadow p-4">
         <label className="block text-sm font-semibold text-gray-900 mb-3">Filter by Status</label>
-        <div className="flex gap-2">
-          {['', 'pending', 'approved', 'completed', 'failed'].map((status) => (
+        <div className="flex gap-2 flex-wrap">
+          {['', 'pending', 'submitted', 'processed', 'failed'].map((status) => (
             <button
               key={status}
               onClick={() => setStatusFilter(status)}
-              className={`px-4 py-2 rounded-lg font-medium ${
+              className={`px-4 py-2 rounded-lg font-medium capitalize ${
                 statusFilter === status
                   ? 'bg-blue-600 text-white'
                   : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
@@ -92,11 +88,12 @@ export default function AdminRefundTracking() {
                 <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Status</th>
                 <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Reason</th>
                 <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Created</th>
+                <th className="px-6 py-3 text-right text-sm font-semibold text-gray-900">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
               {data.refunds.map((refund) => (
-                <RefundRow key={refund.id} refund={refund} />
+                <RefundRow key={refund.id} refund={refund} onUpdated={fetchRefunds} />
               ))}
             </tbody>
           </table>
@@ -106,19 +103,58 @@ export default function AdminRefundTracking() {
   )
 }
 
-function RefundRow({ refund }: { refund: RefundRecord }) {
+function RefundRow({ refund, onUpdated }: { refund: RefundRecord; onUpdated: () => void }) {
+  const [updating, setUpdating] = useState(false)
+
+  const handleStatusUpdate = async (newStatus: 'submitted' | 'failed') => {
+    try {
+      setUpdating(true)
+      await api.adminUpdateRefundStatus(
+        refund.id,
+        newStatus,
+        newStatus === 'failed' ? 'Rejected by admin' : 'Approved by admin',
+      )
+      onUpdated()
+    } finally {
+      setUpdating(false)
+    }
+  }
+
   return (
     <tr className="hover:bg-gray-50">
-      <td className="px-6 py-4 text-sm font-mono text-gray-900">#{refund.id}</td>
+      <td className="px-6 py-4 text-sm font-mono text-gray-900">
+        #{refund.id}
+        <span className="block text-xs text-gray-500">Booking #{refund.booking_id}</span>
+      </td>
       <td className="px-6 py-4 text-sm text-gray-900">{refund.customer}</td>
       <td className="px-6 py-4 text-sm font-semibold text-gray-900">${refund.amount}</td>
       <td className="px-6 py-4">
         <StatusBadge status={refund.status} />
       </td>
       <td className="px-6 py-4 text-sm text-gray-600">
-        <div className="max-w-xs truncate">{refund.reason}</div>
+        <div className="max-w-xs truncate">{refund.reason || refund.failed_reason || '—'}</div>
       </td>
       <td className="px-6 py-4 text-sm text-gray-600">{new Date(refund.created_at).toLocaleDateString()}</td>
+      <td className="px-6 py-4 text-right">
+        {refund.status === 'pending' && (
+          <div className="inline-flex gap-2">
+            <button
+              disabled={updating}
+              onClick={() => handleStatusUpdate('submitted')}
+              className="px-2.5 py-1 bg-blue-50 text-blue-700 rounded text-xs font-medium hover:bg-blue-100 disabled:opacity-50"
+            >
+              Submit
+            </button>
+            <button
+              disabled={updating}
+              onClick={() => handleStatusUpdate('failed')}
+              className="px-2.5 py-1 bg-red-50 text-red-700 rounded text-xs font-medium hover:bg-red-100 disabled:opacity-50"
+            >
+              Reject
+            </button>
+          </div>
+        )}
+      </td>
     </tr>
   )
 }
@@ -157,7 +193,9 @@ function SummaryCard({
 function StatusBadge({ status }: { status: string }) {
   const colors: Record<string, string> = {
     pending: 'bg-yellow-100 text-yellow-800',
+    submitted: 'bg-blue-100 text-blue-800',
     approved: 'bg-blue-100 text-blue-800',
+    processed: 'bg-green-100 text-green-800',
     completed: 'bg-green-100 text-green-800',
     failed: 'bg-red-100 text-red-800',
   }

@@ -349,7 +349,7 @@ export const AdminDashboardEnhanced: React.FC = () => {
                 </thead>
                 <tbody>
                   {refunds
-                    .filter(r => refundFilter === 'all' || r.status.toLowerCase() === refundFilter.toUpperCase())
+                    .filter(r => refundFilter === 'all' || r.status.toLowerCase() === refundFilter)
                     .map(refund => (
                       <tr key={refund.id} className="border-b hover:bg-gray-50">
                         <td className="px-4 py-3">{refund.booking_id}</td>
@@ -357,8 +357,8 @@ export const AdminDashboardEnhanced: React.FC = () => {
                         <td className="px-4 py-3">₹{refund.amount}</td>
                         <td className="px-4 py-3">
                           <span className={`px-2 py-1 rounded text-xs font-medium ${
-                            refund.status === 'PENDING' ? 'bg-yellow-100 text-yellow-800' :
-                            refund.status === 'PROCESSED' ? 'bg-green-100 text-green-800' :
+                            refund.status.toLowerCase() === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                            refund.status.toLowerCase() === 'processed' ? 'bg-green-100 text-green-800' :
                             'bg-red-100 text-red-800'
                           }`}>
                             {refund.status}
@@ -366,9 +366,9 @@ export const AdminDashboardEnhanced: React.FC = () => {
                         </td>
                         <td className="px-4 py-3">{new Date(refund.requested_at).toLocaleDateString()}</td>
                         <td className="px-4 py-3">
-                          {refund.status === 'PENDING' && (
+                          {refund.status.toLowerCase() === 'pending' && (
                             <button
-                              onClick={() => handleRefundStatusUpdate(refund.id, 'SUBMITTED')}
+                              onClick={() => handleRefundStatusUpdate(refund.id, 'submitted')}
                               className="text-blue-600 hover:text-blue-800 font-medium"
                             >
                               Approve

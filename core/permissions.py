@@ -126,3 +126,18 @@ class IsCustomer(permissions.BasePermission):
             and request.user.role == User.Role.CUSTOMER
         )
 
+
+class IsEventOrganizer(permissions.BasePermission):
+    """Object-level permission: user must be the event's organizer (not admins).
+    Used for organizer-specific operations.
+    """
+    message = "You do not have permission to access this event."
+
+    def has_object_permission(self, request, view, obj):
+        # Event organizers can access their own events
+        # obj can be an Event or something with an event FK
+        event = obj if hasattr(obj, 'organizer') else getattr(obj, 'event', None)
+        if event and hasattr(event.organizer, 'user'):
+            return event.organizer.user == request.user
+
+        return False

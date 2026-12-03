@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ErrorState } from '../Feedback'
 import { AlertCircle } from 'lucide-react'
+import { api } from '../../api'
 
 interface Props {
   onEventCreated: () => void
@@ -35,19 +36,7 @@ export default function OrganizerEventForm({ onEventCreated }: Props) {
 
     try {
       setLoading(true)
-      const response = await fetch('/api/organizer/events/create/', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(formData),
-      })
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.detail || 'Failed to create event')
-      }
+      await api.createOrganizerEvent(formData)
 
       // Reset form
       setFormData({

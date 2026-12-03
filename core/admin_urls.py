@@ -7,9 +7,20 @@ from .admin_views import (
     AdminUserListView,
     AdminUserRoleAssignmentView,
     AdminStaffAssignmentView,
+    AdminStaffAssignmentDetailView,
     AdminPaymentAnalyticsView,
     AdminRefundTrackingView,
     AdminSystemHealthView,
+    AdminEventListView,
+    AdminEventDetailView,
+    AdminBookingListView,
+    AdminTicketListView,
+)
+from bookings.admin_dashboard import (
+    AdminAuditLogListView,
+    AdminRefundListView,
+    AdminRefundUpdateView,
+    AdminEventAnalyticsView,
 )
 
 urlpatterns = [
@@ -31,8 +42,40 @@ urlpatterns = [
         AdminStaffAssignmentView.as_view(),
         name='admin-staff-assignment'
     ),
+    path(
+        'admin/staff-assignments/<int:assignment_id>/',
+        AdminStaffAssignmentDetailView.as_view(),
+        name='admin-staff-assignment-detail'
+    ),
 
-    # Analytics & Tracking
+    # Events, bookings & tickets oversight
+    path(
+        'admin/events/',
+        AdminEventListView.as_view(),
+        name='admin-event-list'
+    ),
+    path(
+        'admin/events/analytics/',
+        AdminEventAnalyticsView.as_view(),
+        name='admin-event-analytics'
+    ),
+    path(
+        'admin/events/<int:event_id>/',
+        AdminEventDetailView.as_view(),
+        name='admin-event-detail'
+    ),
+    path(
+        'admin/bookings/',
+        AdminBookingListView.as_view(),
+        name='admin-booking-list'
+    ),
+    path(
+        'admin/tickets/',
+        AdminTicketListView.as_view(),
+        name='admin-ticket-list'
+    ),
+
+    # Analytics, Refunds & Audit Log
     path(
         'admin/analytics/payments/',
         AdminPaymentAnalyticsView.as_view(),
@@ -42,6 +85,21 @@ urlpatterns = [
         'admin/tracking/refunds/',
         AdminRefundTrackingView.as_view(),
         name='admin-refund-tracking'
+    ),
+    path(
+        'admin/refunds/',
+        AdminRefundListView.as_view(),
+        name='admin-refund-list'
+    ),
+    path(
+        'admin/refunds/<int:refund_id>/update/',
+        AdminRefundUpdateView.as_view(),
+        name='admin-refund-update'
+    ),
+    path(
+        'admin/audit-log/',
+        AdminAuditLogListView.as_view(),
+        name='admin-audit-log'
     ),
 
     # System health

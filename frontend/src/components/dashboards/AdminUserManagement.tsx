@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { LoadingState, ErrorState } from '../Feedback'
 import { Search, ChevronDown, Award } from 'lucide-react'
 import type { AdminUser, PaginationParams } from '../../types/dashboards'
+import { api } from '../../api'
 
 export default function AdminUserManagement() {
   const [users, setUsers] = useState<AdminUser[]>([])
@@ -9,7 +10,7 @@ export default function AdminUserManagement() {
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [selectedUser, setSelectedUser] = useState<number | null>(null)
-  const [newRole, setNewRole] = useState<string>('')
+  const [statusMessage, setStatusMessage] = useState<string | null>(null)
 
   useEffect(() => {
     fetchUsers()
@@ -18,15 +19,10 @@ export default function AdminUserManagement() {
   const fetchUsers = async () => {
     try {
       setLoading(true)
-      const params = new URLSearchParams()
-      if (search) params.append('search', search)
-      params.append('page_size', '50')
+      const params: Record<string, string> = { page_size: '50' }
+      if (search) params.search = search
 
-      const response = await fetch(`/api/admin/users/?${params}`, {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('access_token')}` },
-      })
-      if (!response.ok) throw new Error('Failed to load users')
-      const data = await response.json()
+      const { data } = await api.adminUsers(params)
       setUsers(data.results || data)
       setError(null)
     } catch (err) {
@@ -36,21 +32,14 @@ export default function AdminUserManagement() {
     }
   }
 
-  const handleRoleChange = async (userId: number, role: string, reason: string = '') => {
+  const handleRoleChange = async (userId: number, username: string, role: string, reason: string = '') => {
     try {
-      const response = await fetch(`/api/admin/users/${userId}/role/`, {
-        method: 'PATCH',
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ role, reason }),
-      })
-      if (!response.ok) throw new Error('Failed to update role')
-      
-      setUsers(users.map(u => u.id === userId ? { ...u, role } : u))
+      setError(null)
+      setStatusMessage(null)
+      await api.updateUserRole(userId, role, reason)
+      setUsers(users.map(u => u.id === userId ? { ...u, role: role as AdminUser['role'], role_display: role } : u))
       setSelectedUser(null)
-      setNewRole('')
+      setStatusMessage(`Updated ${username}'s role to ${role}.`)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update role')
     }
@@ -72,6 +61,11 @@ export default function AdminUserManagement() {
         </div>
       </div>
 
+      {statusMessage && (
+        <div className="bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-lg text-sm">
+          {statusMessage}
+        </div>
+      )}
       {error && <ErrorState title="Error" message={error} />}
       {loading ? (
         <LoadingState label="Loading users" />
@@ -85,8 +79,9 @@ export default function AdminUserManagement() {
                   <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Email</th>
                   <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Role</th>
                   <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Bookings</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Events / Staff</th>
                   <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Status</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Actions</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Grant Permission</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
@@ -110,6 +105,10 @@ export default function AdminUserManagement() {
                       <RoleBadge role={user.role} />
                     </td>
                     <td className="px-6 py-4 text-sm text-gray-900">{user.total_bookings}</td>
+                    <td className="px-6 py-4 text-xs text-gray-600">
+                      <span>{user.total_events_organized} events</span>
+                      <span className="block">{user.total_staff_assignments} staff roles</span>
+                    </td>
                     <td className="px-6 py-4">
                       <span
                         className={`px-3 py-1 rounded-full text-xs font-semibold ${
@@ -125,17 +124,15 @@ export default function AdminUserManagement() {
                       <div className="relative">
                         <button
                           onClick={() => setSelectedUser(selectedUser === user.id ? null : user.id)}
-                          className="px-3 py-1 bg-blue-100 text-blue-700 rounded-lg text-sm font-medium hover:bg-blue-200"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-100 text-blue-700 rounded-lg text-xs font-semibold hover:bg-blue-200"
                         >
-                          <ChevronDown className="w-4 h-4" />
+                          <span>Change Role</span>
+                          <ChevronDown className="w-3.5 h-3.5" />
                         </button>
                         {selectedUser === user.id && (
                           <RoleChangeMenu
                             currentRole={user.role}
-                            onRoleSelect={(role) => {
-                              setNewRole(role)
-                              handleRoleChange(user.id, role)
-                            }}
+                            onRoleSelect={(role) => handleRoleChange(user.id, user.username, role)}
                           />
                         )}
                       </div>

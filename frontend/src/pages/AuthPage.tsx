@@ -29,7 +29,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         setPassword('')
         return
       }
-      await login(username.trim(), password)
+      await login(email.trim(), password)
       clearExpired()
       const returnTo = location.state?.from?.pathname || '/'
       navigate(returnTo, { replace: true })
@@ -56,32 +56,32 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           </div>
         ) : (
           <form className="auth-form" onSubmit={submit}>
-            <label htmlFor="username">Username</label>
-            <input
-              id="username"
-              name="username"
-              autoComplete="username"
-              required
-              minLength={1}
-              value={username}
-              onChange={(event) => setUsername(event.target.value)}
-              placeholder="Your username"
-            />
             {isRegister && (
               <>
-                <label htmlFor="email">Email address</label>
+                <label htmlFor="username">Username</label>
                 <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
+                  id="username"
+                  name="username"
+                  autoComplete="username"
                   required
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="you@example.com"
+                  minLength={1}
+                  value={username}
+                  onChange={(event) => setUsername(event.target.value)}
+                  placeholder="Your username"
                 />
               </>
             )}
+            <label htmlFor="email">Email address</label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="you@example.com"
+            />
             <label htmlFor="password">Password</label>
             <div className="password-field">
               <input

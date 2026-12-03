@@ -5,6 +5,13 @@ from django.contrib.auth import get_user_model
 User = get_user_model()
 
 
+class EventStaffStatus(models.TextChoices):
+    """Status choices for EventStaff assignments"""
+    INVITED = 'invited', 'Invited'
+    ACTIVE = 'active', 'Active'
+    REVOKED = 'revoked', 'Revoked'
+
+
 class Organizer(models.Model):
     """Profile for event organizers"""
     user = models.OneToOneField(
@@ -256,10 +263,7 @@ class EventStaff(models.Model):
     - REVOKED: Removed from the event
     """
 
-    class Status(models.TextChoices):
-        INVITED = 'invited', 'Invited'
-        ACTIVE = 'active', 'Active'
-        REVOKED = 'revoked', 'Revoked'
+    Status = EventStaffStatus  # Alias for backward compatibility
 
     class Role(models.TextChoices):
         GATE_STAFF = 'gate_staff', 'Gate/Entry Staff'
@@ -344,9 +348,8 @@ class EventStaff(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=['event', 'email'],
-                condition=Q(status__in=[Status.INVITED, Status.ACTIVE]),
-                name='unique_non_revoked_invite_per_event',
-                help_text='Only one non-revoked invite per email per event'
+                condition=Q(status__in=[EventStaffStatus.INVITED, EventStaffStatus.ACTIVE]),
+                name='unique_non_revoked_invite_per_event'
             ),
         ]
         ordering = ['-created_at']

@@ -170,3 +170,179 @@ export interface PaginationParams {
   ordering?: string
   status?: string
 }
+
+export interface AdminEventSummary {
+  id: number
+  name: string
+  description: string
+  starts_at: string
+  ends_at: string
+  created_at: string
+  phase: 'upcoming' | 'ongoing' | 'past'
+  venue: {
+    id: number
+    name: string
+    city: string
+    address: string
+  }
+  organizer: {
+    id: number
+    organization_name: string
+    username: string
+    verified: boolean
+  } | null
+  ticket_tiers: Array<{
+    id: number
+    name: string
+    price: string
+  }>
+  seat_stats: {
+    total: number
+    sold: number
+    held: number
+    available: number
+  }
+  booking_stats: {
+    total: number
+    confirmed: number
+    cancelled: number
+    revenue: string
+  }
+  staff_count: number
+}
+
+export interface AdminEventDetail extends Omit<AdminEventSummary, 'phase' | 'ticket_tiers' | 'booking_stats' | 'staff_count'> {
+  updated_at: string
+  organizer: {
+    id: number
+    organization_name: string
+    bio: string
+    verified: boolean
+    username: string
+    email: string
+  } | null
+  revenue: string
+  ticket_tiers: Array<{
+    id: number
+    name: string
+    price: string
+    total_seats: number
+    sold_seats: number
+  }>
+  ticket_stats: {
+    total: number
+    issued: number
+    used: number
+    cancelled: number
+  }
+  scan_stats: {
+    total: number
+    valid: number
+    duplicate: number
+    invalid: number
+  }
+  staff_assignments: Array<{
+    id: number
+    user_id: number | null
+    username: string | null
+    email: string
+    role: string
+    role_display: string
+    status: string
+    status_display: string
+    accepted_at: string | null
+    created_at: string
+  }>
+  recent_bookings: Array<{
+    id: number
+    customer_username: string
+    customer_email: string
+    status: string
+    status_display: string
+    total_amount: string
+    seats: string[]
+    created_at: string
+  }>
+}
+
+export interface AdminBookingRecord {
+  id: number
+  status: string
+  status_display: string
+  total_amount: string
+  created_at: string
+  updated_at: string
+  customer: {
+    id: number
+    username: string
+    email: string
+  }
+  event: {
+    id: number
+    name: string
+    starts_at: string
+    venue_name: string
+  } | null
+  items: Array<{
+    id: number
+    seat: string
+    tier_name: string
+    price: string
+  }>
+  payment_status: string | null
+  cancellation: {
+    initiator_type: string
+    reason: string
+    refund_eligible: boolean
+    refund_amount: string
+    created_at: string
+  } | null
+  refund_status: string | null
+}
+
+export interface AdminTicketRecord {
+  id: number
+  ticket_number: string
+  status: 'issued' | 'used' | 'cancelled'
+  status_display: string
+  issued_at: string
+  used_at: string | null
+  booking_id: number
+  booking_status: string
+  customer_username: string
+  customer_email: string
+  event_id: number
+  event_name: string
+  venue_name: string
+  seat_row: string
+  seat_number: number
+  tier_name: string
+  price: string
+}
+
+export interface AdminStaffAssignmentRecord {
+  id: number
+  event_id: number
+  event_name: string
+  user_id: number | null
+  username: string | null
+  email: string
+  role: 'gate_staff' | 'event_organizer'
+  role_display: string
+  status: 'invited' | 'active' | 'revoked'
+  status_display: string
+  invited_by: string | null
+  accepted_at: string | null
+  revoked_at: string | null
+  created_at: string
+}
+
+export interface AdminAuditLogEntry {
+  id: number
+  action: string
+  actor: string
+  target_type: string
+  target_id: number
+  metadata: Record<string, any>
+  timestamp: string
+}

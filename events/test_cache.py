@@ -13,6 +13,7 @@ from bookings.services import (
     expire_stale_holds,
     start_booking_payment,
 )
+from config import redis_circuit
 from events.cache import (
     CACHE_MISS,
     event_listing_cache_key,
@@ -25,13 +26,14 @@ from users.models import User
 
 
 @pytest.fixture(autouse=True)
-def isolated_cache(settings):
+def isolated_cache(settings, monkeypatch):
     settings.CACHES = {
         "default": {
             "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
             "LOCATION": "ticketflow-event-cache-tests",
         }
     }
+    monkeypatch.setattr(redis_circuit, "_unavailable_until", 0.0)
     cache.clear()
 
 
@@ -450,7 +452,31 @@ def test_cache_invalidation_failure_is_logged(monkeypatch, caplog):
         raise ConnectionError("Redis unavailable")
 
     monkeypatch.setattr("events.cache.cache.add", cache_failure)
-    with caplog.at_level("ERROR", logger="ticketflow"):
+    with caplog.at_level("WARNING", logger="ticketflow"):
         invalidate_event_listings()
 
-    assert "Cache invalidation failed" in caplog.text
+    assert "Cache invalidation" in caplog.text
+    assert "unavailable: Redis unavailable" in caplog.text
+    assert all(record.exc_info is None for record in caplog.records)
+
+
+def test_cache_failure_skips_calls_until_circuit_cooldown_expires(monkeypatch):
+    clock = [100.0]
+    monkeypatch.setattr(redis_circuit, "_unavailable_until", 0.0)
+    monkeypatch.setattr(redis_circuit.time, "monotonic", lambda: clock[0])
+
+    calls = []
+
+    def cache_failure(*args, **kwargs):
+        calls.append(None)
+        raise ConnectionError("Redis unavailable")
+
+    monkeypatch.setattr("events.cache.cache.get", cache_failure)
+
+    assert get_cached_response("first") is CACHE_MISS
+    assert get_cached_response("during-cooldown") is CACHE_MISS
+    assert len(calls) == 1
+
+    clock[0] += 31
+    assert get_cached_response("after-cooldown") is CACHE_MISS
+    assert len(calls) == 2

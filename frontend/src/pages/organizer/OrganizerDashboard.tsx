@@ -5,6 +5,7 @@ import { Plus, TrendingUp, Ticket, AlertCircle } from 'lucide-react'
 import type { OrganizerDashboardStats, OrganizerEvent } from '../../types/dashboards'
 import OrganizerEventList from '../../components/dashboards/OrganizerEventList'
 import OrganizerEventForm from '../../components/dashboards/OrganizerEventForm'
+import { api } from '../../api'
 
 type TabType = 'overview' | 'events' | 'create'
 
@@ -19,6 +20,7 @@ export default function OrganizerDashboard() {
   useEffect(() => {
     if (user?.role !== 'organizer' && user?.role !== 'admin') {
       setError('You do not have permission to access the organizer dashboard')
+      setLoading(false)
       return
     }
 
@@ -27,11 +29,7 @@ export default function OrganizerDashboard() {
 
   const fetchStats = async () => {
     try {
-      const response = await fetch('/api/organizer/dashboard/stats/', {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('access_token')}` },
-      })
-      if (!response.ok) throw new Error('Failed to load stats')
-      const data = await response.json()
+      const { data } = await api.organizerStats()
       setStats(data)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load stats')
@@ -40,12 +38,8 @@ export default function OrganizerDashboard() {
 
   const fetchEvents = async () => {
     try {
-      const response = await fetch('/api/organizer/events/', {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('access_token')}` },
-      })
-      if (!response.ok) throw new Error('Failed to load events')
-      const data = await response.json()
-      setEvents(data.results || data)
+      const { data } = await api.organizerEvents()
+      setEvents((data as any).results || data)
     } catch (err) {
       // Silently fail for events
     }
@@ -191,11 +185,13 @@ function StatRow({
   value: string | number
   highlight?: 'green' | 'yellow' | 'blue'
 }) {
-  const colorClass = {
-    green: 'text-green-600',
-    yellow: 'text-yellow-600',
-    blue: 'text-blue-600',
-  }[highlight || 'gray'] || 'text-gray-900'
+  const colorClass = highlight
+    ? {
+        green: 'text-green-600',
+        yellow: 'text-yellow-600',
+        blue: 'text-blue-600',
+      }[highlight] || 'text-gray-900'
+    : 'text-gray-900'
 
   return (
     <div className="flex justify-between items-center">

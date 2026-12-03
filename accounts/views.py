@@ -7,7 +7,11 @@ from rest_framework.permissions import AllowAny
 from drf_spectacular.utils import extend_schema
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from config.throttling import SafeScopedRateThrottle
-from .serializers import RegisterSerializer, MeSerializer
+from .serializers import (
+    EmailTokenObtainPairSerializer,
+    MeSerializer,
+    RegisterSerializer,
+)
 
 class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
@@ -17,6 +21,7 @@ class RegisterView(generics.CreateAPIView):
 
 
 class LoginView(TokenObtainPairView):
+    serializer_class = EmailTokenObtainPairSerializer
     permission_classes = [AllowAny]
     throttle_classes = [SafeScopedRateThrottle]
     throttle_scope = "login"
@@ -41,4 +46,5 @@ class MeView(APIView):
             "id": request.user.id,
             "username": request.user.username,
             "email": request.user.email,
+            "role": request.user.role,
         })

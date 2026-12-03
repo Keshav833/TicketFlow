@@ -38,6 +38,15 @@ export function Layout() {
               <>
                 <NavLink to="/my-bookings" onClick={closeMenu}>My bookings</NavLink>
                 <NavLink to="/my-tickets" onClick={closeMenu}>My tickets</NavLink>
+                {(user.role === 'organizer' || user.role === 'admin') && (
+                  <NavLink to="/organizer" onClick={closeMenu}>Organizer</NavLink>
+                )}
+                {user.role === 'admin' && (
+                  <NavLink to="/admin" onClick={closeMenu}>Admin</NavLink>
+                )}
+                {user.role === 'staff' && (
+                  <NavLink to="/staff/scanner" onClick={closeMenu}>Staff Scanner</NavLink>
+                )}
                 <NavLink to="/profile" onClick={closeMenu}>Profile</NavLink>
                 <button className="nav-action" onClick={onLogout}>Sign out</button>
               </>

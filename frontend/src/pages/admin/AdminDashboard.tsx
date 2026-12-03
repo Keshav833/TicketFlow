@@ -1,13 +1,41 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../auth/AuthProvider'
-import { LoadingState, ErrorState, EmptyState } from '../../components/Feedback'
-import { Users, TrendingUp, AlertCircle, Activity } from 'lucide-react'
+import { LoadingState, ErrorState } from '../../components/Feedback'
+import {
+  Users,
+  TrendingUp,
+  AlertCircle,
+  Activity,
+  Building2,
+  Calendar,
+  BookOpen,
+  Ticket,
+  UserCheck,
+  Shield,
+} from 'lucide-react'
 import type { SystemHealth } from '../../types/dashboards'
 import AdminUserManagement from '../../components/dashboards/AdminUserManagement'
 import AdminPaymentAnalytics from '../../components/dashboards/AdminPaymentAnalytics'
 import AdminRefundTracking from '../../components/dashboards/AdminRefundTracking'
+import AdminOrganizerApplications from '../../components/dashboards/AdminOrganizerApplications'
+import AdminEventManagement from '../../components/dashboards/AdminEventManagement'
+import AdminBookingManagement from '../../components/dashboards/AdminBookingManagement'
+import AdminTicketManagement from '../../components/dashboards/AdminTicketManagement'
+import AdminStaffAssignments from '../../components/dashboards/AdminStaffAssignments'
+import AdminAuditLog from '../../components/dashboards/AdminAuditLog'
+import { api } from '../../api'
 
-type TabType = 'health' | 'users' | 'payments' | 'refunds'
+type TabType =
+  | 'health'
+  | 'users'
+  | 'applications'
+  | 'events'
+  | 'bookings'
+  | 'tickets'
+  | 'staff'
+  | 'payments'
+  | 'refunds'
+  | 'audit'
 
 export default function AdminDashboard() {
   const { user } = useAuth()
@@ -19,6 +47,7 @@ export default function AdminDashboard() {
   useEffect(() => {
     if (user?.role !== 'admin') {
       setError('You do not have permission to access the admin dashboard')
+      setLoading(false)
       return
     }
 
@@ -28,13 +57,7 @@ export default function AdminDashboard() {
   const fetchSystemHealth = async () => {
     try {
       setLoading(true)
-      const response = await fetch('/api/admin/system/health/', {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
-        },
-      })
-      if (!response.ok) throw new Error('Failed to load system health')
-      const data = await response.json()
+      const { data } = await api.adminSystemHealth()
       setHealth(data)
       setError(null)
     } catch (err) {
@@ -65,19 +88,25 @@ export default function AdminDashboard() {
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-2 mb-6 border-b border-gray-200">
+        <div className="flex flex-wrap gap-2 mb-6 border-b border-gray-200">
           {(
             [
               { id: 'health' as TabType, label: 'System Health', icon: Activity },
-              { id: 'users' as TabType, label: 'User Management', icon: Users },
+              { id: 'users' as TabType, label: 'Users & Roles', icon: Users },
+              { id: 'applications' as TabType, label: 'Organizer Applications', icon: Building2 },
+              { id: 'events' as TabType, label: 'All Events', icon: Calendar },
+              { id: 'bookings' as TabType, label: 'All Bookings', icon: BookOpen },
+              { id: 'tickets' as TabType, label: 'All Tickets', icon: Ticket },
+              { id: 'staff' as TabType, label: 'Staff Assignments', icon: UserCheck },
               { id: 'payments' as TabType, label: 'Payments', icon: TrendingUp },
               { id: 'refunds' as TabType, label: 'Refunds', icon: AlertCircle },
+              { id: 'audit' as TabType, label: 'Audit Log', icon: Shield },
             ] as const
           ).map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               onClick={() => setActiveTab(id)}
-              className={`px-4 py-2 font-medium flex items-center gap-2 border-b-2 -mb-0.5 ${
+              className={`px-4 py-2 font-medium flex items-center gap-2 border-b-2 -mb-0.5 text-sm ${
                 activeTab === id
                   ? 'text-blue-600 border-blue-600'
                   : 'text-gray-600 border-transparent hover:text-gray-900'
@@ -98,8 +127,14 @@ export default function AdminDashboard() {
             <>
               {activeTab === 'health' && health && <SystemHealthView data={health} />}
               {activeTab === 'users' && <AdminUserManagement />}
+              {activeTab === 'applications' && <AdminOrganizerApplications />}
+              {activeTab === 'events' && <AdminEventManagement />}
+              {activeTab === 'bookings' && <AdminBookingManagement />}
+              {activeTab === 'tickets' && <AdminTicketManagement />}
+              {activeTab === 'staff' && <AdminStaffAssignments />}
               {activeTab === 'payments' && <AdminPaymentAnalytics />}
               {activeTab === 'refunds' && <AdminRefundTracking />}
+              {activeTab === 'audit' && <AdminAuditLog />}
             </>
           )}
         </div>

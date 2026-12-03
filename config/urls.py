@@ -23,7 +23,7 @@ from drf_spectacular.views import (
     SpectacularSwaggerView,
     SpectacularRedocView,
 )
-from bookings.dashboard import AdminDashboardStatsView
+from bookings.admin_dashboard import AdminDashboardStatsView
 
 
 

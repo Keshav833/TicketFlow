@@ -68,7 +68,7 @@ The paths below are relative to the configured API root (`/api`). List endpoints
 | Venue list/details | `GET /venues/`, `GET /venues/:id/` | — | Paginated venues or `{id, name, address, city}`; public |
 | Event seat availability | `GET /events/:eventId/seats/?page=N` | — | Paginated assigned seats with `seat_row`, `seat_number`, `ticket_tier_name`, `price`, and `availability_status`; public. The status field is added by this frontend integration and is `available`, `held`, or `sold`. |
 | Register | `POST /auth/register/` | `{username, email, password}` | Created user fields; public. Password is write-only. |
-| Obtain JWT | `POST /auth/token/` | `{username, password}` | `{access, refresh}`; public. Login uses username, not email. |
+| Obtain JWT | `POST /auth/token/` | `{email, password}` | `{access, refresh}`; public. Email matching is case-insensitive. |
 | Refresh JWT | `POST /auth/token/refresh/` | `{refresh}` | `{access}`; public. The client refreshes once after an API 401 and does not retry the same request repeatedly. |
 | Current user | `GET /auth/me/` | — | `{id, username, email}`; JWT required |
 | Create seat hold | `POST /bookings/holds/` | `{event_id, event_seat_ids}`; 1–10 unique event-seat IDs | Booking with authoritative total, items and `hold_expires_at`; JWT required. Hold lifetime is 10 minutes. `event_id` on booking items is also exposed for event links. |

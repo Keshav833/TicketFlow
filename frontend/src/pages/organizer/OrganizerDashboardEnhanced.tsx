@@ -372,7 +372,7 @@ export const OrganizerDashboardEnhanced: React.FC = () => {
                           cx="50%"
                           cy="50%"
                           labelLine={false}
-                          label={({ status, count }) => `${status}: ${count}`}
+                          label={(props: any) => `${props.status || props.name}: ${props.count || props.value}`}
                           outerRadius={80}
                           fill="#8884d8"
                           dataKey="count"

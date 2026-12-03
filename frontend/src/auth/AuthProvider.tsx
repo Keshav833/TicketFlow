@@ -15,7 +15,7 @@ interface AuthContextValue {
   user: User | null
   loading: boolean
   expired: boolean
-  login: (username: string, password: string) => Promise<void>
+  login: (email: string, password: string) => Promise<void>
   register: (data: { username: string; email: string; password: string }) => Promise<void>
   logout: () => void
   clearExpired: () => void
@@ -48,8 +48,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('ticketflow:session-expired', onExpired)
   }, [])
 
-  const login = useCallback(async (username: string, password: string) => {
-    const { data: tokens } = await api.login(username, password)
+  const login = useCallback(async (email: string, password: string) => {
+    const { data: tokens } = await api.login(email, password)
     tokenStore.save(tokens.access, tokens.refresh)
     try {
       const { data: currentUser } = await api.currentUser()

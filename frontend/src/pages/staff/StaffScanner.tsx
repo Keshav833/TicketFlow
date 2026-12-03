@@ -3,6 +3,7 @@ import { useAuth } from '../../auth/AuthProvider'
 import { ErrorState, LoadingState } from '../../components/Feedback'
 import { Smartphone, CheckCircle, AlertCircle, ChevronDown } from 'lucide-react'
 import type { QRScanResult, CheckInResult } from '../../types/dashboards'
+import { api } from '../../api'
 
 export default function StaffScanner() {
   const { user } = useAuth()
@@ -18,6 +19,7 @@ export default function StaffScanner() {
   useEffect(() => {
     if (user?.role !== 'staff' && user?.role !== 'admin') {
       setError('You do not have permission to access the scanner')
+      setLoading(false)
       return
     }
 
@@ -26,11 +28,7 @@ export default function StaffScanner() {
 
   const fetchAssignedEvents = async () => {
     try {
-      const response = await fetch('/api/organizer/events/', {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('access_token')}` },
-      })
-      if (!response.ok) throw new Error('Failed to load events')
-      const data = await response.json()
+      const { data } = await api.listEvents({})
       const eventList = (data.results || data).map((e: any) => ({ id: e.id, name: e.name }))
       setEvents(eventList)
       if (eventList.length > 0) setEventId(String(eventList[0].id))
@@ -47,36 +45,18 @@ export default function StaffScanner() {
 
     try {
       setLoading(true)
-      const response = await fetch('/api/tickets/check-in/', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ token: ticketToken }),
-      })
-
-      const data = await response.json()
-
-      if (!response.ok) {
-        setLastScan({
-          success: false,
-          message: data.detail || 'Check-in failed',
-          error: data.error,
-        })
-        return
-      }
-
+      const { data } = await api.checkInTicket(ticketToken)
       setLastScan({
         success: true,
         message: 'Ticket checked in successfully',
         ticket: data,
       })
-    } catch (err) {
+    } catch (err: any) {
+      const detail = err.response?.data?.detail || err.message || 'Check-in failed'
       setLastScan({
         success: false,
-        message: 'Network error',
-        error: err instanceof Error ? err.message : 'Unknown error',
+        message: detail,
+        error: err.response?.data?.error || detail,
       })
     } finally {
       setLoading(false)

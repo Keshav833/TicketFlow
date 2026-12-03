@@ -70,18 +70,41 @@ apiClient.interceptors.response.use(
 
 export function getApiErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
-    const data = error.response?.data as
-      | { detail?: string | string[]; [key: string]: unknown }
-      | undefined
-    if (typeof data?.detail === 'string') return data.detail
-    if (Array.isArray(data?.detail)) return data.detail.join(' ')
-    if (data) {
-      const messages = Object.values(data)
-        .flatMap((value) => (Array.isArray(value) ? value : [value]))
-        .filter((value): value is string => typeof value === 'string')
-      if (messages.length) return messages.join(' ')
+    const data: unknown = error.response?.data
+    if (data && typeof data === 'object' && !Array.isArray(data)) {
+      const responseData = data as Record<string, unknown>
+      const detailMessages = formatApiErrors(responseData.detail)
+      if (detailMessages.length) return detailMessages.join('; ')
+
+      const validationMessages = formatApiErrors(responseData.errors)
+      if (validationMessages.length) return validationMessages.join('; ')
+
+      const fieldErrors = Object.fromEntries(
+        Object.entries(responseData).filter(
+          ([key]) => !['success', 'status_code', 'message', 'errors'].includes(key),
+        ),
+      )
+      const fieldMessages = formatApiErrors(fieldErrors)
+      if (fieldMessages.length) return fieldMessages.join('; ')
+
+      const message = responseData.message
+      if (typeof message === 'string') return message
     }
     if (!error.response) return 'Unable to reach TicketFlow. Check your connection and try again.'
   }
   return 'Something went wrong. Please try again.'
+}
+
+function formatApiErrors(value: unknown, field?: string): string[] {
+  if (typeof value === 'string') return [field ? `${field}: ${value}` : value]
+  if (Array.isArray(value)) return value.flatMap((item) => formatApiErrors(item, field))
+  if (value && typeof value === 'object') {
+    return Object.entries(value).flatMap(([key, nestedValue]) =>
+      formatApiErrors(
+        nestedValue,
+        key === 'non_field_errors' ? field : [field, key].filter(Boolean).join('.'),
+      ),
+    )
+  }
+  return []
 }

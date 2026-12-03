@@ -113,7 +113,7 @@ describe('TicketFlow pages', () => {
   it('enforces required login fields and displays backend authentication errors', async () => {
     vi.mocked(api.login).mockRejectedValueOnce({
       isAxiosError: true,
-      response: { data: { detail: 'Invalid username or password.' } },
+      response: { data: { detail: 'Invalid email or password.' } },
     } as never)
     renderRouter(
       <AuthProvider><AuthPage mode="login" /></AuthProvider>,
@@ -122,10 +122,11 @@ describe('TicketFlow pages', () => {
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
     expect(api.login).not.toHaveBeenCalled()
-    await user.type(screen.getByLabelText('Username'), 'testuser')
+    await user.type(screen.getByLabelText('Email address'), 'test@example.com')
     await user.type(screen.getByLabelText('Password'), 'wrong-password')
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid username or password.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password.')
+    expect(api.login).toHaveBeenCalledWith('test@example.com', 'wrong-password')
   })
 
   it('registers using the supported username, email, and password fields', async () => {
@@ -142,6 +143,33 @@ describe('TicketFlow pages', () => {
       email: 'new@example.com',
       password: 'securepass123',
     })
+  })
+
+  it('shows field-level registration validation errors from the API response', async () => {
+    vi.mocked(api.register).mockRejectedValueOnce({
+      isAxiosError: true,
+      response: {
+        data: {
+          success: false,
+          status_code: 400,
+          message: 'Validation failed.',
+          errors: {
+            username: ['A user with that username already exists.'],
+            password: ['This password is too common.'],
+          },
+        },
+      },
+    } as never)
+    renderRouter(<AuthProvider><AuthPage mode="register" /></AuthProvider>, '/register')
+    const user = userEvent.setup()
+    await user.type(screen.getByLabelText('Username'), 'existinguser')
+    await user.type(screen.getByLabelText('Email address'), 'new@example.com')
+    await user.type(screen.getByLabelText('Password'), 'password123')
+    await user.click(screen.getByRole('button', { name: 'Create account' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'username: A user with that username already exists.; password: This password is too common.',
+    )
   })
 
   it('sends event search to the backend rather than filtering a local dataset', async () => {

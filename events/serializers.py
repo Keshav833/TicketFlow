@@ -3,7 +3,7 @@ Serializers for event management, including organizer-specific operations.
 """
 
 from rest_framework import serializers
-from .models import Event, Venue, EventSeat, TicketTier, Organizer, EventStaff, Seat
+from .models import Event, Venue, EventSeat, TicketTier, Organizer, EventStaff, Seat, OrganizerApplication
 from django.contrib.auth import get_user_model
 
 User = get_user_model()

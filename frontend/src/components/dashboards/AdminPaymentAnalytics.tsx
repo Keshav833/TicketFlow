@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { LoadingState, ErrorState } from '../Feedback'
 import { Calendar, DollarSign, TrendingUp } from 'lucide-react'
 import type { PaymentAnalytics } from '../../types/dashboards'
+import { api } from '../../api'
 
 export default function AdminPaymentAnalytics() {
   const [analytics, setAnalytics] = useState<PaymentAnalytics | null>(null)
@@ -16,11 +17,7 @@ export default function AdminPaymentAnalytics() {
   const fetchAnalytics = async (daysBack: number) => {
     try {
       setLoading(true)
-      const response = await fetch(`/api/admin/analytics/payments/?days=${daysBack}`, {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('access_token')}` },
-      })
-      if (!response.ok) throw new Error('Failed to load payment analytics')
-      const data = await response.json()
+      const { data } = await api.adminPaymentAnalytics(daysBack)
       setAnalytics(data)
       setError(null)
     } catch (err) {
@@ -196,8 +193,12 @@ function AnalyticsCard({
 
 function StatusBadge({ status }: { status: string }) {
   const colors: Record<string, string> = {
+    succeeded: 'bg-green-100 text-green-800',
     completed: 'bg-green-100 text-green-800',
     pending: 'bg-yellow-100 text-yellow-800',
+    creating: 'bg-blue-100 text-blue-800',
+    refund_pending: 'bg-purple-100 text-purple-800',
+    refunded: 'bg-purple-200 text-purple-900',
     failed: 'bg-red-100 text-red-800',
   }
 

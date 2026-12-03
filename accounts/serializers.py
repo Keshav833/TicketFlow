@@ -2,9 +2,35 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
+from rest_framework.exceptions import AuthenticationFailed
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 
 User = get_user_model()
+
+
+class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
+    email = serializers.EmailField()
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields.pop(self.username_field)
+
+    def validate(self, attrs):
+        matches = list(
+            User._default_manager.filter(email__iexact=attrs["email"])[:2]
+        )
+        if len(matches) != 1:
+            raise AuthenticationFailed(
+                "No active account found with the given credentials.",
+                code="no_active_account",
+            )
+
+        return super().validate({
+            self.username_field: matches[0].get_username(),
+            "password": attrs["password"],
+        })
+
 
 class MeSerializer(serializers.Serializer):
     id = serializers.IntegerField()
@@ -53,6 +79,13 @@ class RegisterSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 exc.messages
             ) from exc
+        return value
+
+    def validate_email(self, value):
+        if User._default_manager.filter(email__iexact=value).exists():
+            raise serializers.ValidationError(
+                "An account with this email already exists. Please sign in instead."
+            )
         return value
 
     def create(self, validated_data):

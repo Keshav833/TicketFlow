@@ -406,7 +406,7 @@ variables:
 | Scope | Default | Configuration |
 |---|---:|---|
 | Login | 5/minute | `THROTTLE_LOGIN_RATE` |
-| Registration | 5/hour | `THROTTLE_REGISTRATION_RATE` |
+| Registration | 100/minute in development; 10/minute in production | `THROTTLE_RATE_REGISTER` |
 | Token refresh | 30/minute | `THROTTLE_AUTH_REFRESH_RATE` |
 | Event and venue browsing | 100/minute | `THROTTLE_EVENT_BROWSING_RATE` |
 | Seat availability | 60/minute | `THROTTLE_SEAT_AVAILABILITY_RATE` |
@@ -428,7 +428,10 @@ ownership. Ticket check-in requires an authenticated staff user; there is no
 public ticket lookup endpoint.
 
 Input validation uses explicit DRF serializer fields. Registration requires a
-valid email and checks passwords against Django's configured validators.
+valid email, rejects an email already used by another account (case-insensitive),
+and checks passwords against Django's configured validators. Login at
+`/api/auth/token/` accepts `email` and `password`; email matching is
+case-insensitive, and ambiguous duplicate email addresses are rejected.
 Hold creation rejects duplicate or cross-event seat IDs and limits a booking
 to ten seats. Payment endpoints validate identifiers and derive price/currency
 from server-side records/provider verification, not frontend-supplied amounts.
@@ -449,6 +452,20 @@ Validation errors use the API's standard error envelope, for example:
 Rate-limit responses use HTTP 429 and the same envelope with
 `"status_code": 429`. Do not log passwords, tokens, Razorpay secrets,
 signatures, or complete webhook bodies.
+
+The Redis cache defaults to `redis://127.0.0.1:6379/1` and uses 0.2-second
+connect and socket timeouts. Set `REDIS_URL` to override the cache URL; set
+`REDIS_CACHE_CONNECT_TIMEOUT` or `REDIS_CACHE_TIMEOUT` only when a different
+timeout is needed. The registration limit can be overridden with
+`THROTTLE_RATE_REGISTER`; the older `THROTTLE_REGISTRATION_RATE` remains a
+fallback for existing deployments.
+
+For local development only, clear the default cache (including throttle
+counters) with:
+
+```bash
+python manage.py shell -c "from django.core.cache import cache; cache.clear()"
+```
 
 For production set `DJANGO_DEBUG=False`, `DJANGO_ALLOWED_HOSTS`, and
 `SECRET_KEY` through the environment. HTTPS redirect, secure session/CSRF

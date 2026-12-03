@@ -478,17 +478,29 @@ class OrganizerDashboardStatsView(generics.GenericAPIView):
 
 @extend_schema(
     request=OrganizerApplicationCreateSerializer,
-    responses={201: OrganizerApplicationSerializer},
-    description="Apply to become an event organizer. Users must have CUSTOMER role.",
+    responses={201: OrganizerApplicationSerializer, 200: OrganizerApplicationSerializer},
+    description="Apply to become an event organizer, or view your current application.",
     tags=["Organizer Applications"],
 )
-class OrganizerApplicationCreateView(generics.CreateAPIView):
-    """Submit an application to become an event organizer"""
-    permission_classes = [IsAuthenticated, IsCustomer]
+class OrganizerApplicationCreateView(generics.GenericAPIView):
+    """Submit an application to become an event organizer, or retrieve current user's application"""
+    permission_classes = [IsAuthenticated]
     serializer_class = OrganizerApplicationCreateSerializer
     throttle_scope = "organizer_apply"
 
-    def perform_create(self, serializer):
+    def get(self, request, *args, **kwargs):
+        app = OrganizerApplication.objects.filter(user=request.user).first()
+        if not app:
+            return Response(None, status=status.HTTP_200_OK)
+        return Response(OrganizerApplicationSerializer(app).data, status=status.HTTP_200_OK)
+
+    def post(self, request, *args, **kwargs):
+        if request.user.role != User.Role.CUSTOMER:
+            raise PermissionDenied("Only customers can apply to become organizers.")
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
         # Check if user already has a pending or approved application
         existing_app = OrganizerApplication.objects.filter(
             user=self.request.user,
@@ -514,6 +526,11 @@ class OrganizerApplicationCreateView(generics.CreateAPIView):
                 'organization_name': app.organization_name,
             },
             ip_address=self._get_client_ip(),
+        )
+
+        return Response(
+            OrganizerApplicationSerializer(app).data,
+            status=status.HTTP_201_CREATED,
         )
 
     def get_serializer(self, *args, **kwargs):

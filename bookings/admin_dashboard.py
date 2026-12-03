@@ -245,7 +245,16 @@ class AdminAuditLogListView(generics.ListAPIView):
         target_type = self.request.query_params.get('target_type')
         if target_type:
             queryset = queryset.filter(target_type=target_type)
-        
+
+        # Search across actor username, action, target_type
+        search = self.request.query_params.get('search', '').strip()
+        if search:
+            queryset = queryset.filter(
+                Q(actor__username__icontains=search)
+                | Q(action__icontains=search)
+                | Q(target_type__icontains=search)
+            )
+
         return queryset
     
     def get(self, request, *args, **kwargs):
@@ -367,7 +376,11 @@ class AdminRefundUpdateView(APIView):
         
         # Log the action
         AuditLog.log_action(
-            action=AuditLog.Action.REFUND_APPROVED if new_status == Refund.Status.SUBMITTED else 'refund_updated',
+            action=(
+                AuditLog.Action.REFUND_APPROVED
+                if new_status == Refund.Status.SUBMITTED
+                else AuditLog.Action.REFUND_FAILED
+            ),
             actor=request.user,
             target_type='refund',
             target_id=refund.id,

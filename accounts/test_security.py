@@ -18,6 +18,7 @@ def clear_throttle_cache():
 def test_login_is_throttled_by_ip():
     user = User.objects.create_user(
         username="login_throttle_user",
+        email="login-throttle@example.com",
         password="a-strong-password-123",
     )
     client = APIClient()
@@ -25,17 +26,69 @@ def test_login_is_throttled_by_ip():
     for _ in range(5):
         assert client.post(
             "/api/auth/token/",
-            {"username": user.username, "password": "a-strong-password-123"},
+            {"email": user.email, "password": "a-strong-password-123"},
             format="json",
         ).status_code == 200
     throttled = client.post(
         "/api/auth/token/",
-        {"username": user.username, "password": "a-strong-password-123"},
+        {"email": user.email, "password": "a-strong-password-123"},
         format="json",
     )
 
     assert throttled.status_code == 429
     assert throttled.data["status_code"] == 429
+
+
+@pytest.mark.django_db
+def test_login_accepts_email_case_insensitively():
+    User.objects.create_user(
+        username="email_login_user",
+        email="Email.Login@example.com",
+        password="a-strong-password-123",
+    )
+
+    response = APIClient().post(
+        "/api/auth/token/",
+        {
+            "email": "email.login@EXAMPLE.com",
+            "password": "a-strong-password-123",
+        },
+        format="json",
+    )
+
+    assert response.status_code == 200
+    assert "access" in response.data
+    assert "refresh" in response.data
+
+
+@pytest.mark.django_db
+def test_login_requires_email_instead_of_username():
+    response = APIClient().post(
+        "/api/auth/token/",
+        {"username": "legacy_login_user", "password": "a-strong-password-123"},
+        format="json",
+    )
+
+    assert response.status_code == 400
+    assert "email" in response.data["errors"]
+
+
+@pytest.mark.django_db
+def test_login_rejects_an_email_shared_by_multiple_accounts():
+    for username in ("first_email_user", "second_email_user"):
+        User.objects.create_user(
+            username=username,
+            email="shared@example.com",
+            password="a-strong-password-123",
+        )
+
+    response = APIClient().post(
+        "/api/auth/token/",
+        {"email": "shared@example.com", "password": "a-strong-password-123"},
+        format="json",
+    )
+
+    assert response.status_code == 401
 
 
 @pytest.mark.django_db
@@ -85,6 +138,28 @@ def test_invalid_registration_email_is_rejected():
         {
             "username": "invalid_email_user",
             "email": "not-an-email",
+            "password": "Strong!Unique-42",
+        },
+        format="json",
+    )
+
+    assert response.status_code == 400
+    assert "email" in response.data["errors"]
+
+
+@pytest.mark.django_db
+def test_registration_rejects_duplicate_email_case_insensitively():
+    User.objects.create_user(
+        username="existing_email_user",
+        email="already-used@example.com",
+        password="a-strong-password-123",
+    )
+
+    response = APIClient().post(
+        "/api/auth/register/",
+        {
+            "username": "duplicate_email_user",
+            "email": "Already-Used@example.com",
             "password": "Strong!Unique-42",
         },
         format="json",

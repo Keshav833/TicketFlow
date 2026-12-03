@@ -87,12 +87,12 @@ export function App() {
             <ProtectedRoute><ProfilePage /></ProtectedRoute>
           } />
           
-          {/* Phase 4: Dashboard Routes */}
+          {/* Dashboard Routes */}
           <Route path="admin" element={
-            <ProtectedRoute><AdminDashboardEnhanced /></ProtectedRoute>
+            <ProtectedRoute><AdminDashboard /></ProtectedRoute>
           } />
           <Route path="organizer" element={
-            <ProtectedRoute><OrganizerDashboardEnhanced /></ProtectedRoute>
+            <ProtectedRoute><OrganizerDashboard /></ProtectedRoute>
           } />
           <Route path="staff/scanner" element={
             <ProtectedRoute><StaffScanner /></ProtectedRoute>

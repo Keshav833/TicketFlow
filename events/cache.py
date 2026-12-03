@@ -7,6 +7,8 @@ from django.core.cache import cache
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import transaction
 
+from config.redis_circuit import mark_redis_unavailable, redis_calls_allowed
+
 
 logger = logging.getLogger("ticketflow")
 CACHE_MISS = object()
@@ -30,10 +32,14 @@ def _request_cache_suffix(request):
 
 
 def _version(key):
+    if not redis_calls_allowed():
+        return "0"
+
     try:
         value = cache.get(key)
-    except Exception:
-        logger.exception("Cache read failed for version key %s", key)
+    except Exception as exc:
+        mark_redis_unavailable()
+        logger.warning("Cache read for version key %s unavailable: %s", key, exc)
         return "0"
 
     return str(value) if value is not None else "0"
@@ -61,10 +67,14 @@ def seat_availability_cache_key(event_id, request):
 
 
 def get_cached_response(key):
+    if not redis_calls_allowed():
+        return CACHE_MISS
+
     try:
         serialized = cache.get(key)
-    except Exception:
-        logger.exception("Cache read failed for response key %s", key)
+    except Exception as exc:
+        mark_redis_unavailable()
+        logger.warning("Cache read for response key %s unavailable: %s", key, exc)
         return CACHE_MISS
 
     if serialized is None:
@@ -78,6 +88,9 @@ def get_cached_response(key):
 
 
 def set_cached_response(key, version_key, expected_version, data, timeout):
+    if not redis_calls_allowed():
+        return
+
     try:
         serialized = json.dumps(data, cls=DjangoJSONEncoder)
     except (TypeError, ValueError):
@@ -89,21 +102,35 @@ def set_cached_response(key, version_key, expected_version, data, timeout):
 
     try:
         cache.set(key, serialized, timeout=timeout)
-    except Exception:
-        logger.exception("Cache write failed for response key %s", key)
+    except Exception as exc:
+        mark_redis_unavailable()
+        logger.warning("Cache write for response key %s unavailable: %s", key, exc)
 
 
 def _increment_version(key):
+    if not redis_calls_allowed():
+        return
+
     try:
         if not cache.add(key, 1, timeout=None):
             cache.incr(key)
     except ValueError:
         try:
             cache.set(key, 1, timeout=None)
-        except Exception:
-            logger.exception("Cache invalidation failed for version key %s", key)
-    except Exception:
-        logger.exception("Cache invalidation failed for version key %s", key)
+        except Exception as exc:
+            mark_redis_unavailable()
+            logger.warning(
+                "Cache invalidation for version key %s unavailable: %s",
+                key,
+                exc,
+            )
+    except Exception as exc:
+        mark_redis_unavailable()
+        logger.warning(
+            "Cache invalidation for version key %s unavailable: %s",
+            key,
+            exc,
+        )
 
 
 def invalidate_event_listings():
