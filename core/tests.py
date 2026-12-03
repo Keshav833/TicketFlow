@@ -182,26 +182,32 @@ class TestEventStaffAssignment:
             event=event_1,
             user=staff_user,
             role=EventStaff.Role.GATE_STAFF,
-            assigned_by=admin_user
+            email=staff_user.email,
+            status=EventStaff.Status.ACTIVE,
+            invited_by=admin_user
         )
         assert assignment.event == event_1
         assert assignment.user == staff_user
         assert assignment.role == EventStaff.Role.GATE_STAFF
-        assert assignment.assigned_by == admin_user
+        assert assignment.invited_by == admin_user
     
     def test_unique_constraint_on_event_staff(self, staff_user, event_1, admin_user):
         """Cannot assign same staff to same event twice"""
         EventStaff.objects.create(
             event=event_1,
             user=staff_user,
-            assigned_by=admin_user
+            email=staff_user.email,
+            status=EventStaff.Status.ACTIVE,
+            invited_by=admin_user
         )
         
         with pytest.raises(Exception):  # IntegrityError
             EventStaff.objects.create(
                 event=event_1,
                 user=staff_user,
-                assigned_by=admin_user
+                email=staff_user.email,
+                status=EventStaff.Status.ACTIVE,
+                invited_by=admin_user
             )
     
     def test_staff_assigned_to_multiple_events(self, staff_user, event_1, event_2, admin_user):
@@ -209,12 +215,16 @@ class TestEventStaffAssignment:
         EventStaff.objects.create(
             event=event_1,
             user=staff_user,
-            assigned_by=admin_user
+            email=staff_user.email,
+            status=EventStaff.Status.ACTIVE,
+            invited_by=admin_user
         )
         EventStaff.objects.create(
             event=event_2,
             user=staff_user,
-            assigned_by=admin_user
+            email=staff_user.email,
+            status=EventStaff.Status.ACTIVE,
+            invited_by=admin_user
         )
         
         assignments = EventStaff.objects.filter(user=staff_user)
@@ -252,7 +262,9 @@ class TestStaffAccessControl:
         EventStaff.objects.create(
             event=event_1,
             user=staff_user,
-            assigned_by=admin_user
+            email=staff_user.email,
+            status=EventStaff.Status.ACTIVE,
+            invited_by=admin_user
         )
         
         assignment = EventStaff.objects.get(event=event_1, user=staff_user)
@@ -271,7 +283,9 @@ class TestStaffAccessControl:
         EventStaff.objects.create(
             event=event_1,
             user=staff_user,
-            assigned_by=admin_user
+            email=staff_user.email,
+            status=EventStaff.Status.ACTIVE,
+            invited_by=admin_user
         )
         
         # staff_user should have assignment

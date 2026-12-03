@@ -229,6 +229,20 @@ venv\Scripts\python.exe -m pip install -r requirements-load.txt
 if not exist loadtest-results mkdir loadtest-results
 ```
 
+### Seed benchmark data
+
+Populate the local database with repeatable public-browsing data before
+benchmarking:
+
+```cmd
+docker compose exec web python manage.py seed_benchmark_data
+```
+
+The command creates 200 published events, four venues with 1,000 seats each,
+ticket tiers, and seat inventory for each event. It is safe to run again.
+`EventSession` is not part of this phase, so each seeded `Event` represents one
+scheduled showing.
+
 ### Baseline unthrottled run (two Command Prompt terminals)
 
 In the **SERVER terminal**, from the repository root:
@@ -491,24 +505,38 @@ pytest accounts/test_security.py bookings/tests/test_api_security.py
 
 ## Results and metrics
 
-The following is the local, read-only, unthrottled Locust baseline. It is a
-single short run, not a production capacity estimate.
+The initial Phase 0 baseline had 59 failing tests. Triage grouped them as:
+9 test-configuration failures (the ticket-token signing key was missing),
+2 throttling tests that inherited the wrong throttle setting, 15 stale
+fixtures/assertions, and 21 application defects. The remaining 12 tests cover
+Phase 4 endpoints that are not implemented and are now explicitly skipped
+with reasons. None of the original 59 failures was caused by Redis; a separate
+cache-reset test issue was fixed by explicitly using an isolated in-memory test
+cache. The test-database role's inability to create test databases was a
+separate runner setup issue, resolved by configuring the test runner to use
+the isolated PostgreSQL test role.
 
-| Metric | Baseline result |
-|---|---:|
-| Simulated users | 20 |
-| Duration | 2 minutes |
-| Total requests | 1,812 |
-| Failures | 0 (0.00%) |
-| Throughput | ~15.2 requests/second |
-| Median latency | 13 ms |
-| p95 latency | 20 ms |
-| p99 latency | 36 ms |
-| Maximum latency | 203 ms |
+The final backend suite completed with 304 passed and 12 documented skips.
 
-The throttled comparison has not been recorded here. Follow the [load testing
-instructions](#load-testing) to run it with the same workload and compare
-request rate, p95 latency, failures, and HTTP 429 counts.
+Phase 0 local baseline, measured with Docker Desktop on the seeded dataset
+(200 published events, four 1,000-seat venues, and 200,000 event-seat rows).
+Each `Event` represents one scheduled showing until the event-session model is
+introduced. These short local runs are comparative measurements, not
+production capacity estimates.
+
+| Workload | Requests | p50 | p95 | Failures |
+|---|---:|---:|---:|---:|
+| Warm `GET /api/events/`, sequential | 500 | 8.17 ms | 12.39 ms | 0 |
+| Locust, unthrottled event list | 913 | 7 ms | 14 ms | 0 |
+| Locust, unthrottled all endpoints | 1,844 | 7 ms | 19 ms | 0 |
+| Locust, throttled event list (200 responses) | 144 | 10 ms | 18 ms | 0 |
+| Locust, throttled all endpoints | 1,832 | 8 ms | 22 ms | 0 |
+
+Both Locust runs used 20 users for two minutes. In the throttled run, 1,488
+requests received expected HTTP 429 responses; the existing scenario records
+those as successful rate-limit outcomes rather than failures. The standalone
+event-list measurement had a 33.39 ms first (cold) response before the 500
+warm-cache requests.
 
 ## Concepts covered
 

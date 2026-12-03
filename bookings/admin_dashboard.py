@@ -153,11 +153,16 @@ class AdminDashboardStatsView(APIView):
         users_by_role = {item['role']: item['count'] for item in user_stats}
 
         # Organizer statistics
-        organizer_stats = Organizer.objects.aggregate(
+        organizer_counts = Organizer.objects.aggregate(
             total=Count("id"),
-            verified=Count("id", filter=Q(verified=True)),
-            unverified=Count("id", filter=Q(verified=False)),
+            verified_count=Count("id", filter=Q(verified=True)),
+            unverified_count=Count("id", filter=Q(verified=False)),
         )
+        organizer_stats = {
+            "total": organizer_counts["total"],
+            "verified": organizer_counts["verified_count"],
+            "unverified": organizer_counts["unverified_count"],
+        }
 
         # Organizer application statistics
         app_stats = OrganizerApplication.objects.aggregate(

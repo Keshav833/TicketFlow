@@ -19,6 +19,7 @@ def event_data(db):
     Event.objects.create(
         name="Django Conference",
         venue=venue,
+        status=Event.Status.PUBLISHED,
         description="Backend development",
         starts_at=now + timedelta(days=2),
         ends_at=now + timedelta(days=2, hours=3),
@@ -27,6 +28,7 @@ def event_data(db):
     Event.objects.create(
         name="Music Concert",
         venue=venue,
+        status=Event.Status.PUBLISHED,
         description="Live music",
         starts_at=now + timedelta(days=3),
         ends_at=now + timedelta(days=3, hours=2),
@@ -71,3 +73,31 @@ def test_filter_events_by_venue(event_data):
 
     assert response.status_code == 200
     assert response.data["count"] == 2
+
+
+@pytest.mark.django_db
+def test_public_event_list_and_detail_only_include_published_events(event_data):
+    venue = event_data
+    now = timezone.now()
+    draft = Event.objects.create(
+        name="Draft Event",
+        venue=venue,
+        starts_at=now + timedelta(days=4),
+        ends_at=now + timedelta(days=4, hours=2),
+    )
+    published = Event.objects.filter(status=Event.Status.PUBLISHED).first()
+    assert published is not None
+    client = APIClient()
+
+    response = client.get("/api/events/")
+    detail = client.get(f"/api/events/{published.id}/")
+
+    assert response.status_code == 200
+    assert response.data["count"] == 2
+    assert all(
+        result["id"] != draft.id
+        for result in response.data["results"]
+    )
+    assert client.get(f"/api/events/{draft.id}/").status_code == 404
+    assert detail.status_code == 200
+    assert detail.data["venue_id"] == venue.id

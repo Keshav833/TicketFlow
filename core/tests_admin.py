@@ -125,14 +125,15 @@ def sample_payment(db, customer_user, event, ticket_tier, venue):
     booking_item = BookingItem.objects.create(
         booking=booking,
         event_seat=event_seat,
-        ticket_tier=ticket_tier
+        price=Decimal('100.00')
     )
     
     return Payment.objects.create(
         booking=booking,
         amount=Decimal('100.00'),
-        status=Payment.Status.COMPLETED,
-        provider='stripe'
+        status=Payment.Status.SUCCEEDED,
+        provider='stripe',
+        idempotency_key='core-tests-sample-payment',
     )
 
 
@@ -349,7 +350,7 @@ def test_admin_can_assign_staff_to_event(admin_user, staff_user, event):
     # Verify assignment was created
     assignment = EventStaff.objects.get(user=staff_user, event=event)
     assert assignment.role == EventStaff.Role.GATE_STAFF
-    assert assignment.assigned_by == admin_user
+    assert assignment.invited_by == admin_user
     
     # Verify audit log
     audit_log = AuditLog.objects.filter(
@@ -452,12 +453,17 @@ def test_admin_payment_analytics_shows_revenue_breakdown(admin_user, customer_us
     
     for status_choice, _ in Payment.Status.choices:
         booking = Booking.objects.create(user=customer_user, status=Booking.Status.HELD)
-        BookingItem.objects.create(booking=booking, event_seat=event_seat, ticket_tier=ticket_tier)
+        BookingItem.objects.create(
+            booking=booking,
+            event_seat=event_seat,
+            price=Decimal('100.00'),
+        )
         Payment.objects.create(
             booking=booking,
             amount=Decimal('50.00'),
             status=status_choice,
-            provider='stripe'
+            provider='stripe',
+            idempotency_key=f'admin-analytics-{status_choice}',
         )
     
     client = APIClient()
@@ -489,11 +495,11 @@ def test_admin_refund_tracking_shows_summary(admin_user, sample_payment):
     """Admin can view refund summary and list"""
     # Create a refund
     refund = Refund.objects.create(
+        booking=sample_payment.booking,
         payment=sample_payment,
         amount=sample_payment.amount,
-        reason='Customer requested',
         status=Refund.Status.PENDING,
-        initiated_by=admin_user
+        idempotency_key='admin-refund-summary',
     )
     
     client = APIClient()
@@ -515,11 +521,11 @@ def test_admin_refund_tracking_filter_by_status(admin_user, sample_payment):
     # Create refunds with different statuses
     for status_choice, _ in Refund.Status.choices:
         Refund.objects.create(
+            booking=sample_payment.booking,
             payment=sample_payment,
             amount=Decimal('10.00'),
-            reason='Test',
             status=status_choice,
-            initiated_by=admin_user
+            idempotency_key=f'admin-refund-status-{status_choice}',
         )
     
     client = APIClient()
@@ -535,11 +541,11 @@ def test_admin_refund_tracking_shows_pending_amount(admin_user, sample_payment):
     """Refund tracking shows total pending refund amount"""
     pending_amount = Decimal('50.00')
     Refund.objects.create(
+        booking=sample_payment.booking,
         payment=sample_payment,
         amount=pending_amount,
-        reason='Pending',
         status=Refund.Status.PENDING,
-        initiated_by=admin_user
+        idempotency_key='admin-refund-pending-amount',
     )
     
     client = APIClient()
@@ -646,7 +652,9 @@ def test_admin_system_health_shows_staff_metrics(admin_user, staff_user, event):
     EventStaff.objects.create(
         event=event,
         user=staff_user,
-        assigned_by=admin_user
+        email=staff_user.email,
+        status=EventStaff.Status.ACTIVE,
+        invited_by=admin_user
     )
     
     client = APIClient()

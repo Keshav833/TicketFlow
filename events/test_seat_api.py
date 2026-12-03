@@ -22,6 +22,7 @@ def inventory(db):
     event = Event.objects.create(
         name="Tech Conference",
         venue=venue,
+        status=Event.Status.PUBLISHED,
         starts_at=now + timedelta(days=2),
         ends_at=now + timedelta(days=2, hours=3),
     )
@@ -81,6 +82,22 @@ def test_list_event_seats(inventory):
     assert response.data["results"][0]["ticket_tier_name"] == "Regular"
     assert str(response.data["results"][0]["price"]) == "500.00"
     assert response.data["results"][0]["availability_status"] == "available"
+
+
+@pytest.mark.django_db
+def test_draft_event_seats_are_not_public(inventory):
+    venue, _, _, _ = inventory
+    now = timezone.now()
+    draft = Event.objects.create(
+        name="Draft Conference",
+        venue=venue,
+        starts_at=now + timedelta(days=3),
+        ends_at=now + timedelta(days=3, hours=2),
+    )
+
+    response = APIClient().get(f"/api/events/{draft.id}/seats/")
+
+    assert response.status_code == 404
 
 
 @pytest.mark.django_db(transaction=True)

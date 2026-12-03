@@ -92,7 +92,7 @@ class AdminUserRoleAssignmentView(generics.UpdateAPIView):
     Logs all role changes to AuditLog.
     """
     permission_classes = [IsAuthenticated, IsAdminRole]
-    lookup_field = 'user_id'
+    lookup_field = 'pk'
     lookup_url_kwarg = 'user_id'
 
     def get_queryset(self):

@@ -5,6 +5,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from .models import Event, Seat, TicketTier, Venue
+from .serializers import EventDetailSerializer
 
 
 @pytest.fixture
@@ -56,6 +57,20 @@ def test_event_end_must_be_after_start(venue):
                 starts_at=now,
                 ends_at=now - timedelta(hours=1),
             )
+
+
+@pytest.mark.django_db
+def test_event_status_defaults_to_draft_and_is_serialized(venue):
+    now = timezone.now()
+    event = Event.objects.create(
+        venue=venue,
+        name="Published Event",
+        starts_at=now,
+        ends_at=now + timedelta(hours=2),
+    )
+
+    assert event.status == Event.Status.DRAFT
+    assert EventDetailSerializer(event).data["status"] == Event.Status.DRAFT
 
 
 @pytest.mark.django_db

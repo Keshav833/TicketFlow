@@ -20,6 +20,7 @@ def event_listing(db):
     Event.objects.create(
         name="Django Conference",
         venue=venue,
+        status=Event.Status.PUBLISHED,
         description="Backend development",
         starts_at=now + timedelta(days=3),
         ends_at=now + timedelta(days=3, hours=2),
@@ -28,6 +29,7 @@ def event_listing(db):
     Event.objects.create(
         name="Music Concert",
         venue=venue,
+        status=Event.Status.PUBLISHED,
         description="Live music",
         starts_at=now + timedelta(days=10),
         ends_at=now + timedelta(days=10, hours=2),

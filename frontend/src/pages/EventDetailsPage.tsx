@@ -26,7 +26,12 @@ export function EventDetailsPage() {
     api.event(id)
       .then(async (eventResponse) => {
         setEvent(eventResponse.data)
-        const venueResponse = await api.venue(eventResponse.data.venue)
+        const venueId = eventResponse.data.venue_id
+        if (typeof venueId !== 'number' || !Number.isInteger(venueId) || venueId < 1) {
+          setVenue(null)
+          return
+        }
+        const venueResponse = await api.venue(venueId)
         setVenue(venueResponse.data)
       })
       .catch((cause: unknown) => setError(getApiErrorMessage(cause)))

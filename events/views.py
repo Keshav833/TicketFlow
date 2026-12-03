@@ -55,7 +55,9 @@ User = get_user_model()
 class EventViewSet(viewsets.ReadOnlyModelViewSet):
     # select_related("venue") fetches the related venue in the same SQL query using a join
     # Since our serializer reads venue.name, this helps avoid an extra database query for every event.
-    queryset = Event.objects.select_related("venue").all()
+    queryset = Event.objects.filter(
+        status=Event.Status.PUBLISHED
+    ).select_related("venue")
     serializer_class = EventListSerializer
     permission_classes = [AllowAny]
     throttle_scope = "event_browsing"
@@ -188,7 +190,8 @@ class EventSeatListView(generics.ListAPIView):
         event_id = self.kwargs["event_id"]
 
         queryset = EventSeat.objects.filter(
-            event_id=event_id
+            event_id=event_id,
+            event__status=Event.Status.PUBLISHED,
         ).select_related(
             "event",
             "seat",
@@ -212,7 +215,10 @@ class EventSeatListView(generics.ListAPIView):
             "seat__number",
         )
 
-        if not Event.objects.filter(pk=event_id).exists():
+        if not Event.objects.filter(
+            pk=event_id,
+            status=Event.Status.PUBLISHED,
+        ).exists():
             raise NotFound("Event not found.")
 
         return queryset

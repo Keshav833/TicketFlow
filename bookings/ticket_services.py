@@ -1,13 +1,19 @@
 import logging
 
 logger = logging.getLogger(__name__)
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.db.models import Exists, OuterRef
 import qrcode
 from io import BytesIO
 from django.core.files import File
 from django.utils import timezone
-from rest_framework.exceptions import APIException, NotFound
+from rest_framework.exceptions import (
+    APIException,
+    NotFound,
+    PermissionDenied,
+    ValidationError as DRFValidationError,
+)
 from bookings.models import (
     Booking,
     BookingItem,
@@ -31,6 +37,10 @@ class TicketCheckInConflict(APIException):
     status_code = 409
     default_detail = "Ticket cannot be checked in."
     default_code = "ticket_check_in_conflict"
+
+
+class _UnexpectedCheckInError(Exception):
+    pass
 
 
 @transaction.atomic
@@ -127,8 +137,31 @@ def _record_scan_log(ticket, event, staff_user, result, metadata=None, duplicate
     )
 
 
-@transaction.atomic
 def check_in_ticket(verification_token, staff_user=None, request=None):
+    failure = None
+    try:
+        with transaction.atomic():
+            try:
+                return _check_in_ticket(
+                    verification_token=verification_token,
+                    staff_user=staff_user,
+                    request=request,
+                )
+            except (
+                TicketCheckInConflict,
+                NotFound,
+                PermissionDenied,
+                DRFValidationError,
+            ) as exc:
+                failure = exc
+    except _UnexpectedCheckInError as exc:
+        raise TicketCheckInConflict(f"Check-in failed: {exc}") from exc
+
+    if failure is not None:
+        raise failure
+
+
+def _check_in_ticket(verification_token, staff_user=None, request=None):
     """
     Check in a ticket and mark it as used.
     
@@ -153,7 +186,6 @@ def check_in_ticket(verification_token, staff_user=None, request=None):
     """
     from core.models import AuditLog
     from events.models import EventStaff
-    from rest_framework.exceptions import PermissionDenied
     from bookings.ticket_token_service import TicketTokenService, TokenSigningError
     
     ticket = None
@@ -221,6 +253,19 @@ def check_in_ticket(verification_token, staff_user=None, request=None):
                         "booking_item__event_seat__seat",
                     )
                     .get(verification_token=verification_token)
+                )
+            except DjangoValidationError as exc:
+                metadata['error'] = str(exc)
+                _record_scan_log(
+                    ticket=None,
+                    event=None,
+                    staff_user=staff_user,
+                    result=ScanLog.Result.INVALID,
+                    metadata=metadata,
+                    request=request,
+                )
+                raise DRFValidationError(
+                    {"verification_token": "Invalid ticket token."}
                 )
             except Ticket.DoesNotExist:
                 logger.warning("Check-in attempted with an unknown ticket token")
@@ -404,7 +449,12 @@ def check_in_ticket(verification_token, staff_user=None, request=None):
             "used_at": ticket.used_at,
         }
 
-    except (TicketCheckInConflict, NotFound, PermissionDenied):
+    except (
+        TicketCheckInConflict,
+        NotFound,
+        PermissionDenied,
+        DRFValidationError,
+    ):
         raise
     except Exception as e:
         logger.error(f"Unexpected error during check-in: {str(e)}")
@@ -418,7 +468,7 @@ def check_in_ticket(verification_token, staff_user=None, request=None):
                 metadata=metadata,
                 request=request
             )
-        raise TicketCheckInConflict(f"Check-in failed: {str(e)}")
+        raise _UnexpectedCheckInError(str(e)) from e
 
 
 class TicketFileUnavailable(APIException):

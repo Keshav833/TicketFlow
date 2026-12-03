@@ -3,6 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 from django.core.cache import cache
+from django.test import override_settings
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 from rest_framework.test import APIClient, APIRequestFactory
@@ -48,6 +49,7 @@ def inventory(db):
     event = Event.objects.create(
         name="Cache Conference",
         venue=venue,
+        status=Event.Status.PUBLISHED,
         description="Caching tests",
         starts_at=starts_at,
         ends_at=starts_at + timedelta(hours=2),
@@ -89,6 +91,7 @@ def test_event_listing_cache_varies_by_filters_and_page(inventory):
     second_event = Event.objects.create(
         name="Another Conference",
         venue=venue,
+        status=Event.Status.PUBLISHED,
         description="Another event",
         starts_at=starts_at,
         ends_at=starts_at + timedelta(hours=2),
@@ -104,6 +107,7 @@ def test_event_listing_cache_varies_by_filters_and_page(inventory):
     Event.objects.create(
         name="Third Conference",
         venue=venue,
+        status=Event.Status.PUBLISHED,
         description="Third event",
         starts_at=starts_at + timedelta(days=1),
         ends_at=starts_at + timedelta(days=1, hours=2),
@@ -112,6 +116,7 @@ def test_event_listing_cache_varies_by_filters_and_page(inventory):
         Event.objects.create(
             name=f"Paged Conference {index}",
             venue=venue,
+            status=Event.Status.PUBLISHED,
             description="Pagination test",
             starts_at=starts_at + timedelta(days=index + 2),
             ends_at=starts_at + timedelta(days=index + 2, hours=2),
@@ -131,6 +136,7 @@ def test_search_length_is_bounded_and_page_size_is_fixed(inventory):
         Event.objects.create(
             name=f"Page Limit Event {index}",
             venue=venue,
+            status=Event.Status.PUBLISHED,
             starts_at=event.starts_at + timedelta(days=index + 1),
             ends_at=event.ends_at + timedelta(days=index + 1),
         )
@@ -151,6 +157,7 @@ def test_search_length_is_bounded_and_page_size_is_fixed(inventory):
 
 
 @pytest.mark.django_db
+@override_settings(THROTTLE_ENABLED=True)
 def test_event_browsing_scope_returns_429_after_configured_limit(inventory):
     client = APIClient()
     for _ in range(100):
@@ -162,6 +169,7 @@ def test_event_browsing_scope_returns_429_after_configured_limit(inventory):
 
 
 @pytest.mark.django_db
+@override_settings(THROTTLE_ENABLED=True)
 def test_seat_availability_scope_returns_429_after_configured_limit(inventory):
     _, event, _, _ = inventory
     client = APIClient()
@@ -187,6 +195,7 @@ def test_event_create_update_delete_invalidate_listing_cache(inventory):
     another_event = Event.objects.create(
         name="New Cache Event",
         venue=venue,
+        status=Event.Status.PUBLISHED,
         starts_at=event.starts_at + timedelta(days=1),
         ends_at=event.ends_at + timedelta(days=1),
     )
@@ -261,6 +270,7 @@ def test_seat_availability_cache_is_per_event_and_serves_repeated_requests(
     second_event = Event.objects.create(
         name="Second Event",
         venue=venue,
+        status=Event.Status.PUBLISHED,
         starts_at=event.starts_at + timedelta(days=1),
         ends_at=event.ends_at + timedelta(days=1),
     )

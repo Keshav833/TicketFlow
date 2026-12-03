@@ -1,5 +1,6 @@
 import pytest
 from django.core.cache import cache
+from django.test import override_settings
 from rest_framework.test import APIClient
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -15,6 +16,7 @@ def clear_throttle_cache():
 
 
 @pytest.mark.django_db
+@override_settings(THROTTLE_ENABLED=True)
 def test_login_is_throttled_by_ip():
     user = User.objects.create_user(
         username="login_throttle_user",
@@ -118,6 +120,7 @@ def test_login_rejects_an_email_shared_by_multiple_accounts():
 
 
 @pytest.mark.django_db
+@override_settings(THROTTLE_ENABLED=True)
 def test_registration_is_throttled_and_rejects_weak_passwords():
     client = APIClient()
     invalid = client.post(

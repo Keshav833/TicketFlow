@@ -7,6 +7,7 @@ from decimal import Decimal
 import pytest
 from django.conf import settings
 from django.core.cache import cache
+from django.test import override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -55,6 +56,7 @@ def booking_inventory(db):
 
 
 @pytest.mark.django_db
+@override_settings(THROTTLE_ENABLED=True)
 def test_seat_hold_endpoint_is_throttled(booking_inventory):
     user, event, event_seat = booking_inventory
     another_user = User.objects.create_user(
@@ -89,6 +91,7 @@ def test_seat_hold_endpoint_is_throttled(booking_inventory):
 
 
 @pytest.mark.django_db
+@override_settings(THROTTLE_ENABLED=True)
 def test_payment_order_endpoint_is_throttled(booking_inventory, monkeypatch):
     user, _, _ = booking_inventory
     client = APIClient()

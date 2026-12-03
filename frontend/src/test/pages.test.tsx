@@ -9,6 +9,7 @@ import { App } from '../App'
 import { AuthPage } from '../pages/AuthPage'
 import { BookingDetailsPage, BookingHistoryPage, CheckoutPage } from '../pages/BookingPages'
 import { EventsPage } from '../pages/EventsPage'
+import { EventDetailsPage } from '../pages/EventDetailsPage'
 import { HomePage } from '../pages/HomePage'
 import { SeatSelectionPage } from '../pages/SeatSelectionPage'
 
@@ -34,7 +35,7 @@ vi.mock('../api', () => ({
 const sampleEvent: EventRecord = {
   id: 21,
   name: 'Evening of Ideas',
-  venue: 3,
+  venue_id: 3,
   venue_name: 'The Grand Hall',
   description: 'Talks, music, and good company.',
   starts_at: '2027-03-10T18:00:00Z',
@@ -186,6 +187,40 @@ describe('TicketFlow pages', () => {
         expect.anything(),
       )
     })
+  })
+
+  it('fetches venue details using the event venue_id', async () => {
+    vi.mocked(api.event).mockResolvedValue({ data: sampleEvent } as never)
+    vi.mocked(api.venue).mockResolvedValue({
+      data: { id: 3, name: 'The Grand Hall', city: 'Mumbai', address: '1 Marine Dr' },
+    } as never)
+
+    render(
+      <MemoryRouter initialEntries={['/events/21']}>
+        <Routes>
+          <Route path="/events/:eventId" element={<EventDetailsPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByText('Mumbai · 1 Marine Dr')).toBeInTheDocument()
+    expect(api.venue).toHaveBeenCalledWith(3)
+  })
+
+  it('does not request venue details when the event has no venue_id', async () => {
+    const { venue_id: _venueId, ...eventWithoutVenueId } = sampleEvent
+    vi.mocked(api.event).mockResolvedValue({ data: eventWithoutVenueId } as never)
+
+    render(
+      <MemoryRouter initialEntries={['/events/21']}>
+        <Routes>
+          <Route path="/events/:eventId" element={<EventDetailsPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByText('The Grand Hall')).toBeInTheDocument()
+    expect(api.venue).not.toHaveBeenCalled()
   })
 
   it('disables held seats and creates one hold for the selected available seats', async () => {

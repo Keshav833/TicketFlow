@@ -49,13 +49,13 @@ class AdminStaffAssignmentSerializer(serializers.ModelSerializer):
     """Serialize staff event assignments"""
     user_name = serializers.CharField(source='user.username', read_only=True)
     event_name = serializers.CharField(source='event.name', read_only=True)
-    assigned_by_name = serializers.CharField(source='assigned_by.username', read_only=True)
+    invited_by_name = serializers.CharField(source='invited_by.username', read_only=True)
 
     class Meta:
         model = EventStaff
         fields = [
             'id', 'user', 'user_name', 'event', 'event_name',
-            'role', 'assigned_by', 'assigned_by_name', 'created_at'
+            'role', 'invited_by', 'invited_by_name', 'created_at'
         ]
 
 

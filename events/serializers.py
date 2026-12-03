@@ -32,6 +32,12 @@ class EventSeatSerializer(serializers.ModelSerializer):
     seat_row = serializers.CharField(source='seat.row', read_only=True)
     seat_number = serializers.IntegerField(source='seat.number', read_only=True)
     ticket_tier_name = serializers.CharField(source='ticket_tier.name', read_only=True)
+    price = serializers.DecimalField(
+        source='ticket_tier.price',
+        max_digits=10,
+        decimal_places=2,
+        read_only=True,
+    )
     availability_status = serializers.SerializerMethodField()
 
     class Meta:
@@ -42,7 +48,10 @@ class EventSeatSerializer(serializers.ModelSerializer):
         ]
 
     def get_availability_status(self, obj):
-        # Simple implementation; in production would check bookings
+        if getattr(obj, "is_sold", False):
+            return "sold"
+        if getattr(obj, "has_active_hold", False):
+            return "held"
         return 'available'
 
 
@@ -63,7 +72,10 @@ class EventDetailSerializer(serializers.ModelSerializer):
     organizer = OrganizerSerializer(read_only=True)
     organizer_name = serializers.CharField(source='organizer.organization_name', read_only=True)
     ticket_tiers = TicketTierSerializer(many=True, read_only=True)
-    status = serializers.CharField(required=False)
+    status = serializers.ChoiceField(
+        choices=Event.Status.choices,
+        read_only=True,
+    )
 
     class Meta:
         model = Event
@@ -87,6 +99,7 @@ class EventDetailSerializer(serializers.ModelSerializer):
 
 class EventListSerializer(serializers.ModelSerializer):
     """Simplified event listing - for customers and public browsing"""
+    venue_id = serializers.IntegerField(read_only=True)
     venue_name = serializers.CharField(source='venue.name', read_only=True)
     venue_city = serializers.CharField(source='venue.city', read_only=True)
     organizer_name = serializers.CharField(source='organizer.organization_name', read_only=True)
@@ -97,6 +110,7 @@ class EventListSerializer(serializers.ModelSerializer):
             'id',
             'name',
             'description',
+            'venue_id',
             'venue_name',
             'venue_city',
             'organizer_name',

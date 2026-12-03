@@ -59,6 +59,7 @@ def test_dashboard_reports_counts_and_confirmed_successful_revenue(dashboard_eve
     event, event_seat = dashboard_event
     staff_user = User.objects.create_user(
         username="dashboard_staff",
+        role=User.Role.ADMIN,
         is_staff=True,
     )
     confirmed = Booking.objects.create(
@@ -144,19 +145,21 @@ def test_dashboard_reports_counts_and_confirmed_successful_revenue(dashboard_eve
         "total": "500.00",
         "today": "500.00",
         "this_month": "500.00",
+        "average": "500.0000000000000000",
     }
     assert response.data["tickets"] == {
         "issued": 1,
         "used": 1,
         "cancelled": 1,
     }
-    assert response.data["events"] == {"total": 2, "upcoming": 1}
+    assert response.data["events"] == {"total": 2, "upcoming": 1, "past": 1}
 
 
 @pytest.mark.django_db
 def test_dashboard_returns_zero_values_when_no_records_exist():
     staff_user = User.objects.create_user(
         username="empty_dashboard_staff",
+        role=User.Role.ADMIN,
         is_staff=True,
     )
     client = APIClient()
@@ -171,13 +174,14 @@ def test_dashboard_returns_zero_values_when_no_records_exist():
         "total": "0.00",
         "today": "0.00",
         "this_month": "0.00",
+        "average": "0.00",
     }
     assert response.data["tickets"] == {
         "issued": 0,
         "used": 0,
         "cancelled": 0,
     }
-    assert response.data["events"] == {"total": 0, "upcoming": 0}
+    assert response.data["events"] == {"total": 0, "upcoming": 0, "past": 0}
 
 
 @pytest.mark.django_db

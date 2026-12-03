@@ -29,6 +29,7 @@ def test_throttle_toggle_off_bypasses_explicit_view_throttle(settings):
     cache.clear()
     staff_user = get_user_model().objects.create_user(
         username="throttle_toggle_staff",
+        role=get_user_model().Role.STAFF,
         is_staff=True,
     )
     client = APIClient()

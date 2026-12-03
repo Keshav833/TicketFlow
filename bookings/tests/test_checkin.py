@@ -4,7 +4,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.exceptions import APIException, NotFound
 from rest_framework.test import APIClient
@@ -28,7 +28,7 @@ from bookings.ticket_services import (
     check_in_ticket,
     TicketCheckInConflict,
 )
-from events.models import Venue, Event, Seat, TicketTier, EventSeat
+from events.models import EventStaff, Venue, Event, Seat, TicketTier, EventSeat
 
 
 User = get_user_model()
@@ -153,7 +153,7 @@ class TicketCheckInAPITests(TestCase):
         cls.staff_user = User.objects.create_user(
             username="checkin_staff",
             password="staff-password-123",
-            is_staff=True,
+            role=User.Role.STAFF,
         )
 
         cls.normal_user = User.objects.create_user(
@@ -175,6 +175,12 @@ class TicketCheckInAPITests(TestCase):
             description="API testing",
             starts_at=start,
             ends_at=start + timedelta(hours=2),
+        )
+        EventStaff.objects.create(
+            event=cls.event,
+            user=cls.staff_user,
+            email=cls.staff_user.email,
+            status=EventStaff.Status.ACTIVE,
         )
 
         cls.seat = Seat.objects.create(
@@ -442,7 +448,7 @@ class TicketCheckInThrottleTests(TestCase):
         self.staff_user = User.objects.create_user(
             username="throttle_staff",
             password="test-password-123",
-            is_staff=True,
+            role=User.Role.STAFF,
         )
 
         self.client.force_authenticate(user=self.staff_user)
@@ -453,6 +459,7 @@ class TicketCheckInThrottleTests(TestCase):
     def tearDown(self):
         cache.clear()
 
+    @override_settings(THROTTLE_ENABLED=True)
     def test_checkin_api_allows_only_10_requests_per_minute(self):
 
         # First 10 requests should pass throttling.

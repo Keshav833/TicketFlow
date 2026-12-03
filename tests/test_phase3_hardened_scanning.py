@@ -596,6 +596,12 @@ class TestCheckInValidation:
             password='pass123',
             role=User.Role.STAFF
         )
+        EventStaff.objects.create(
+            event=event_seat.event,
+            user=staff_user,
+            email=staff_user.email,
+            status=EventStaff.Status.ACTIVE,
+        )
         
         with pytest.raises(TicketCheckInConflict):
             check_in_ticket(
@@ -630,6 +636,12 @@ class TestCheckInValidation:
             email='staff@example.com',
             password='pass123',
             role=User.Role.STAFF
+        )
+        EventStaff.objects.create(
+            event=event_seat.event,
+            user=staff_user,
+            email=staff_user.email,
+            status=EventStaff.Status.ACTIVE,
         )
         
         with pytest.raises(TicketCheckInConflict):

@@ -172,7 +172,7 @@ class TestOrganizerApplicationCreate:
         
         response = api_client.post('/api/organizer/apply/', data, format='json')
         assert response.status_code == status.HTTP_400_BAD_REQUEST
-        assert 'pending application' in response.data[0].lower()
+        assert 'pending application' in str(response.data['errors']).lower()
 
     def test_approved_application_blocks_new_apply(self, api_client, customer_user):
         """Customer with approved application cannot apply again"""
@@ -581,7 +581,7 @@ class TestEventStaffAcceptInvite:
         )
         
         assert response.status_code == status.HTTP_400_BAD_REQUEST
-        assert 'expired' in response.data['token'][0].lower()
+        assert 'expired' in str(response.data['errors']).lower()
 
     def test_cannot_accept_with_wrong_email(self, api_client, customer_user, event, organizer_user):
         """Cannot accept an invite meant for different email"""
@@ -596,7 +596,7 @@ class TestEventStaffAcceptInvite:
         )
         
         assert response.status_code == status.HTTP_400_BAD_REQUEST
-        assert 'email' in response.data
+        assert 'email' in response.data['errors']
 
     def test_organizer_cannot_accept_staff_invite(self, api_client, organizer_user, event):
         """Organizer cannot accept a staff invite (role not allowed)"""

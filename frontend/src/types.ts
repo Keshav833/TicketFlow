@@ -1,7 +1,7 @@
 export interface EventRecord {
   id: number
   name: string
-  venue: number
+  venue_id?: number
   venue_name: string
   description: string
   starts_at: string

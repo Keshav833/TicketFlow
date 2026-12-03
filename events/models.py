@@ -80,7 +80,22 @@ class Seat(models.Model):
         return f"{self.row}{self.number}"
 
 class Event(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = 'draft', 'Draft'
+        PENDING_REVIEW = 'pending_review', 'Pending Review'
+        PUBLISHED = 'published', 'Published'
+        REJECTED = 'rejected', 'Rejected'
+        COMPLETED = 'completed', 'Completed'
+        CANCELLED = 'cancelled', 'Cancelled'
+
     name = models.CharField(max_length=200)
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.DRAFT,
+        db_index=True,
+    )
 
     organizer = models.ForeignKey(
         Organizer,
@@ -391,9 +406,11 @@ class ScanLog(models.Model):
 
     event = models.ForeignKey(
         Event,
-        on_delete=models.CASCADE,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         related_name='scan_logs',
-        help_text='Event where the scan occurred'
+        help_text='Event where the scan occurred, when known'
     )
 
     staff_user = models.ForeignKey(
