@@ -1,13 +1,24 @@
 from django_filters.rest_framework import DjangoFilterBackend
 from django.conf import settings
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Prefetch
+from django.db.models.deletion import ProtectedError
 from rest_framework import filters, viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from django.utils import timezone
-from .models import Event, EventSeat, Seat, Venue, Organizer, EventStaff, OrganizerApplication
+from .models import (
+    Event,
+    EventSeat,
+    EventSession,
+    Seat,
+    Venue,
+    VenueSpace,
+    Organizer,
+    EventStaff,
+    OrganizerApplication,
+)
 from rest_framework import generics
 from .filters import BoundedEventSearchFilter, EventFilter
 from bookings.models import Booking, BookingItem, Hold
@@ -19,8 +30,11 @@ from datetime import timedelta
 from .serializers import (
     EventSeatSerializer,
     EventListSerializer,
+    EventPublicDetailSerializer,
+    EventSessionSerializer,
     SeatSerializer,
     VenueSerializer,
+    VenueSpaceSerializer,
     EventDetailSerializer,
     EventCreateUpdateSerializer,
     OrganizerSerializer,
@@ -55,12 +69,27 @@ User = get_user_model()
 class EventViewSet(viewsets.ReadOnlyModelViewSet):
     # select_related("venue") fetches the related venue in the same SQL query using a join
     # Since our serializer reads venue.name, this helps avoid an extra database query for every event.
-    queryset = Event.objects.filter(
-        status=Event.Status.PUBLISHED
-    ).select_related("venue")
     serializer_class = EventListSerializer
     permission_classes = [AllowAny]
     throttle_scope = "event_browsing"
+
+    def get_queryset(self):
+        queryset = Event.objects.filter(
+            status=Event.Status.PUBLISHED,
+        ).select_related("venue", "organizer")
+        if self.action == "retrieve":
+            queryset = queryset.prefetch_related(
+                Prefetch(
+                    "sessions",
+                    queryset=EventSession.objects.select_related("space"),
+                )
+            )
+        return queryset
+
+    def get_serializer_class(self):
+        if self.action == "retrieve":
+            return EventPublicDetailSerializer
+        return self.serializer_class
 
     filter_backends = [
         DjangoFilterBackend,
@@ -125,13 +154,23 @@ class EventViewSet(viewsets.ReadOnlyModelViewSet):
         return response
 
 
-# creates a read-only API endpoint to fetch venue details 
-# and see a organized list of all physical seats inside a specific venue
-class VenueViewSet(viewsets.ReadOnlyModelViewSet): #it automatically allows users to view a list of all venues or view a single venue's details (using your VenueSerializer). 
+class VenueViewSet(viewsets.ModelViewSet):
     queryset = Venue.objects.all().order_by("id")
     serializer_class = VenueSerializer
-    permission_classes = [AllowAny]
     throttle_scope = "event_browsing"
+
+    def get_permissions(self):
+        if self.action in {"list", "retrieve", "seats"}:
+            return [AllowAny()]
+        return [IsAdminRole()]
+
+    def perform_destroy(self, instance):
+        try:
+            instance.delete()
+        except ProtectedError as exc:
+            raise ValidationError(
+                {"detail": "This venue is referenced by existing spaces or events."}
+            ) from exc
 
     @action(detail=True, methods=["get"])
     def seats(self, request, pk=None):
@@ -149,6 +188,53 @@ class VenueViewSet(viewsets.ReadOnlyModelViewSet): #it automatically allows user
 
         serializer = SeatSerializer(seats, many=True)
         return Response(serializer.data)
+
+
+class VenueSpaceViewSet(viewsets.ModelViewSet):
+    serializer_class = VenueSpaceSerializer
+    throttle_scope = "event_browsing"
+
+    def perform_destroy(self, instance):
+        try:
+            instance.delete()
+        except ProtectedError as exc:
+            raise ValidationError(
+                {"detail": "This space is referenced by seats or sessions."}
+            ) from exc
+
+    def get_permissions(self):
+        if self.action in {"list", "retrieve"}:
+            return [IsOrganizerRole()]
+        return [IsAdminRole()]
+
+    def get_queryset(self):
+        queryset = VenueSpace.objects.select_related("venue")
+        if self.request.user.role != User.Role.ADMIN:
+            queryset = queryset.filter(is_active=True)
+
+        venue_id = self.request.query_params.get("venue")
+        if venue_id:
+            queryset = queryset.filter(venue_id=venue_id)
+        return queryset.order_by("venue_id", "name")
+
+
+class EventSessionListView(generics.ListAPIView):
+    serializer_class = EventSessionSerializer
+    permission_classes = [AllowAny]
+    throttle_scope = "event_browsing"
+    pagination_class = None
+
+    def get_queryset(self):
+        event_id = self.kwargs["event_id"]
+        if not Event.objects.filter(
+            pk=event_id,
+            status=Event.Status.PUBLISHED,
+        ).exists():
+            raise NotFound("Event not found.")
+
+        return EventSession.objects.filter(
+            event_id=event_id,
+        ).select_related("space").order_by("starts_at", "id")
 
 
 # This code creates a read-only list endpoint (like a public API URL) 

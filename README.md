@@ -25,6 +25,7 @@ payments with idempotent webhooks, and background processing with Celery.
 ## Contents
 
 - [Features](#features)
+- [Venue spaces and event sessions](#venue-spaces-and-event-sessions)
 - [Architecture and booking flow](#architecture-and-booking-flow)
 - [Technology stack](#technology-stack)
 - [Project structure](#project-structure)
@@ -49,6 +50,32 @@ payments with idempotent webhooks, and background processing with Celery.
 - API documentation (OpenAPI / Swagger)
 - Tests, Docker, CI/CD
 - Load testing & performance metrics
+
+---
+
+## Venue spaces and event sessions
+
+Venues and their named spaces are managed by administrators. Organizers can
+read active spaces from `GET /api/venue-spaces/?venue=<id>` to select a
+location; customers cannot access the space-management API. Venue reads retain
+their existing public access, while venue and space writes use the existing
+`IsAdminRole` permission. Published event detail includes its sessions, and
+`GET /api/events/<id>/sessions/` returns the same schedule as a standalone
+read-only list.
+
+Existing events retain their legacy venue and time fields during the
+transition. The schema migration creates one default space per venue, assigns
+existing seats to it, and creates one scheduled, reserved-seating session per
+existing event. New sessions are added manually through Django admin. Session
+times use timezone-aware Django datetimes; with `USE_TZ`, storage is normalized
+to UTC. A session must end after it starts, and writes serialize on the venue
+space before checking for overlap with non-cancelled sessions.
+The migration refuses to backfill overlapping legacy schedules into a single
+default space; resolve those conflicts before migrating so existing events
+remain intact rather than creating an invalid schedule.
+
+This phase does not move event-seat inventory or change booking, hold,
+checkout, or payment behavior.
 
 ---
 

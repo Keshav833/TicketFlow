@@ -3,8 +3,10 @@ from rest_framework.routers import DefaultRouter
 
 from .views import (
     EventSeatListView,
+    EventSessionListView,
     EventViewSet,
     VenueViewSet,
+    VenueSpaceViewSet,
     OrganizerEventCreateView,
     OrganizerEventUpdateView,
     OrganizerEventDeleteView,
@@ -25,9 +27,15 @@ from .views import (
 router = DefaultRouter()
 router.register("events", EventViewSet, basename="event")
 router.register("venues", VenueViewSet, basename="venue")
+router.register("venue-spaces", VenueSpaceViewSet, basename="venue-space")
 
 urlpatterns = [
     # Public event browsing
+    path(
+        "events/<int:event_id>/sessions/",
+        EventSessionListView.as_view(),
+        name="event-sessions",
+    ),
     path(
         "events/<int:event_id>/seats/",
         EventSeatListView.as_view(),

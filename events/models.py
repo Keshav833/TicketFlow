@@ -1,6 +1,9 @@
 from django.db import models
 from django.db.models import Q
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from django.db import router, transaction
+from django.utils import timezone
 
 User = get_user_model()
 
@@ -49,11 +52,42 @@ class Venue(models.Model):
     def __str(self):
         return self.name
 
+
+class VenueSpace(models.Model):
+    venue = models.ForeignKey(
+        Venue,
+        on_delete=models.PROTECT,
+        related_name="spaces",
+    )
+    name = models.CharField(max_length=200)
+    capacity = models.PositiveIntegerField()
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["venue", "name"],
+                name="unique_venue_space_name",
+            ),
+        ]
+        ordering = ["venue_id", "name"]
+
+    def __str__(self):
+        return f"{self.venue.name} - {self.name}"
+
+
 class Seat(models.Model):
     venue = models.ForeignKey(
         Venue,
         on_delete=models.CASCADE,
         related_name="seats",
+    )
+    space = models.ForeignKey(
+        VenueSpace,
+        on_delete=models.PROTECT,
+        related_name="seats",
+        null=True,
+        blank=True,
     )
 
     row = models.CharField(max_length=10)
@@ -110,6 +144,7 @@ class Event(models.Model):
         Venue,
         on_delete=models.PROTECT,
         related_name="events",
+        help_text="Deprecated; use EventSession.space for scheduled showings.",
     )
 
     class Meta:
@@ -122,14 +157,142 @@ class Event(models.Model):
 
     description = models.TextField(blank=True)
 
-    starts_at = models.DateTimeField()
-    ends_at = models.DateTimeField()
+    starts_at = models.DateTimeField(
+        help_text="Deprecated; use EventSession.starts_at for scheduled showings.",
+    )
+    ends_at = models.DateTimeField(
+        help_text="Deprecated; use EventSession.ends_at for scheduled showings.",
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return self.name
+
+
+class EventSession(models.Model):
+    class Status(models.TextChoices):
+        SCHEDULED = "scheduled", "Scheduled"
+        ON_SALE = "on_sale", "On Sale"
+        SOLD_OUT = "sold_out", "Sold Out"
+        CANCELLED = "cancelled", "Cancelled"
+        COMPLETED = "completed", "Completed"
+
+    class SeatingMode(models.TextChoices):
+        RESERVED = "reserved", "Reserved Seating"
+        GENERAL_ADMISSION = "general_admission", "General Admission"
+
+    event = models.ForeignKey(
+        Event,
+        on_delete=models.CASCADE,
+        related_name="sessions",
+    )
+    space = models.ForeignKey(
+        VenueSpace,
+        on_delete=models.PROTECT,
+        related_name="sessions",
+    )
+    starts_at = models.DateTimeField(
+        help_text="Timezone-aware session start; stored in UTC.",
+    )
+    ends_at = models.DateTimeField(
+        help_text="Timezone-aware session end; stored in UTC.",
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.SCHEDULED,
+        db_index=True,
+    )
+    seating_mode = models.CharField(
+        max_length=20,
+        choices=SeatingMode.choices,
+        default=SeatingMode.RESERVED,
+    )
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(ends_at__gt=models.F("starts_at")),
+                name="event_session_end_after_start",
+            ),
+        ]
+        indexes = [
+            # Supports ordered session lookups for event detail and public session lists.
+            models.Index(fields=["event", "starts_at"], name="event_session_event_start_idx"),
+            # Supports space schedules and overlap checks by start time.
+            models.Index(fields=["space", "starts_at"], name="event_session_space_start_idx"),
+        ]
+        ordering = ["starts_at", "id"]
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        if self.starts_at and timezone.is_naive(self.starts_at):
+            errors["starts_at"] = "Session start time must include a timezone."
+        if self.ends_at and timezone.is_naive(self.ends_at):
+            errors["ends_at"] = "Session end time must include a timezone."
+        if (
+            self.starts_at
+            and self.ends_at
+            and not errors
+            and self.ends_at <= self.starts_at
+        ):
+            errors["ends_at"] = "Session end time must be after its start time."
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        using = kwargs.get("using") or router.db_for_write(
+            type(self),
+            instance=self,
+        )
+        self.clean()
+
+        with transaction.atomic(using=using):
+            space_ids = {self.space_id}
+            if self.pk:
+                previous_space_id = (
+                    type(self).objects.using(using)
+                    .filter(pk=self.pk)
+                    .values_list("space_id", flat=True)
+                    .first()
+                )
+                if previous_space_id is not None:
+                    space_ids.add(previous_space_id)
+
+            # Serializing on the space row makes overlap checks safe against concurrent inserts.
+            list(
+                VenueSpace.objects.using(using)
+                .select_for_update()
+                .filter(pk__in=space_ids)
+                .order_by("pk")
+                .values_list("pk", flat=True)
+            )
+
+            if self.status != self.Status.CANCELLED:
+                overlapping_sessions = type(self).objects.using(using).filter(
+                    space_id=self.space_id,
+                    status__in=[
+                        status
+                        for status, _ in self.Status.choices
+                        if status != self.Status.CANCELLED
+                    ],
+                    starts_at__lt=self.ends_at,
+                    ends_at__gt=self.starts_at,
+                )
+                if self.pk:
+                    overlapping_sessions = overlapping_sessions.exclude(pk=self.pk)
+                if overlapping_sessions.exists():
+                    raise ValidationError(
+                        {"space": "This space already has an overlapping session."}
+                    )
+
+            super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.event.name} - {self.starts_at:%Y-%m-%d %H:%M}"
 
 
 class TicketTier(models.Model):

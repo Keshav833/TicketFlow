@@ -3,7 +3,18 @@ Serializers for event management, including organizer-specific operations.
 """
 
 from rest_framework import serializers
-from .models import Event, Venue, EventSeat, TicketTier, Organizer, EventStaff, Seat, OrganizerApplication
+from .models import (
+    Event,
+    EventSeat,
+    EventSession,
+    Organizer,
+    OrganizerApplication,
+    EventStaff,
+    Seat,
+    TicketTier,
+    Venue,
+    VenueSpace,
+)
 from django.contrib.auth import get_user_model
 
 User = get_user_model()
@@ -13,6 +24,12 @@ class VenueSerializer(serializers.ModelSerializer):
     class Meta:
         model = Venue
         fields = ['id', 'name', 'address', 'city']
+
+
+class VenueSpaceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = VenueSpace
+        fields = ['id', 'venue', 'name', 'capacity', 'is_active']
 
 
 class SeatSerializer(serializers.ModelSerializer):
@@ -119,6 +136,29 @@ class EventListSerializer(serializers.ModelSerializer):
             'created_at',
         ]
         read_only_fields = fields
+
+
+class EventSessionSerializer(serializers.ModelSerializer):
+    space = VenueSpaceSerializer(read_only=True)
+
+    class Meta:
+        model = EventSession
+        fields = [
+            'id',
+            'starts_at',
+            'ends_at',
+            'status',
+            'seating_mode',
+            'space',
+        ]
+        read_only_fields = fields
+
+
+class EventPublicDetailSerializer(EventListSerializer):
+    sessions = EventSessionSerializer(many=True, read_only=True)
+
+    class Meta(EventListSerializer.Meta):
+        fields = [*EventListSerializer.Meta.fields, 'sessions']
 
 
 class EventCreateUpdateSerializer(serializers.ModelSerializer):

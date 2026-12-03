@@ -2,7 +2,15 @@ from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 
 from .cache import invalidate_event_listings, invalidate_seat_availability
-from .models import Event, EventSeat, Seat, TicketTier, Venue
+from .models import (
+    Event,
+    EventSeat,
+    EventSession,
+    Seat,
+    TicketTier,
+    Venue,
+    VenueSpace,
+)
 
 
 @receiver([post_save, post_delete], sender=Event)
@@ -13,6 +21,12 @@ def invalidate_event_caches(sender, instance, **kwargs):
 
 @receiver([post_save, post_delete], sender=Venue)
 def invalidate_venue_event_listings(sender, instance, **kwargs):
+    invalidate_event_listings()
+
+
+@receiver([post_save, post_delete], sender=VenueSpace)
+@receiver([post_save, post_delete], sender=EventSession)
+def invalidate_session_details(sender, instance, **kwargs):
     invalidate_event_listings()
 
 
