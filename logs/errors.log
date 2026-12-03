@@ -25998,3 +25998,7 @@ django.core.exceptions.ImproperlyConfigured: Field name `price` is not valid for
 2026-12-03 11:02:18,521 | ERROR | django.request | Internal Server Error: /api/auth/token/
 2026-12-03 11:02:19,219 | ERROR | ticketflow | Unhandled API exception (AssertionError)
 2026-12-03 11:02:19,219 | ERROR | django.request | Internal Server Error: /api/auth/token/
+2026-12-03 12:39:13,264 | ERROR | ticketflow | Unhandled API exception (AttributeError)
+2026-12-03 12:39:13,265 | ERROR | django.request | Internal Server Error: /api/organizer/apply/
+2026-12-03 12:39:56,304 | ERROR | ticketflow | Unhandled API exception (AttributeError)
+2026-12-03 12:39:56,305 | ERROR | django.request | Internal Server Error: /api/organizer/apply/

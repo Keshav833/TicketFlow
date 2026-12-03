@@ -7,6 +7,7 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 
 User = get_user_model()
+INVALID_CREDENTIALS_MESSAGE = "Email or password is incorrect."
 
 
 class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
@@ -22,14 +23,20 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
         )
         if len(matches) != 1:
             raise AuthenticationFailed(
-                "No active account found with the given credentials.",
+                INVALID_CREDENTIALS_MESSAGE,
                 code="no_active_account",
             )
 
-        return super().validate({
-            self.username_field: matches[0].get_username(),
-            "password": attrs["password"],
-        })
+        try:
+            return super().validate({
+                self.username_field: matches[0].get_username(),
+                "password": attrs["password"],
+            })
+        except AuthenticationFailed as exc:
+            raise AuthenticationFailed(
+                INVALID_CREDENTIALS_MESSAGE,
+                code="no_active_account",
+            ) from exc
 
 
 class MeSerializer(serializers.Serializer):

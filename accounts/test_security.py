@@ -62,6 +62,32 @@ def test_login_accepts_email_case_insensitively():
 
 
 @pytest.mark.django_db
+def test_login_uses_same_message_for_unknown_email_and_wrong_password():
+    User.objects.create_user(
+        username="known_login_user",
+        email="known-login@example.com",
+        password="a-strong-password-123",
+    )
+    client = APIClient()
+
+    unknown_email = client.post(
+        "/api/auth/token/",
+        {"email": "unknown@example.com", "password": "a-strong-password-123"},
+        format="json",
+    )
+    wrong_password = client.post(
+        "/api/auth/token/",
+        {"email": "known-login@example.com", "password": "wrong-password"},
+        format="json",
+    )
+
+    assert unknown_email.status_code == 401
+    assert wrong_password.status_code == 401
+    assert unknown_email.data["message"] == "Email or password is incorrect."
+    assert wrong_password.data["message"] == unknown_email.data["message"]
+
+
+@pytest.mark.django_db
 def test_login_requires_email_instead_of_username():
     response = APIClient().post(
         "/api/auth/token/",

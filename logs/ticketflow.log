@@ -39951,3 +39951,27 @@ django.core.exceptions.ImproperlyConfigured: Field name `price` is not valid for
 2026-12-03 11:46:03,619 | WARNING | django.request | Unauthorized: /api/auth/token/
 2026-12-03 11:46:03,888 | WARNING | django.request | Unauthorized: /api/auth/token/
 2026-12-03 11:59:29,108 | INFO | django.utils.autoreload | Watching for file changes with StatReloader
+2026-12-03 12:15:58,043 | INFO | django.utils.autoreload | D:\Github_Repos\TicketFlow\events\views.py changed, reloading.
+2026-12-03 12:15:59,961 | INFO | django.utils.autoreload | Watching for file changes with StatReloader
+2026-12-03 12:35:45,957 | WARNING | django.request | Bad Request: /api/organizer/events/create/
+2026-12-03 12:36:13,934 | WARNING | django.request | Unauthorized: /api/auth/token/
+2026-12-03 12:36:46,633 | WARNING | django.request | Bad Request: /api/auth/register/
+2026-12-03 12:39:13,264 | ERROR | ticketflow | Unhandled API exception (AttributeError)
+2026-12-03 12:39:13,265 | ERROR | django.request | Internal Server Error: /api/organizer/apply/
+2026-12-03 12:39:56,304 | ERROR | ticketflow | Unhandled API exception (AttributeError)
+2026-12-03 12:39:56,305 | ERROR | django.request | Internal Server Error: /api/organizer/apply/
+2026-12-03 12:41:36,102 | INFO | django.utils.autoreload | D:\Github_Repos\TicketFlow\events\serializers.py changed, reloading.
+2026-12-03 12:41:38,185 | INFO | django.utils.autoreload | Watching for file changes with StatReloader
+2026-12-03 12:43:34,268 | WARNING | django.request | Unauthorized: /api/auth/token/
+2026-12-03 12:43:56,827 | WARNING | django.request | Unauthorized: /api/auth/token/
+2026-12-03 12:44:25,939 | WARNING | django.request | Unauthorized: /api/auth/token/
+2026-12-03 12:45:16,318 | WARNING | django.request | Unauthorized: /api/auth/token/
+2026-12-03 12:45:31,246 | WARNING | django.request | Unauthorized: /api/auth/token/
+2026-12-03 12:47:05,249 | INFO | django.utils.autoreload | D:\Github_Repos\TicketFlow\accounts\serializers.py changed, reloading.
+2026-12-03 12:47:06,536 | INFO | django.utils.autoreload | Watching for file changes with StatReloader
+2026-12-03 12:48:01,475 | WARNING | django.request | Unauthorized: /api/auth/token/
+2026-12-03 12:48:24,936 | WARNING | django.request | Unauthorized: /api/auth/token/
+2026-12-03 12:48:40,840 | WARNING | django.request | Unauthorized: /api/auth/token/
+2026-12-03 13:01:30,123 | WARNING | django.request | Unauthorized: /api/auth/token/
+2026-12-03 13:03:02,463 | INFO | django.utils.autoreload | Watching for file changes with StatReloader
+2026-12-03 13:07:36,993 | INFO | django.utils.autoreload | Watching for file changes with StatReloader

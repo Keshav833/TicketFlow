@@ -223,11 +223,6 @@ class OrganizerApplicationCreateSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Organization name must be at least 3 characters.")
         return value
 
-    def create(self, validated_data):
-        # Set the user to the current request user
-        # This is done in the view, so we just return the data
-        return validated_data
-
 
 class OrganizerApplicationApproveSerializer(serializers.Serializer):
     """Serializer for approving an organizer application"""

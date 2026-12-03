@@ -203,6 +203,16 @@ class TestOrganizerEventList:
         event_names = [e['name'] for e in response.data['results']]
         assert 'Music Festival 2024' not in event_names
 
+    def test_admin_sees_events_from_all_organizers(
+        self, api_client, admin_user, event_1, event_2
+    ):
+        api_client.force_authenticate(user=admin_user)
+
+        response = api_client.get('/api/organizer/events/')
+
+        assert response.status_code == status.HTTP_200_OK
+        assert len(response.data['results']) == 2
+
 
 @pytest.mark.django_db
 class TestOrganizerEventUpdate:
@@ -312,6 +322,16 @@ class TestOrganizerDashboard:
         assert response.status_code == status.HTTP_200_OK
         # Should show 1 event (event_1), not 2
         assert response.data['total_events'] == 1
+
+    def test_admin_can_access_global_dashboard_without_organizer_profile(
+        self, api_client, admin_user, event_1, event_2
+    ):
+        api_client.force_authenticate(user=admin_user)
+
+        response = api_client.get('/api/organizer/dashboard/stats/')
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data['total_events'] == 2
 
 
 @pytest.mark.django_db

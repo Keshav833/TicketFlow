@@ -394,14 +394,19 @@ class OrganizerEventListView(generics.ListAPIView):
         if getattr(self, "swagger_fake_view", False):
             return Event.objects.none()
 
-        try:
-            organizer = self.request.user.organizer_profile
-        except Organizer.DoesNotExist:
-            return Event.objects.none()
+        if self.request.user.role == User.Role.ADMIN:
+            events = Event.objects.all()
+        else:
+            try:
+                organizer = self.request.user.organizer_profile
+            except Organizer.DoesNotExist:
+                return Event.objects.none()
+            events = Event.objects.filter(organizer=organizer)
 
-        return Event.objects.filter(
-            organizer=organizer
-        ).select_related('organizer', 'venue').prefetch_related('ticket_tiers').order_by('-created_at')
+        return events.select_related(
+            'organizer',
+            'venue',
+        ).prefetch_related('ticket_tiers').order_by('-created_at')
 
 
 @extend_schema(
@@ -428,13 +433,15 @@ class OrganizerDashboardStatsView(generics.GenericAPIView):
         from bookings.models import Booking, Payment, Ticket
         from decimal import Decimal
 
-        try:
-            organizer = request.user.organizer_profile
-        except Organizer.DoesNotExist:
-            raise PermissionDenied("You must have an organizer profile.")
+        if request.user.role == User.Role.ADMIN:
+            events = Event.objects.all()
+        else:
+            try:
+                organizer = request.user.organizer_profile
+            except Organizer.DoesNotExist:
+                raise PermissionDenied("You must have an organizer profile.")
+            events = Event.objects.filter(organizer=organizer)
 
-        # Get organizer's events
-        events = Event.objects.filter(organizer=organizer)
         event_ids = events.values_list('id', flat=True)
 
         # Count bookings by status for this organizer's events
