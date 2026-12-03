@@ -5,20 +5,21 @@ from celery import shared_task
 from django.db import transaction
 from django.utils import timezone
 
-from bookings.email_services import send_booking_confirmation_email, send_hold_expiry_safely
+from bookings.email_services import send_booking_confirmation_email, send_hold_expiry_safely, send_hold_cancellation_safely
 from bookings.models import Booking, BookingEmailDelivery, OutboxEvent, Payment, Refund
 from bookings.outbox import (
     BOOKING_REFUND_EVENT,
     BOOKING_FULFILLMENT_EVENT,
     LATE_PAYMENT_REFUND_EVENT,
     SESSION_HOLD_EXPIRY_EVENT,
+    SESSION_HOLD_CANCELLATION_EVENT,
     claim_pending_outbox_events,
     create_booking_fulfillment_outbox,
     mark_outbox_event_completed,
     mark_outbox_event_dispatched,
     mark_outbox_event_failed,
 )
-from bookings.services import expire_stale_holds, expire_session_holds
+from bookings.services import expire_stale_holds, expire_session_holds, send_hold_expiry_warnings
 from bookings.ticket_services import generate_tickets
 
 logger = logging.getLogger(__name__)
@@ -38,6 +39,9 @@ def dispatch_pending_outbox_events(self):
             elif event.event_type == SESSION_HOLD_EXPIRY_EVENT:
                 mark_outbox_event_dispatched(event)
                 send_hold_expiry_email_task.delay(event.id)
+            elif event.event_type == SESSION_HOLD_CANCELLATION_EVENT:
+                mark_outbox_event_dispatched(event)
+                send_hold_cancellation_email_task.delay(event.id)
             else:
                 logger.warning("Unsupported outbox event type: %s", event.event_type)
                 mark_outbox_event_completed(event, error="unsupported event type")
@@ -407,3 +411,82 @@ def expire_session_holds_task(self):
 def ensure_booking_fulfillment_event(booking):
     create_booking_fulfillment_outbox(booking)
     return {"status": "ok", "booking_id": booking.id}
+
+
+
+@shared_task(bind=True, max_retries=6, retry_backoff=60)
+def send_hold_cancellation_email_task(self, outbox_event_id):
+    """
+    Phase 4.1: Send hold cancellation confirmation email via outbox pattern.
+    
+    When a SessionHold OutboxEvent is dispatched for cancellation, this task:
+    1. Marks the event as PROCESSING
+    2. Sends the hold cancellation email
+    3. Marks the event as COMPLETED
+    
+    Args:
+        outbox_event_id: ID of the OutboxEvent to process
+    
+    Returns:
+        {"status": "sent", "session_hold_id": id} on success
+        {"status": "already_completed"} if already sent
+    
+    Raises:
+        On failure after max_retries, re-raises exception for retry
+    """
+    event = None
+    try:
+        with transaction.atomic():
+            event = OutboxEvent.objects.select_for_update().get(pk=outbox_event_id)
+            if event.status == OutboxEvent.Status.COMPLETED:
+                return {"status": "already_completed"}
+            
+            # Mark as processing
+            event.status = OutboxEvent.Status.PROCESSING
+            event.locked_at = timezone.now()
+            event.save(update_fields=["status", "locked_at", "updated_at"])
+        
+        # Send email outside transaction
+        session_hold_id = event.payload.get("session_hold_id")
+        if not session_hold_id:
+            logger.error("No session_hold_id in outbox event payload: %s", event.id)
+            mark_outbox_event_completed(event, error="missing session_hold_id")
+            return {"status": "failed", "reason": "missing session_hold_id"}
+        
+        # Send the email
+        send_hold_cancellation_safely(session_hold_id)
+        
+        # Mark as completed
+        mark_outbox_event_completed(event)
+        logger.info("Sent hold cancellation email for session hold %s", session_hold_id)
+        return {"status": "sent", "session_hold_id": session_hold_id}
+    
+    except Exception as exc:
+        if event:
+            logger.exception("Failed to send hold cancellation email for event %s", event.id)
+            mark_outbox_event_failed(event, error=str(exc), retry_minutes=2)
+        else:
+            logger.exception("Failed to load outbox event %s", outbox_event_id)
+        raise
+
+
+
+@shared_task(bind=True, max_retries=3, retry_backoff=30)
+def send_hold_expiry_warnings_task(self):
+    """
+    Phase 4.2: Periodic task to send 1-minute warnings before hold expiry.
+    
+    Runs every 30 seconds (Celery beat).
+    Finds all ACTIVE holds expiring in 1-2 minutes that haven't had
+    warning emails sent yet, and sends them.
+    
+    Returns:
+        {"warnings_sent": count} or raises on failure
+    """
+    try:
+        count = send_hold_expiry_warnings()
+        logger.info("Sent hold expiry warnings: count=%d", count)
+        return {"warnings_sent": count}
+    except Exception:
+        logger.exception("Failed to send hold expiry warnings")
+        raise

@@ -461,3 +461,239 @@ class CancelSessionHoldView(APIView):
             response_serializer.data,
             status=status.HTTP_200_OK,
         )
+
+
+
+@extend_schema(
+    tags=["Analytics"],
+)
+class HoldAnalyticsView(APIView):
+    """
+    Phase 4.3: Session hold analytics dashboard.
+    
+    Provides conversion rates, revenue tracking, and trend analysis
+    for session holds and bookings.
+    """
+    
+    permission_classes = [IsAuthenticated, IsStaffRole]
+    throttle_classes = [SafeScopedRateThrottle]
+    
+    def get(self, request):
+        """
+        Get aggregated metrics for session holds.
+        
+        Query Parameters:
+            - session_id: Filter to specific session (optional)
+            - event_id: Filter to specific event (optional)
+            - time_range: '24h'|'7d'|'30d'|'all' (default: 24h)
+        
+        Returns:
+            {
+                "total_holds": 150,
+                "converted_holds": 125,
+                "expired_holds": 20,
+                "cancelled_holds": 5,
+                "conversion_rate": 0.833,
+                "expiry_rate": 0.133,
+                "cancellation_rate": 0.033,
+                "average_hold_duration_seconds": 480,
+                "revenue": "62500.00",
+                "holds_by_hour": [...]
+            }
+        """
+        from .analytics_services import HoldAnalytics
+        
+        session_id = request.query_params.get('session_id')
+        event_id = request.query_params.get('event_id')
+        time_range = request.query_params.get('time_range', '24h')
+        
+        # Validate time_range
+        if time_range not in ['24h', '7d', '30d', 'all']:
+            return Response(
+                {"error": "Invalid time_range. Must be one of: 24h, 7d, 30d, all"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        
+        # Convert to int if provided
+        if session_id:
+            try:
+                session_id = int(session_id)
+            except ValueError:
+                return Response(
+                    {"error": "session_id must be an integer"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+        
+        if event_id:
+            try:
+                event_id = int(event_id)
+            except ValueError:
+                return Response(
+                    {"error": "event_id must be an integer"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+        
+        # Get metrics
+        metrics = HoldAnalytics.get_metrics(
+            session_id=session_id,
+            event_id=event_id,
+            time_range=time_range
+        )
+        
+        return Response(metrics, status=status.HTTP_200_OK)
+
+
+@extend_schema(
+    tags=["Analytics"],
+)
+class HoldTrendsView(APIView):
+    """
+    Phase 4.3: Session hold trends over time.
+    
+    Provides daily trends for conversion rate, hold volume, and revenue.
+    """
+    
+    permission_classes = [IsAuthenticated, IsStaffRole]
+    throttle_classes = [SafeScopedRateThrottle]
+    
+    def get(self, request):
+        """
+        Get daily trends for the past N days.
+        
+        Query Parameters:
+            - session_id: Filter to specific session (optional)
+            - event_id: Filter to specific event (optional)
+            - days: Number of days to trend (default: 30)
+        
+        Returns:
+            {
+                "daily_hold_counts": [
+                    {
+                        "date": "2026-11-20",
+                        "holds": 150,
+                        "conversions": 125,
+                        "conversion_rate": 0.833
+                    }
+                ],
+                "daily_revenue": [
+                    {
+                        "date": "2026-11-20",
+                        "revenue": "62500.00"
+                    }
+                ]
+            }
+        """
+        from .analytics_services import HoldAnalytics
+        
+        session_id = request.query_params.get('session_id')
+        event_id = request.query_params.get('event_id')
+        days = request.query_params.get('days', '30')
+        
+        # Validate days
+        try:
+            days = int(days)
+            if days < 1 or days > 365:
+                raise ValueError
+        except ValueError:
+            return Response(
+                {"error": "days must be an integer between 1 and 365"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        
+        # Convert to int if provided
+        if session_id:
+            try:
+                session_id = int(session_id)
+            except ValueError:
+                return Response(
+                    {"error": "session_id must be an integer"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+        
+        if event_id:
+            try:
+                event_id = int(event_id)
+            except ValueError:
+                return Response(
+                    {"error": "event_id must be an integer"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+        
+        # Get trends
+        trends = HoldAnalytics.get_trends(
+            session_id=session_id,
+            event_id=event_id,
+            days=days
+        )
+        
+        return Response(trends, status=status.HTTP_200_OK)
+
+
+@extend_schema(
+    tags=["Analytics"],
+)
+class SessionComparisonView(APIView):
+    """
+    Phase 4.3: Compare metrics across sessions in an event.
+    
+    Useful for identifying which sessions are performing best.
+    """
+    
+    permission_classes = [IsAuthenticated, IsStaffRole]
+    throttle_classes = [SafeScopedRateThrottle]
+    
+    def get(self, request, event_id):
+        """
+        Get comparison metrics for all sessions in an event.
+        
+        Args:
+            event_id: ID of the event
+        
+        Query Parameters:
+            - days: Number of days to include (default: 30)
+        
+        Returns:
+            {
+                "sessions": [
+                    {
+                        "session_id": 1,
+                        "session_name": "Main Hall - 7:00 PM",
+                        "total_holds": 150,
+                        "converted_holds": 125,
+                        "conversion_rate": 0.833,
+                        "revenue": "62500.00"
+                    }
+                ]
+            }
+        """
+        from .analytics_services import HoldAnalytics
+        
+        days = request.query_params.get('days', '30')
+        
+        # Validate days
+        try:
+            days = int(days)
+            if days < 1 or days > 365:
+                raise ValueError
+        except ValueError:
+            return Response(
+                {"error": "days must be an integer between 1 and 365"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        
+        # Validate event_id
+        try:
+            event_id = int(event_id)
+        except ValueError:
+            return Response(
+                {"error": "event_id must be an integer"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        
+        # Get comparison
+        comparison = HoldAnalytics.get_session_comparison(
+            event_id=event_id,
+            days=days
+        )
+        
+        return Response(comparison, status=status.HTTP_200_OK)

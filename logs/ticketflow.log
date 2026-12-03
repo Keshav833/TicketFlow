@@ -39975,3 +39975,4 @@ django.core.exceptions.ImproperlyConfigured: Field name `price` is not valid for
 2026-12-03 13:01:30,123 | WARNING | django.request | Unauthorized: /api/auth/token/
 2026-12-03 13:03:02,463 | INFO | django.utils.autoreload | Watching for file changes with StatReloader
 2026-12-03 13:07:36,993 | INFO | django.utils.autoreload | Watching for file changes with StatReloader
+2026-12-04 00:07:10,126 | ERROR | ticketflow | Unhandled API exception (RuntimeError)

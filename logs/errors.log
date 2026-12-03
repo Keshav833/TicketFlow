@@ -26002,3 +26002,4 @@ django.core.exceptions.ImproperlyConfigured: Field name `price` is not valid for
 2026-12-03 12:39:13,265 | ERROR | django.request | Internal Server Error: /api/organizer/apply/
 2026-12-03 12:39:56,304 | ERROR | ticketflow | Unhandled API exception (AttributeError)
 2026-12-03 12:39:56,305 | ERROR | django.request | Internal Server Error: /api/organizer/apply/
+2026-12-04 00:07:10,126 | ERROR | ticketflow | Unhandled API exception (RuntimeError)

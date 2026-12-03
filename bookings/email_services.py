@@ -312,3 +312,189 @@ def send_hold_confirmation_safely(booking_id):
             "Failed to send hold confirmation email for booking %s",
             booking_id,
         )
+
+
+
+def send_hold_cancellation_email(session_hold_id):
+    """
+    Phase 4.1: Send hold cancellation confirmation email.
+    
+    When a customer cancels their hold, notify them that:
+    1. Their hold has been cancelled
+    2. The seat has been released for other customers
+    3. They can create a new booking at any time
+    
+    Args:
+        session_hold_id: ID of the SessionHold that was cancelled
+    
+    Returns:
+        Number of emails sent (0 or 1)
+    """
+    from bookings.models import SessionHold
+    
+    try:
+        hold = (
+            SessionHold.objects
+            .select_related('user', 'session_seat__session__event', 'session_seat__seat')
+            .get(id=session_hold_id)
+        )
+    except SessionHold.DoesNotExist:
+        return False
+    
+    # Only send if hold is CANCELLED and user has email
+    if hold.status != SessionHold.Status.CANCELLED:
+        return False
+    
+    if not hold.user.email:
+        return False
+    
+    # Build message
+    event = hold.session_seat.session.event
+    seat = hold.session_seat.seat
+    
+    subject = "Your TicketFlow hold has been cancelled"
+    
+    message = [
+        f"Hello {hold.user.first_name or hold.user.username},",
+        "",
+        f"Your hold on {event.name} has been cancelled.",
+        f"Date: {event.starts_at}",
+        f"Venue: {event.venue.name}",
+        f"Seat: {seat.row}{seat.number}",
+        "",
+        "The seat has been released and is now available for other customers.",
+        "",
+        "You can create a new booking at any time:",
+        "Visit TicketFlow to browse available events and book tickets.",
+        "",
+    ]
+    
+    if hold.cancellation_reason:
+        message.insert(5, f"Reason: {hold.cancellation_reason}")
+        message.insert(6, "")
+    
+    message.extend([
+        "Thank you for your interest in TicketFlow!",
+    ])
+    
+    email = EmailMultiAlternatives(
+        subject=subject,
+        body="\n".join(message),
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        to=[hold.user.email],
+    )
+    
+    return email.send()
+
+
+def send_hold_cancellation_safely(session_hold_id):
+    """
+    Phase 4.1: Send hold cancellation email with error handling.
+    
+    Wrapper around send_hold_cancellation_email() that catches exceptions
+    and logs them instead of raising.
+    
+    Args:
+        session_hold_id: ID of the SessionHold that was cancelled
+    """
+    try:
+        send_hold_cancellation_email(session_hold_id)
+    except Exception:
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.exception(
+            "Failed to send hold cancellation email for session hold %s",
+            session_hold_id,
+        )
+
+
+
+def send_hold_expiry_warning_email(session_hold_id):
+    """
+    Phase 4.2: Send 1-minute warning before hold expires.
+    
+    When a hold is about to expire (1 minute remaining), notify customer:
+    1. Hold expires in 1 minute
+    2. Quick link to complete payment
+    3. After expiry, seat released for others
+    
+    Args:
+        session_hold_id: ID of the SessionHold about to expire
+    
+    Returns:
+        Number of emails sent (0 or 1)
+    """
+    from bookings.models import SessionHold
+    
+    try:
+        hold = (
+            SessionHold.objects
+            .select_related('user', 'session_seat__session__event', 'session_seat__seat')
+            .get(id=session_hold_id)
+        )
+    except SessionHold.DoesNotExist:
+        return False
+    
+    # Only send if hold is ACTIVE and user has email
+    if hold.status != SessionHold.Status.ACTIVE:
+        return False
+    
+    if not hold.user.email:
+        return False
+    
+    # Build message with urgency
+    event = hold.session_seat.session.event
+    seat = hold.session_seat.seat
+    expiry_time = hold.expires_at.strftime('%H:%M:%S')
+    
+    subject = "⏱️ URGENT: Your TicketFlow hold expires in 1 minute!"
+    
+    message = [
+        f"Hello {hold.user.first_name or hold.user.username},",
+        "",
+        "⚠️  Your 10-minute hold expires in just 1 minute!",
+        "",
+        f"Event: {event.name}",
+        f"Date: {event.starts_at.strftime('%Y-%m-%d %H:%M')}",
+        f"Venue: {event.venue.name}",
+        f"Seat: {seat.row}{seat.number}",
+        "",
+        f"Expiring at: {expiry_time}",
+        "",
+        "🚀 Complete payment NOW to secure your booking:",
+        "[Payment Link: {payment_url}]",
+        "",
+        "⏳ If you don't complete payment in the next 60 seconds,",
+        "your hold will be released and the seat will be available for other customers.",
+        "",
+        "Thank you for booking with TicketFlow!",
+    ]
+    
+    email = EmailMultiAlternatives(
+        subject=subject,
+        body="\n".join(message),
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        to=[hold.user.email],
+    )
+    
+    return email.send()
+
+
+def send_hold_expiry_warning_safely(session_hold_id):
+    """
+    Phase 4.2: Send expiry warning email with error handling.
+    
+    Wrapper around send_hold_expiry_warning_email() that catches exceptions.
+    
+    Args:
+        session_hold_id: ID of the SessionHold about to expire
+    """
+    try:
+        send_hold_expiry_warning_email(session_hold_id)
+    except Exception:
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.exception(
+            "Failed to send hold expiry warning email for session hold %s",
+            session_hold_id,
+        )

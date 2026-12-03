@@ -876,3 +876,75 @@ def cancel_session_hold(*, hold_id, user, reason=None):
         )
     
     return hold
+
+
+
+@transaction.atomic
+def send_hold_expiry_warnings():
+    """
+    Phase 4.2: Send warning emails for holds about to expire.
+    
+    Finds all ACTIVE SessionHolds expiring in 1-2 minutes that haven't
+    had warning emails sent yet, sends them, and marks warning_email_sent=True.
+    
+    This runs every 30 seconds (Celery beat task) to catch holds at t=9m
+    (1 minute before the 10-minute expiry).
+    
+    Returns:
+        Number of warning emails sent
+    """
+    from bookings.email_services import send_hold_expiry_warning_email
+    
+    now = timezone.now()
+    warning_start = now + timedelta(seconds=60)   # At least 1 min until expiry
+    warning_end = now + timedelta(seconds=120)    # At most 2 min until expiry
+    
+    # Find holds that need warning emails
+    # Only ACTIVE holds
+    # expires_at between now+60s and now+120s (1-2 min window)
+    # warning_email_sent = False (first time only)
+    holds_needing_warning = list(
+        SessionHold.objects
+        .select_for_update()
+        .filter(
+            status=SessionHold.Status.ACTIVE,
+            expires_at__gte=warning_start,
+            expires_at__lt=warning_end,
+            warning_email_sent=False,
+        )
+        .select_related('user', 'session_seat__session__event', 'session_seat__seat')
+        .order_by('expires_at')
+    )
+    
+    if not holds_needing_warning:
+        return 0
+    
+    # Send warning email for each hold
+    count = 0
+    for hold in holds_needing_warning:
+        try:
+            # Send email
+            send_hold_expiry_warning_email(hold.id)
+            
+            # Mark as warning sent
+            hold.warning_email_sent = True
+            hold.warning_sent_at = now
+            hold.save(update_fields=['warning_email_sent', 'warning_sent_at', 'updated_at'])
+            
+            count += 1
+        except Exception as e:
+            logger.warning(
+                "Failed to send expiry warning for hold %s: %s",
+                hold.id,
+                e
+            )
+    
+    if count > 0:
+        transaction.on_commit(
+            lambda: logger.info(
+                'Sent %d hold expiry warning emails',
+                count,
+            )
+        )
+    
+    return count

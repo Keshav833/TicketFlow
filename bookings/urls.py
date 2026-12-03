@@ -7,6 +7,9 @@ from .views import (
     CreateHoldView,
     CreateSessionHoldView,
     CancelSessionHoldView,
+    HoldAnalyticsView,
+    HoldTrendsView,
+    SessionComparisonView,
     CreatePaymentOrderView,
     VerifyPaymentView,
     StaffPaymentReconcileView,
@@ -61,5 +64,20 @@ urlpatterns = [
     "tickets/check-in/",
     TicketCheckInView.as_view(),
     name="ticket-check-in",
+    ),
+    path(
+    "analytics/holds/",
+    HoldAnalyticsView.as_view(),
+    name="hold-analytics",
+    ),
+    path(
+    "analytics/trends/",
+    HoldTrendsView.as_view(),
+    name="hold-trends",
+    ),
+    path(
+    "analytics/events/<int:event_id>/sessions/",
+    SessionComparisonView.as_view(),
+    name="session-comparison",
     ),
 ]
