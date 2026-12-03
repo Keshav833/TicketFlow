@@ -19,7 +19,10 @@ from .models import (
     BookingItem,
     ConfirmedSeat,
     Hold,
+    OutboxEvent,
     Payment,
+    SessionHold,
+    SessionSeat,
     Ticket,
 )
 
@@ -661,3 +664,215 @@ def create_session_seat_hold(*, user, session_id, session_seat_ids):
     )
     
     return booking
+
+
+@transaction.atomic
+def expire_session_holds():
+    """
+    Phase 3: Expire overdue 10-minute SessionHolds and release seats.
+    
+    Finds all ACTIVE SessionHolds where expires_at <= now, then:
+    1. Marks hold as EXPIRED
+    2. Releases SessionSeat back to AVAILABLE
+    3. Marks associated booking as EXPIRED (if still HELD)
+    4. Creates OutboxEvent for hold expiry email notification
+    5. Logs and returns count of expired holds
+    
+    Returns:
+        Number of session holds expired
+    """
+    from bookings.outbox import SESSION_HOLD_EXPIRY_EVENT
+    
+    now = timezone.now()
+    
+    # Find all ACTIVE SessionHolds that have expired (with lock)
+    expired_holds = list(
+        SessionHold.objects
+        .select_for_update()
+        .filter(
+            status=SessionHold.Status.ACTIVE,
+            expires_at__lte=now,
+        )
+        .select_related('session_seat', 'booking')
+        .order_by('id')
+    )
+    
+    if not expired_holds:
+        return 0
+    
+    # Collect IDs for bulk operations
+    hold_ids = [hold.id for hold in expired_holds]
+    session_seat_ids = set(hold.session_seat_id for hold in expired_holds)
+    booking_ids = set(hold.booking_id for hold in expired_holds)
+    
+    # Mark all expired holds as EXPIRED
+    SessionHold.objects.filter(
+        id__in=hold_ids,
+        status=SessionHold.Status.ACTIVE,
+    ).update(status=SessionHold.Status.EXPIRED)
+    
+    # Release all session seats back to AVAILABLE
+    SessionSeat.objects.filter(
+        id__in=session_seat_ids,
+        status=SessionSeat.Status.HELD,
+    ).update(status=SessionSeat.Status.AVAILABLE)
+    
+    # Mark associated bookings as EXPIRED (if still HELD)
+    held_bookings = (
+        Booking.objects
+        .select_for_update()
+        .filter(
+            id__in=booking_ids,
+            status=Booking.Status.HELD,
+        )
+        .order_by('id')
+    )
+    
+    expired_booking_ids = []
+    for booking in held_bookings:
+        transition_booking(
+            booking=booking,
+            new_status=Booking.Status.EXPIRED,
+        )
+        expired_booking_ids.append(booking.id)
+    
+    # Create OutboxEvent for each expired hold (Phase 3)
+    # This triggers the hold expiry email task via the outbox pattern
+    outbox_events = []
+    for hold_id in hold_ids:
+        key = f"session_hold_expiry:{hold_id}"
+        try:
+            OutboxEvent.objects.get_or_create(
+                idempotency_key=key,
+                defaults={
+                    'event_type': SESSION_HOLD_EXPIRY_EVENT,
+                    'aggregate_id': hold_id,
+                    'status': OutboxEvent.Status.PENDING,
+                    'payload': {'session_hold_id': hold_id},
+                    'available_at': now,
+                },
+            )
+        except Exception as e:
+            logger.warning("Failed to create outbox event for hold %s: %s", hold_id, e)
+    
+    transaction.on_commit(
+        lambda: logger.info(
+            'Expired session holds: count=%s seats_released=%s bookings_expired=%s',
+            len(hold_ids),
+            len(session_seat_ids),
+            len(expired_booking_ids),
+        )
+    )
+    
+    return len(hold_ids)
+
+
+
+@transaction.atomic
+def cancel_session_hold(*, hold_id, user, reason=None):
+    """
+    Phase 4.1: Cancel a SessionHold (release seat to AVAILABLE).
+    
+    When a customer cancels their hold, the seat is immediately released
+    for other customers to book, and the booking is marked CANCELLED.
+    
+    Args:
+        hold_id: ID of hold to cancel
+        user: User cancelling (must be owner or staff)
+        reason: Cancellation reason (optional)
+    
+    Returns:
+        Updated SessionHold with status=CANCELLED, cancelled_at=now
+    
+    Raises:
+        SessionHold.DoesNotExist: Hold not found
+        PermissionDenied: User not hold owner and not staff
+        ValidationError: Hold already expired/converted/cancelled
+    """
+    from django.contrib.auth.models import Permission
+    
+    now = timezone.now()
+    
+    with transaction.atomic():
+        # Get hold with lock
+        hold = (
+            SessionHold.objects
+            .select_for_update()
+            .select_related('session_seat', 'booking')
+            .get(id=hold_id)
+        )
+        
+        # Check authorization: owner or staff
+        is_owner = hold.user_id == user.id
+        is_staff = user.is_staff
+        
+        if not (is_owner or is_staff):
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied('You are not authorized to cancel this hold.')
+        
+        # Verify hold is ACTIVE
+        if hold.status != SessionHold.Status.ACTIVE:
+            raise ValidationError(
+                f'Cannot cancel hold with status={hold.status}. '
+                f'Only ACTIVE holds can be cancelled.'
+            )
+        
+        # Update hold
+        hold.status = SessionHold.Status.CANCELLED
+        hold.cancelled_at = now
+        if reason:
+            hold.cancellation_reason = reason
+        hold.save(update_fields=['status', 'cancelled_at', 'cancellation_reason', 'updated_at'])
+        
+        # Release seat back to AVAILABLE
+        session_seat = hold.session_seat
+        if session_seat.status == SessionSeat.Status.HELD:
+            session_seat.status = SessionSeat.Status.AVAILABLE
+            session_seat.save(update_fields=['status', 'updated_at'])
+        
+        # Cancel booking if all its holds are cancelled
+        booking = hold.booking
+        active_holds = booking.session_holds.filter(
+            status=SessionHold.Status.ACTIVE
+        ).count()
+        
+        if active_holds == 0:
+            # All holds cancelled → cancel booking
+            if booking.status == Booking.Status.HELD:
+                transition_booking(
+                    booking=booking,
+                    new_status=Booking.Status.CANCELLED,
+                )
+        
+        # Create OutboxEvent for cancellation email
+        from bookings.outbox import SESSION_HOLD_CANCELLATION_EVENT
+        
+        key = f"session_hold_cancellation:{hold.id}"
+        try:
+            OutboxEvent.objects.get_or_create(
+                idempotency_key=key,
+                defaults={
+                    'event_type': SESSION_HOLD_CANCELLATION_EVENT,
+                    'aggregate_id': hold.id,
+                    'status': OutboxEvent.Status.PENDING,
+                    'payload': {
+                        'session_hold_id': hold.id,
+                        'booking_id': booking.id,
+                        'reason': reason or 'User cancelled hold',
+                    },
+                    'available_at': now,
+                },
+            )
+        except Exception as e:
+            logger.warning("Failed to create outbox event for hold cancellation %s: %s", hold.id, e)
+        
+        transaction.on_commit(
+            lambda: logger.info(
+                'Session hold cancelled: hold_id=%s booking_id=%s reason=%s',
+                hold.id,
+                booking.id,
+                reason or 'Not specified',
+            )
+        )
+    
+    return hold

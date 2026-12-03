@@ -653,6 +653,31 @@ class SessionHold(models.Model):
         help_text='Timestamp when hold expires; if not converted by then, seat is released',
     )
     
+    # Phase 4.1: Cancellation support
+    cancelled_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text='Timestamp when hold was cancelled by user',
+    )
+    
+    cancellation_reason = models.TextField(
+        null=True,
+        blank=True,
+        help_text='Reason for cancellation (if provided by user)',
+    )
+    
+    # Phase 4.2: Expiry warning email tracking
+    warning_email_sent = models.BooleanField(
+        default=False,
+        help_text='Whether 1-minute expiry warning email has been sent',
+    )
+    
+    warning_sent_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text='Timestamp when warning email was sent',
+    )
+    
     # Timestamps
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -683,3 +708,67 @@ class SessionHold(models.Model):
     
     def __str__(self):
         return f"SessionHold #{self.pk} - {self.session_seat} ({self.status})"
+
+
+
+class SessionBookingItem(models.Model):
+    """
+    Represents a confirmed seat in a booking for a specific session.
+    
+    When a hold is converted to a confirmed booking (payment verified),
+    a SessionBookingItem is created to record the confirmed seat.
+    
+    Unlike Hold (temporary), BookingItem (confirmed) is permanent until
+    the booking is cancelled or refunded.
+    """
+    
+    # The session seat being booked
+    session_seat = models.ForeignKey(
+        SessionSeat,
+        on_delete=models.PROTECT,
+        related_name='booking_items',
+        help_text='The confirmed session seat',
+    )
+    
+    # The booking containing this item
+    booking = models.ForeignKey(
+        Booking,
+        on_delete=models.PROTECT,
+        related_name='session_items',
+        help_text='The booking containing this confirmed seat',
+    )
+    
+    # Price paid (snapshot at time of booking)
+    price = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        help_text='Price paid for this seat (snapshot from SessionSeat.price or tier.price)',
+    )
+    
+    # Timestamps
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        db_table = 'bookings_sessionbookingitem'
+        verbose_name = 'Session Booking Item'
+        verbose_name_plural = 'Session Booking Items'
+        ordering = ['created_at']
+        
+        # Enforce: one seat per booking per session
+        constraints = [
+            models.UniqueConstraint(
+                fields=['session_seat', 'booking'],
+                name='unique_session_seat_per_booking',
+                violation_error_message='Seat already confirmed in this booking',
+            ),
+        ]
+        
+        # Indexes for queries
+        indexes = [
+            models.Index(fields=['booking', 'created_at'], name='sessionbookingitem_booking_created_idx'),
+            models.Index(fields=['session_seat', 'booking'], name='sessionbookingitem_seat_booking_idx'),
+        ]
+    
+    def __str__(self):
+        return f"SessionBookingItem #{self.pk} - {self.session_seat} in Booking #{self.booking_id}"

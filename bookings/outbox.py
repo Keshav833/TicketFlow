@@ -10,6 +10,9 @@ from bookings.models import OutboxEvent
 BOOKING_FULFILLMENT_EVENT = "booking_fulfillment"
 LATE_PAYMENT_REFUND_EVENT = "late_payment_refund"
 BOOKING_REFUND_EVENT = "booking_refund"
+SESSION_HOLD_EXPIRY_EVENT = "session_hold_expiry"  # Phase 3
+SESSION_HOLD_CANCELLATION_EVENT = "session_hold_cancellation"  # Phase 4.1
+
 
 
 def create_booking_fulfillment_outbox(booking):

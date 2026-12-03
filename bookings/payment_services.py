@@ -392,9 +392,13 @@ def verify_razorpay_payment(
             new_status=Booking.Status.CONFIRMED,
         )
 
+        # Convert EventSeat holds (Phase 1)
         booking.holds.filter(
             status=Hold.Status.ACTIVE
         ).update(status=Hold.Status.CONVERTED)
+
+        # Convert SessionSeat holds to booking items (Phase 2.3)
+        convert_session_holds_to_booking_items(booking=booking)
 
         create_booking_fulfillment_outbox(booking)
 
@@ -413,3 +417,73 @@ def verify_razorpay_payment(
         "booking_status": booking.status,
     }
 
+
+
+
+def convert_session_holds_to_booking_items(*, booking):
+    """
+    Convert confirmed session holds to SessionBookingItem records.
+    
+    When payment is verified for a session-based booking:
+    1. Find all ACTIVE SessionHolds for this booking
+    2. For each hold, create SessionBookingItem with the held SessionSeat
+    3. Update SessionHold status to CONVERTED
+    4. Update SessionSeat status from HELD to SOLD
+    
+    Args:
+        booking: Booking object (must have status=CONFIRMED)
+    
+    Returns:
+        Number of items converted
+    """
+    from bookings.models import SessionHold, SessionBookingItem, SessionSeat
+    from django.db import transaction
+    
+    with transaction.atomic():
+        # Find all ACTIVE holds for this booking
+        active_holds = list(
+            SessionHold.objects
+            .select_for_update()
+            .filter(
+                booking=booking,
+                status=SessionHold.Status.ACTIVE,
+            )
+            .select_related('session_seat')
+        )
+        
+        if not active_holds:
+            # No session holds (may be EventSeat booking)
+            return 0
+        
+        # Convert each hold to booking item
+        for hold in active_holds:
+            session_seat = hold.session_seat
+            
+            # Get price from SessionSeat override or tier price
+            if session_seat.price is not None:
+                price = session_seat.price
+            else:
+                price = session_seat.tier.price
+            
+            # Create SessionBookingItem
+            SessionBookingItem.objects.create(
+                session_seat=session_seat,
+                booking=booking,
+                price=price,
+            )
+            
+            # Update SessionSeat status to SOLD
+            session_seat.status = SessionSeat.Status.SOLD
+            session_seat.save(update_fields=['status'])
+            
+            # Mark hold as CONVERTED
+            hold.status = SessionHold.Status.CONVERTED
+            hold.save(update_fields=['status'])
+        
+        logger.info(
+            'Converted %d session holds to booking items for booking %s',
+            len(active_holds),
+            booking.id,
+        )
+        
+        return len(active_holds)

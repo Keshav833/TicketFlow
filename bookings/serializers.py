@@ -93,6 +93,7 @@ class PaymentReconciliationAttemptSerializer(serializers.ModelSerializer):
 # Returns booking details with nested items
 class BookingSerializer(serializers.ModelSerializer):
     items = BookingItemSerializer(many=True, read_only=True)
+    session_items = SessionBookingItemSerializer(many=True, read_only=True)
     hold_expires_at = serializers.SerializerMethodField()
     cancellation = BookingCancellationSerializer(read_only=True)
     refunds = RefundSerializer(many=True, read_only=True)
@@ -126,6 +127,7 @@ class BookingSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
             "items",
+            "session_items",
             "hold_expires_at",
             "cancellation",
             "refunds",
@@ -346,3 +348,39 @@ class CreateSessionHoldSerializer(serializers.Serializer):
                 'Duplicate seat IDs are not allowed.'
             )
         return value
+
+
+
+class SessionBookingItemSerializer(serializers.ModelSerializer):
+    """Serializer for reading confirmed session booking items"""
+    
+    session_id = serializers.IntegerField(source='session_seat.session_id', read_only=True)
+    seat_row = serializers.CharField(source='session_seat.seat.row', read_only=True)
+    seat_number = serializers.IntegerField(source='session_seat.seat.number', read_only=True)
+    tier_name = serializers.CharField(source='session_seat.tier.name', read_only=True)
+    
+    class Meta:
+        model = Booking.session_items.field.model  # SessionBookingItem
+        fields = [
+            'id',
+            'session_id',
+            'seat_row',
+            'seat_number',
+            'tier_name',
+            'price',
+            'created_at',
+        ]
+        read_only_fields = fields
+
+
+
+class CancelSessionHoldSerializer(serializers.Serializer):
+    """
+    Phase 4.1: Serializer for cancelling a session hold.
+    """
+    reason = serializers.CharField(
+        max_length=500,
+        required=False,
+        allow_blank=True,
+        help_text="Optional reason for cancellation",
+    )

@@ -21,6 +21,10 @@ app.conf.beat_schedule = {
         "task": "bookings.tasks.expire_stale_holds_task",
         "schedule": 60.0,
     },
+    "expire-session-holds": {
+        "task": "bookings.tasks.expire_session_holds_task",
+        "schedule": 60.0,
+    },
     "recover-stale-email-deliveries": {
         "task": "bookings.tasks.recover_stale_email_deliveries",
         "schedule": 300.0,

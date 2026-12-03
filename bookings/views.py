@@ -383,3 +383,81 @@ class CreateSessionHoldView(APIView):
             response_serializer.data,
             status=status.HTTP_201_CREATED,
         )
+
+
+
+@extend_schema(
+    tags=["Bookings - Session-Based"],
+)
+class CancelSessionHoldView(APIView):
+    """
+    Phase 4.1: Cancel a 10-minute hold and release the session seat.
+    
+    When a customer cancels their hold, the seat is immediately released
+    for other customers to book, and the booking is marked CANCELLED.
+    """
+    
+    permission_classes = [IsAuthenticated]
+    throttle_scope = "hold_cancel"
+    
+    def put(self, request, hold_id):
+        """
+        Cancel a SessionHold.
+        
+        Args:
+            hold_id: ID of the hold to cancel
+        
+        Request Body:
+            {
+                "reason": "Changed my mind"  # Optional
+            }
+        
+        Returns:
+            {
+                "id": 1001,
+                "status": "cancelled",
+                "session_seat_id": 1,
+                "booking_id": 123,
+                "cancelled_at": "2026-11-20T12:12:00Z"
+            }
+        
+        Errors:
+            - 404: Hold not found
+            - 403: Not authorized (not hold owner or staff)
+            - 400: Hold already expired/converted/cancelled
+        """
+        from .serializers import CancelSessionHoldSerializer
+        from .services import cancel_session_hold
+        
+        # Parse request body
+        request_serializer = CancelSessionHoldSerializer(data=request.data)
+        request_serializer.is_valid(raise_exception=True)
+        
+        try:
+            hold = cancel_session_hold(
+                hold_id=hold_id,
+                user=request.user,
+                reason=request_serializer.validated_data.get('reason'),
+            )
+        except SessionHold.DoesNotExist:
+            return Response(
+                {"error": "Hold not found"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        except PermissionDenied as e:
+            return Response(
+                {"error": str(e)},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        except ValidationError as e:
+            return Response(
+                {"error": str(e)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        
+        # Return updated hold
+        response_serializer = SessionHoldSerializer(hold)
+        return Response(
+            response_serializer.data,
+            status=status.HTTP_200_OK,
+        )
