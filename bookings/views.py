@@ -346,3 +346,40 @@ class CustomerTicketDownloadView(CustomerTicketFileView):
         response["Cache-Control"] = "private, no-store"
         response["X-Content-Type-Options"] = "nosniff"
         return response
+
+
+
+@extend_schema(
+    request='CreateSessionHoldSerializer',
+    responses={
+        201: BookingSerializer,
+    },
+    description="Create a temporary hold on session-specific seats for 10 minutes.",
+    tags=["Bookings - Session-Based"],
+)
+class CreateSessionHoldView(APIView):
+    """Create a 10-minute hold on SessionSeat inventory for a specific event session."""
+    
+    permission_classes = [IsAuthenticated]
+    throttle_scope = "hold_create"
+    
+    def post(self, request):
+        from .serializers import CreateSessionHoldSerializer
+        from .services import create_session_seat_hold
+        
+        request_serializer = CreateSessionHoldSerializer(
+            data=request.data
+        )
+        request_serializer.is_valid(raise_exception=True)
+        
+        booking = create_session_seat_hold(
+            user=request.user,
+            **request_serializer.validated_data,
+        )
+        
+        response_serializer = BookingSerializer(booking)
+        
+        return Response(
+            response_serializer.data,
+            status=status.HTTP_201_CREATED,
+        )

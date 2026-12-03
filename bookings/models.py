@@ -520,3 +520,166 @@ class Ticket(models.Model):
 
     def __str__(self):
         return f"Ticket {self.ticket_number} - {self.status}"
+
+
+class SessionSeat(models.Model):
+    """
+    Inventory allocation for reserved seating per session.
+    Replaces EventSeat as the booking unit for session-based events.
+    Phase 2.1: Session-based inventory for reserved seating.
+    """
+    
+    class Status(models.TextChoices):
+        AVAILABLE = 'available', 'Available'
+        HELD = 'held', 'Held'
+        SOLD = 'sold', 'Sold'
+    
+    session = models.ForeignKey(
+        'events.EventSession',
+        on_delete=models.PROTECT,
+        related_name='session_seats',
+        help_text='The session this seat belongs to',
+    )
+    
+    seat = models.ForeignKey(
+        'events.Seat',
+        on_delete=models.PROTECT,
+        related_name='session_seats',
+        help_text='Physical seat in the venue',
+    )
+    
+    tier = models.ForeignKey(
+        'events.TicketTier',
+        on_delete=models.PROTECT,
+        related_name='session_seats',
+        help_text='Pricing tier for this seat',
+    )
+    
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.AVAILABLE,
+        db_index=True,
+        help_text='Inventory status for this seat in this session',
+    )
+    
+    price = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        blank=True,
+        null=True,
+        help_text='Price snapshot at time of allocation; may differ from current tier price',
+    )
+    
+    created_at = models.DateTimeField(auto_now_add=True)
+    
+    class Meta:
+        db_table = 'bookings_sessionseat'
+        verbose_name = 'Session Seat'
+        verbose_name_plural = 'Session Seats'
+        ordering = ['session', 'seat']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['session', 'seat'],
+                name='unique_session_seat',
+                violation_error_message='This seat is already allocated to this session',
+            ),
+            models.CheckConstraint(
+                condition=Q(price__gte=0) | Q(price__isnull=True),
+                name='session_seat_price_nonnegative',
+                violation_error_message='Session seat price must be non-negative',
+            ),
+        ]
+        indexes = [
+            models.Index(fields=['session', 'status'], name='sessionseat_session_status_idx'),
+            models.Index(fields=['seat', 'status'], name='sessionseat_seat_status_idx'),
+        ]
+    
+    def __str__(self):
+        return f"Session {self.session_id} - {self.seat} ({self.status})"
+
+
+
+class SessionHold(models.Model):
+    """
+    Represents a temporary hold on a SessionSeat for 10 minutes.
+    
+    When a customer selects seats for a specific session, a hold is created
+    to reserve them while they proceed to payment. If payment is not completed
+    within 10 minutes, the hold expires and the seat becomes available again.
+    """
+    
+    class Status(models.TextChoices):
+        ACTIVE = 'active', 'Active'
+        EXPIRED = 'expired', 'Expired'
+        CONVERTED = 'converted', 'Converted'  # Hold → confirmed booking
+        CANCELLED = 'cancelled', 'Cancelled'
+    
+    # The session seat being held
+    session_seat = models.ForeignKey(
+        SessionSeat,
+        on_delete=models.PROTECT,
+        related_name='holds',
+        help_text='The session seat being held',
+    )
+    
+    # The booking this hold belongs to (links to payment flow)
+    booking = models.ForeignKey(
+        Booking,
+        on_delete=models.PROTECT,
+        related_name='session_holds',
+        help_text='The booking containing this hold',
+    )
+    
+    # The user who created the hold
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='session_holds',
+        help_text='The user who holds this seat',
+    )
+    
+    # Hold status: ACTIVE, EXPIRED, CONVERTED, CANCELLED
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.ACTIVE,
+        db_index=True,
+        help_text='Hold status (ACTIVE means seat is reserved)',
+    )
+    
+    # Timestamp when this hold expires (typically now + 10 minutes)
+    expires_at = models.DateTimeField(
+        help_text='Timestamp when hold expires; if not converted by then, seat is released',
+    )
+    
+    # Timestamps
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        db_table = 'bookings_sessionhold'
+        verbose_name = 'Session Hold'
+        verbose_name_plural = 'Session Holds'
+        ordering = ['-created_at']
+        
+        # Enforce: only one active hold per session seat at any time
+        constraints = [
+            models.UniqueConstraint(
+                fields=['session_seat'],
+                condition=models.Q(status='active'),
+                name='unique_active_hold_per_session_seat',
+                violation_error_message='Seat already held in this session',
+            ),
+        ]
+        
+        # Indexes for rapid queries
+        indexes = [
+            models.Index(fields=['session_seat', 'status'], name='sessionhold_seat_status_idx'),
+            models.Index(fields=['expires_at', 'status'], name='sessionhold_expires_status_idx'),
+            models.Index(fields=['booking', 'status'], name='sessionhold_booking_status_idx'),
+            models.Index(fields=['user', 'status'], name='sessionhold_user_status_idx'),
+        ]
+    
+    def __str__(self):
+        return f"SessionHold #{self.pk} - {self.session_seat} ({self.status})"

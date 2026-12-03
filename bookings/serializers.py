@@ -298,3 +298,51 @@ class VerifyPaymentResponseSerializer(serializers.Serializer):
 class RazorpayWebhookResponseSerializer(serializers.Serializer):
     detail = serializers.CharField()
     event = serializers.CharField(required=False)
+
+
+
+class SessionHoldSerializer(serializers.ModelSerializer):
+    """Serializer for reading SessionHold details"""
+    
+    session_seat_id = serializers.IntegerField(source='session_seat.id', read_only=True)
+    session_id = serializers.IntegerField(source='session_seat.session_id', read_only=True)
+    seat_row = serializers.CharField(source='session_seat.seat.row', read_only=True)
+    seat_number = serializers.IntegerField(source='session_seat.seat.number', read_only=True)
+    
+    class Meta:
+        model = Booking.session_holds.field.model  # SessionHold
+        fields = [
+            'id',
+            'session_seat_id',
+            'session_id',
+            'seat_row',
+            'seat_number',
+            'status',
+            'expires_at',
+            'created_at',
+        ]
+        read_only_fields = fields
+
+
+class CreateSessionHoldSerializer(serializers.Serializer):
+    """Serializer for creating session-based holds"""
+    
+    session_id = serializers.IntegerField(
+        min_value=1,
+        help_text='EventSession ID',
+    )
+    
+    session_seat_ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1),
+        min_length=1,
+        max_length=10,
+        help_text='List of SessionSeat IDs to hold (max 10)',
+    )
+    
+    def validate_session_seat_ids(self, value):
+        """Reject duplicate seat IDs"""
+        if len(value) != len(set(value)):
+            raise serializers.ValidationError(
+                'Duplicate seat IDs are not allowed.'
+            )
+        return value

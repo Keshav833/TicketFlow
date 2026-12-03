@@ -494,3 +494,170 @@ def start_booking_payment(*, user, booking_id):
         raise ValidationError(error_message)
 
     return booking
+
+
+
+def create_session_seat_hold(*, user, session_id, session_seat_ids):
+    """
+    Create a 10-minute hold on session seats for a specific event session.
+    
+    This is the Phase 2.2 session-specific variant of create_seat_hold().
+    It creates holds on SessionSeat inventory instead of EventSeat inventory.
+    
+    Args:
+        user: User making the booking (request.user)
+        session_id: EventSession ID
+        session_seat_ids: List of SessionSeat IDs to hold
+    
+    Returns:
+        Booking object with status=HELD and session_holds relation populated
+    
+    Raises:
+        ValidationError: If seats invalid, unavailable, or expired holds conflict
+    
+    Transaction Guarantees:
+        - Row-level locks on SessionSeats (SELECT FOR UPDATE)
+        - Atomic: all-or-nothing (all seats held or none)
+        - Prevents race conditions: deadlock-resistant ordering
+    """
+    from bookings.models import SessionHold, SessionSeat, Booking, BookingItem
+    from decimal import Decimal
+    from datetime import timedelta
+    from django.utils import timezone
+    from django.db import transaction
+    from django.core.exceptions import ValidationError
+    
+    now = timezone.now()
+    
+    # Lock session seats in consistent order to prevent deadlocks
+    session_seats = list(
+        SessionSeat.objects
+        .select_for_update()
+        .filter(
+            session_id=session_id,
+            id__in=session_seat_ids,
+        )
+        .select_related('tier')
+        .order_by('id')
+    )
+    
+    # Validate all requested seats exist
+    if len(session_seats) != len(session_seat_ids):
+        raise ValidationError(
+            'One or more seats are invalid for this session.'
+        )
+    
+    seat_ids = [seat.id for seat in session_seats]
+    
+    # Mark expired holds as expired; expire their bookings
+    expired_holds = list(
+        SessionHold.objects
+        .select_for_update()
+        .filter(
+            session_seat_id__in=seat_ids,
+            status=SessionHold.Status.ACTIVE,
+            expires_at__lte=now,
+        )
+        .order_by('id')
+    )
+    
+    expired_hold_ids = [hold.id for hold in expired_holds]
+    expired_booking_ids = {hold.booking_id for hold in expired_holds}
+    
+    if expired_hold_ids:
+        SessionHold.objects.filter(id__in=expired_hold_ids).update(
+            status=SessionHold.Status.EXPIRED
+        )
+    
+    # Expire the bookings that had expired holds
+    expired_bookings = (
+        Booking.objects
+        .select_for_update()
+        .filter(
+            id__in=expired_booking_ids,
+            status__in=[
+                Booking.Status.HELD,
+                Booking.Status.PAYMENT_PENDING,
+            ],
+        )
+        .order_by('id')
+    )
+    for expired_booking in expired_bookings:
+        transition_booking(
+            booking=expired_booking,
+            new_status=Booking.Status.EXPIRED,
+        )
+    
+    # Reject seats that are currently held (active, non-expired holds)
+    active_holds = SessionHold.objects.filter(
+        session_seat_id__in=seat_ids,
+        status=SessionHold.Status.ACTIVE,
+        expires_at__gt=now,
+    ).exists()
+    
+    if active_holds:
+        raise ValidationError(
+            'One or more seats are currently held.'
+        )
+    
+    # Reject seats that are already sold
+    # (SessionSeat status = SOLD indicates confirmed booking)
+    sold_seats = SessionSeat.objects.filter(
+        id__in=seat_ids,
+        status=SessionSeat.Status.SOLD,
+    ).exists()
+    
+    if sold_seats:
+        raise ValidationError(
+            'One or more seats have already been booked.'
+        )
+    
+    # Calculate total price from session seats (or use tier price if not set)
+    total = Decimal('0.00')
+    for seat in session_seats:
+        if seat.price is not None:
+            total += seat.price
+        else:
+            total += seat.tier.price
+    
+    # Create booking with status HELD
+    booking = Booking.objects.create(
+        user=user,
+        status=Booking.Status.HELD,
+        total_amount=total,
+    )
+    
+    # Create session booking items (not yet confirmed)
+    # Note: This may require SessionBookingItem model in Phase 2.3
+    # For now, we update SessionSeat status and create holds
+    
+    # Update all session seats status to HELD
+    SessionSeat.objects.filter(id__in=seat_ids).update(
+        status=SessionSeat.Status.HELD
+    )
+    
+    # Create 10-minute holds for all seats
+    expires_at = now + timedelta(minutes=10)
+    
+    SessionHold.objects.bulk_create([
+        SessionHold(
+            session_seat=seat,
+            booking=booking,
+            user=user,
+            status=SessionHold.Status.ACTIVE,
+            expires_at=expires_at,
+        )
+        for seat in session_seats
+    ])
+    
+    # Log the hold creation
+    transaction.on_commit(
+        lambda: logger.info(
+            'Session seat hold created: booking_id=%s session_id=%s seat_count=%s',
+            booking.id,
+            session_id,
+            len(session_seats),
+        )
+    )
+    
+    return booking

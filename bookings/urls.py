@@ -5,6 +5,7 @@ from .views import (
     CancelBookingView,
     BookingListView,
     CreateHoldView,
+    CreateSessionHoldView,
     CreatePaymentOrderView,
     VerifyPaymentView,
     StaffPaymentReconcileView,
@@ -18,6 +19,11 @@ urlpatterns = [
         "holds/",
         CreateHoldView.as_view(),
         name="create-hold",
+    ),
+    path(
+        "session-holds/",
+        CreateSessionHoldView.as_view(),
+        name="create-session-hold",
     ),
     path(
         "<int:pk>/",

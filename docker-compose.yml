@@ -49,6 +49,7 @@ services:
       - "8000:8000"
     volumes:
       - media_data:/app/media
+      - .:/app
     depends_on:
       db:
         condition: service_healthy
