@@ -347,11 +347,12 @@ if _email_backend == "django.core.mail.backends.smtp.EmailBackend":
 # Email configuration (Django 6.1+)
 MAILERS = {
     "default": {
-        "BACKEND": _email_backend,
-        "OPTIONS": _email_options,
-    },
+        "BACKEND": os.getenv(
+            "EMAIL_BACKEND",
+            "django.core.mail.backends.console.EmailBackend",
+        ),
+    }
 }
-
 DEFAULT_FROM_EMAIL = os.getenv(
     "DEFAULT_FROM_EMAIL",
     "TicketFlow <no-reply@ticketflow.com>",

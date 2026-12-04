@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { Menu, Ticket, X } from 'lucide-react'
 import { useAuth } from '../auth/AuthProvider'
@@ -17,6 +17,11 @@ export function Layout() {
 
   return (
     <div className="site-shell">
+      {/* Skip to Main Content Link for Accessibility */}
+      <a href="#main-content" className="skip-to-main">
+        Skip to main content
+      </a>
+      
       <header className="site-header">
         <div className="header-inner">
           <Link to="/" className="brand" onClick={closeMenu} aria-label="TicketFlow home">
@@ -67,19 +72,21 @@ export function Layout() {
           <button type="button" onClick={clearExpired} aria-label="Dismiss session notice">Dismiss</button>
         </div>
       )}
-      <main className="main-content"><Outlet /></main>
+      <main className="main-content" id="main-content">
+        <Outlet />
+      </main>
       <footer className="site-footer">
         <div className="footer-inner">
-          <Link to="/" className="brand footer-brand">
-            <span className="brand-icon"><Ticket size={18} /></span>
+          <Link to="/" className="footer-brand brand">
+            <span className="brand-icon"><Ticket size={17} strokeWidth={2.2} /></span>
             <span>ticketflow<span className="brand-period">.</span></span>
           </Link>
-          <p>Make room for a good time.</p>
-          <div className="footer-links">
-            <Link to="/events">Explore events</Link>
-            {user && <Link to="/my-bookings">My bookings</Link>}
-          </div>
-          <span className="footer-copy">© {new Date().getFullYear()} TicketFlow</span>
+          <p>&copy; {new Date().getFullYear()} TicketFlow. Fair tickets for real moments.</p>
+          <nav className="footer-links" aria-label="Footer navigation">
+            <Link to="/events">Discover</Link>
+            <Link to="/login">Sign in</Link>
+            {user && <Link to="/profile">Profile</Link>}
+          </nav>
         </div>
       </footer>
     </div>

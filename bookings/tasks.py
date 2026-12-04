@@ -25,6 +25,46 @@ from bookings.ticket_services import generate_tickets
 logger = logging.getLogger(__name__)
 
 
+@shared_task
+def cleanup_stuck_payments():
+    """
+    Automatically mark payments stuck in CREATING status as FAILED.
+    This task should run every 5 minutes.
+    """
+    from datetime import timedelta
+    from django.utils import timezone
+    from django.db import transaction
+    
+    threshold = timezone.now() - timedelta(minutes=5)
+    
+    with transaction.atomic():
+        stuck_payments = Payment.objects.select_for_update().filter(
+            status=Payment.Status.CREATING,
+            created_at__lt=threshold,
+        )
+        
+        count = stuck_payments.count()
+        
+        if count > 0:
+            # Get IDs before update for logging
+            stuck_ids = list(stuck_payments.values_list('id', 'booking_id'))
+            
+            stuck_payments.update(
+                status=Payment.Status.FAILED,
+                updated_at=timezone.now(),
+            )
+            
+            logger.warning(
+                'Auto-cleaned %d stuck payment(s): %s',
+                count,
+                stuck_ids
+            )
+            
+            return f"Cleaned {count} stuck payment(s)"
+        
+        return "No stuck payments found"
+
+
 @shared_task(bind=True, max_retries=5, retry_backoff=30)
 def dispatch_pending_outbox_events(self):
     events = claim_pending_outbox_events(limit=20)

@@ -16,6 +16,7 @@ def custom_exception_handler(exc, context):
         logger.error(
             "Unhandled API exception (%s)",
             type(exc).__name__,
+            exc_info=exc,
         )
         response = Response(
             {

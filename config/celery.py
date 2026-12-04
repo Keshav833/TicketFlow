@@ -41,6 +41,10 @@ app.conf.beat_schedule = {
         "task": "bookings.tasks.reconcile_uncertain_payments",
         "schedule": 300.0,
     },
+    "cleanup-stuck-payments": {
+        "task": "bookings.tasks.cleanup_stuck_payments",
+        "schedule": 300.0,  # Every 5 minutes
+    },
 }
 
 app.conf.task_default_queue = "default"

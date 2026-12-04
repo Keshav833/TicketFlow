@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock3, RefreshCw, ShieldCheck, TicketCheck } from 'lucide-react'
+﻿import { useCallback, useEffect, useState } from 'react'
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock3, RefreshCw, ShieldCheck, TicketCheck, Info, Sparkles } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { getApiErrorMessage } from '../api/client'
@@ -35,6 +35,28 @@ function BookingItems({ booking }: { booking: Booking }) {
   )
 }
 
+function BookingProgress({ step }: { step: 1 | 2 | 3 }) {
+  const steps = [
+    { num: 1, label: 'Select seats' },
+    { num: 2, label: 'Review & pay' },
+    { num: 3, label: 'Confirmed' }
+  ]
+  
+  return (
+    <div className="booking-progress" role="progressbar" aria-valuenow={step} aria-valuemin={1} aria-valuemax={3}>
+      {steps.map((s, index) => (
+        <div key={s.num} className="progress-step-wrapper">
+          <div className={`progress-step ${step >= s.num ? 'progress-step-active' : ''} ${step > s.num ? 'progress-step-complete' : ''}`}>
+            <span className="progress-number">{step > s.num ? <CheckCircle2 size={16} /> : s.num}</span>
+            <span className="progress-label">{s.label}</span>
+          </div>
+          {index < steps.length - 1 && <div className={`progress-line ${step > s.num ? 'progress-line-complete' : ''}`} />}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export function CheckoutPage() {
   const { bookingId = '' } = useParams()
   const id = Number(bookingId)
@@ -48,7 +70,6 @@ export function CheckoutPage() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [reload, setReload] = useState(0)
-  const [cancelling, setCancelling] = useState(false)
 
   const load = useCallback(async () => {
     if (!Number.isInteger(id) || id < 1) {
@@ -164,45 +185,67 @@ export function CheckoutPage() {
   return (
     <div className="content-wrap page-section narrow-page">
       <Link to={event ? `/events/${event.id}` : '/my-bookings'} className="back-link"><ArrowLeft size={16} /> Back</Link>
+      
+      <BookingProgress step={2} />
+      
       <div className="page-heading compact-heading">
-        <p className="eyebrow">STEP 2 OF 3 · REVIEW & PAY</p>
         <h1>Review your booking</h1>
         <p>Booking #{booking.id} · {event?.name || booking.items[0]?.event_name}</p>
       </div>
+      
       <section className="checkout-card">
         <div className="checkout-status">
           <span className="status-icon"><TicketCheck size={20} /></span>
-          <span><strong>Your seats are together</strong><small>Final price and availability are managed by TicketFlow.</small></span>
+          <span><strong>Your seats are secured</strong><small>Price and availability verified by TicketFlow</small></span>
           <BookingStatus status={booking.status} />
         </div>
+        
         {event && (
-          <div className="checkout-event">
-            <strong>{event.name}</strong>
-            <span>{formatDate(event.starts_at)} · {formatTime(event.starts_at)}</span>
+          <div className="checkout-event-enhanced">
+            <div className="checkout-event-details">
+              <strong>{event.name}</strong>
+              <span>{formatDate(event.starts_at)} · {formatTime(event.starts_at)}</span>
+              <span className="venue-location">{event.venue_name}</span>
+            </div>
           </div>
         )}
+        
         <BookingItems booking={booking} />
+        
         {booking.status === 'held' && remaining !== null && (
           <div className={`hold-countdown ${holdExpired ? 'countdown-expired' : ''}`} role="status">
             <Clock3 size={18} />
-            <span>{holdExpired ? 'Your seat hold has expired' : 'Complete payment before your seat hold expires'}</span>
+            <span>{holdExpired ? 'Your seat hold has expired' : 'Complete payment within'}</span>
             <strong>{holdExpired ? '00:00' : formatCountdown(remaining)}</strong>
           </div>
         )}
+        
+        <div className="payment-security-banner">
+          <Info size={16} />
+          <div>
+            <strong>Secure payment processing</strong>
+            <p>Your payment is handled by Razorpay with industry-standard encryption. TicketFlow verifies all transactions before confirming your booking.</p>
+          </div>
+        </div>
+        
         {error && <p className="form-error" role="alert">{error}</p>}
         {notice && <p className="notice-message" role="status">{notice}</p>}
+        
         {(booking.status === 'held' || booking.status === 'payment_pending') && (
           <button className="button button-primary button-full checkout-button" disabled={busy || holdExpired} onClick={openCheckout}>
             {busy ? 'Waiting for payment…' : booking.status === 'payment_pending' ? 'Continue secure payment' : 'Continue to secure payment'}
             <ArrowRight size={17} />
           </button>
         )}
+        
         {booking.status !== 'held' && booking.status !== 'payment_pending' && (
           <Link className="button button-secondary button-full" to={`/booking-confirmation/${id}`}>View booking status</Link>
         )}
+        
         <button className="button button-quiet button-full" onClick={refreshStatus}>
           <RefreshCw size={15} /> Refresh booking status
         </button>
+        
         <p className="secure-note"><ShieldCheck size={14} /> Payment is confirmed only after TicketFlow verifies it with Razorpay.</p>
       </section>
     </div>
@@ -253,36 +296,67 @@ export function ConfirmationPage() {
 
   return (
     <div className="content-wrap page-section narrow-page">
+      {confirmed && <BookingProgress step={3} />}
+      
       <section className={`confirmation-card ${confirmed ? 'confirmed-card' : ''}`}>
+        {confirmed && (
+          <div className="celebration-header">
+            <Sparkles className="celebration-icon" size={24} />
+            <Sparkles className="celebration-icon celebration-icon-delayed" size={18} />
+          </div>
+        )}
+        
         <span className="confirmation-mark">{confirmed ? <CheckCircle2 size={30} /> : <Clock3 size={28} />}</span>
-        <p className="eyebrow">{confirmed ? 'YOU’RE ALL SET' : 'BOOKING STATUS'}</p>
-        <h1>{confirmed ? 'It’s happening.' : booking.status === 'payment_pending' ? 'Payment is processing' : 'Booking not confirmed'}</h1>
+        <p className="eyebrow">{confirmed ? "YOU'RE ALL SET" : 'BOOKING STATUS'}</p>
+        <h1>{confirmed ? "You're going!" : booking.status === 'payment_pending' ? 'Payment is processing' : 'Booking not confirmed'}</h1>
         <p className="confirmation-copy">
           {confirmed
-            ? 'Your payment has been verified and your booking is confirmed.'
+            ? 'Your payment has been verified and your booking is confirmed. Get ready for an amazing experience!'
             : booking.status === 'payment_pending'
               ? 'We have not received final confirmation yet. Refresh this page to check for an update.'
               : `TicketFlow reports this booking as ${booking.status.replace('_', ' ')}. No confirmation is implied.`}
         </p>
-        <div className="confirmation-reference"><span>Booking reference</span><strong>TF-{booking.id}</strong></div>
+        
+        <div className="confirmation-reference">
+          <span>Booking reference</span>
+          <strong>TF-{booking.id}</strong>
+        </div>
+        
         {event && (
           <div className="confirmed-event">
             <span className="confirmed-event-icon"><TicketCheck size={18} /></span>
             <span><strong>{event.name}</strong><small>{formatDate(event.starts_at)} · {formatTime(event.starts_at)}</small></span>
           </div>
         )}
+        
         <BookingItems booking={booking} />
+        
+        {confirmed && (
+          <div className="confirmation-benefits">
+            <h3>What's next?</h3>
+            <ul>
+              <li><CheckCircle2 size={16} /> Your tickets with QR codes are ready in your wallet</li>
+              <li><CheckCircle2 size={16} /> Show your QR code at venue check-in</li>
+              <li><CheckCircle2 size={16} /> Free cancellation up to 2 hours before the event</li>
+            </ul>
+          </div>
+        )}
+        
         {!confirmed && (
           <button className="button button-secondary button-full" onClick={load}><RefreshCw size={16} /> Refresh status</button>
         )}
+        
         <div className="confirmation-actions">
           {confirmed ? (
-            <Link className="button button-primary" to="/my-tickets">View my tickets in wallet</Link>
+            <Link className="button button-primary" to="/my-tickets">
+              <TicketCheck size={17} /> View my tickets
+            </Link>
           ) : (
             <Link className="button button-primary" to="/my-bookings">My bookings</Link>
           )}
           <Link className="button button-secondary" to="/events">Discover more events</Link>
         </div>
+        
         {confirmed ? (
           <p className="ticket-note">Your verified entry passes and QR codes are ready in your ticket wallet.</p>
         ) : (
@@ -322,7 +396,7 @@ export function BookingHistoryPage() {
       <div className="page-heading">
         <p className="eyebrow">YOUR PLANS, ALL TOGETHER</p>
         <h1>My bookings</h1>
-        <p>Keep track of your seats and the moments you’re looking forward to.</p>
+        <p>Keep track of your seats and the moments you're looking forward to.</p>
       </div>
       {loading ? <LoadingState label="Loading bookings" /> : error ? <ErrorState message={error} onRetry={load} /> : bookings.length === 0 ? (
         <EmptyState title="Nothing booked yet" description="When you find an event you love, your bookings will show up here." action={<Link className="button button-primary" to="/events">Explore events</Link>} />
@@ -437,13 +511,18 @@ export function BookingDetailsPage() {
           {(['held', 'payment_pending', 'confirmed'] as Booking['status'][]).includes(booking.status) && (
             <div className="cancellation-section">
               <div className="cancellation-policy-box">
-                <small className="cancellation-policy-title">Cancellation & Refund Policy</small>
+                <strong className="cancellation-policy-title">Cancellation & Refund Policy</strong>
                 <p>
                   Free cancellation with full refund is available up to 2 hours before the event start time.
-                  {booking.status === 'confirmed' && (
-                    <span> Eligible refund: <strong>{formatINR(booking.total_amount)}</strong></span>
+                  {booking.status === 'confirmed' && event && (
+                    <span className="refund-timeline"> Refunds are processed within 5-7 business days.</span>
                   )}
                 </p>
+                {booking.status === 'confirmed' && (
+                  <p className="refund-amount-display">
+                    Eligible refund: <strong>{formatINR(booking.total_amount)}</strong>
+                  </p>
+                )}
               </div>
               <button
                 className="button button-secondary button-full"
@@ -461,19 +540,27 @@ export function BookingDetailsPage() {
           <Link to="/events" className="button button-secondary button-full">Browse events</Link>
         </div>
         {booking.status === 'refund_pending' && (
-          <div className="ticket-note">
-            <p><strong>Cancellation requested:</strong> Your refund of {booking.cancellation ? formatINR(booking.cancellation.refund_amount) : formatINR(booking.total_amount)} is being processed.</p>
-            {booking.refunds.map((refund) => (
-              <p key={refund.id}>
-                Refund {formatINR(refund.amount)}: <strong>{refund.status === 'processed' ? 'processed' : refund.status === 'failed' ? 'failed' : 'pending confirmation'}</strong>.
-              </p>
-            ))}
-            <p>Your tickets have been invalidated and cannot be used for venue check-in.</p>
+          <div className="refund-status-box">
+            <Info size={18} />
+            <div>
+              <strong>Refund in progress</strong>
+              <p>Your refund of {booking.cancellation ? formatINR(booking.cancellation.refund_amount) : formatINR(booking.total_amount)} is being processed.</p>
+              {booking.refunds.map((refund) => (
+                <p key={refund.id}>
+                  Refund {formatINR(refund.amount)}: <strong>{refund.status === 'processed' ? 'Processed' : refund.status === 'failed' ? 'Failed' : 'Pending confirmation'}</strong>
+                </p>
+              ))}
+              <p>Your tickets have been invalidated and cannot be used for venue check-in.</p>
+            </div>
           </div>
         )}
         {booking.status === 'refunded' && booking.refunds.length > 0 && (
-          <div className="ticket-note">
-            <p><strong>Refund processed:</strong> {booking.refunds.filter((refund) => refund.status === 'processed').map((refund) => formatINR(refund.amount)).join(', ')}.</p>
+          <div className="refund-status-box refund-complete">
+            <CheckCircle2 size={18} />
+            <div>
+              <strong>Refund completed</strong>
+              <p>Amount refunded: {booking.refunds.filter((refund) => refund.status === 'processed').map((refund) => formatINR(refund.amount)).join(', ')}</p>
+            </div>
           </div>
         )}
         {booking.status === 'cancelled' && (

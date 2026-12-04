@@ -232,6 +232,8 @@ class CustomerTicketSerializer(serializers.ModelSerializer):
         read_only=True,
     )
     qr_available = serializers.SerializerMethodField()
+    qr_code_url = serializers.SerializerMethodField()
+    qr_code_available = serializers.SerializerMethodField()
 
     class Meta:
         model = Ticket
@@ -254,10 +256,28 @@ class CustomerTicketSerializer(serializers.ModelSerializer):
             "seat_number",
             "tier_name",
             "qr_available",
+            "qr_code_url",
+            "qr_code_available",
         ]
         read_only_fields = fields
 
     def get_qr_available(self, ticket) -> bool:
+        return bool(ticket.qr_code)
+
+    def get_qr_code_url(self, ticket):
+        """Return absolute URL to QR code endpoint."""
+        if not ticket.qr_code:
+            return None
+        request = self.context.get('request')
+        if request:
+            from django.urls import reverse
+            return request.build_absolute_uri(
+                reverse('customer-ticket-qr', kwargs={'pk': ticket.pk})
+            )
+        return None
+
+    def get_qr_code_available(self, ticket) -> bool:
+        """Check if QR code is available for this ticket."""
         return bool(ticket.qr_code)
 
 
@@ -384,3 +404,4 @@ class CancelSessionHoldSerializer(serializers.Serializer):
         allow_blank=True,
         help_text="Optional reason for cancellation",
     )
+

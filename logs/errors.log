@@ -26466,3 +26466,1915 @@ rest_framework.exceptions.ValidationError: [ErrorDetail(string='Invalid webhook 
 2026-12-04 09:31:04,569 | ERROR | ticketflow | Unhandled API exception (RuntimeError)
 2026-12-04 09:31:04,570 | ERROR | django.request | Internal Server Error: /api/bookings/payments/webhook/
 2026-12-04 09:33:14,876 | ERROR | ticketflow | Unhandled API exception (RuntimeError)
+2026-12-04 11:00:09,805 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+2026-12-04 11:00:09,809 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:00:50,298 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+2026-12-04 11:00:50,302 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:04:41,685 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+2026-12-04 11:04:41,685 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:12:06,662 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+2026-12-04 11:12:06,663 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:12:07,195 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+2026-12-04 11:12:07,196 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:12:07,418 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+2026-12-04 11:12:07,419 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:12:07,641 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+2026-12-04 11:12:07,641 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:12:07,882 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+2026-12-04 11:12:07,882 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:12:08,129 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+2026-12-04 11:12:08,129 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:12:08,372 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+2026-12-04 11:12:08,372 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:15:03,240 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+2026-12-04 11:15:03,241 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:15:03,792 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+2026-12-04 11:15:03,792 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:15:04,041 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+2026-12-04 11:15:04,041 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:15:04,279 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+2026-12-04 11:15:04,279 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:15:04,520 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+2026-12-04 11:15:04,521 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:15:04,806 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+2026-12-04 11:15:04,806 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:15:05,042 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+2026-12-04 11:15:05,042 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:16:13,512 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\events\views.py", line 340, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\django\utils\functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "D:\Github_Repos\TicketFlow\events\serializers.py", line 213, in get_fields
+    fields = super().get_fields()
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_address' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:16:13,516 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:16:14,025 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\events\views.py", line 340, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\django\utils\functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "D:\Github_Repos\TicketFlow\events\serializers.py", line 213, in get_fields
+    fields = super().get_fields()
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_address' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:16:14,027 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:16:14,269 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\events\views.py", line 340, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\django\utils\functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "D:\Github_Repos\TicketFlow\events\serializers.py", line 213, in get_fields
+    fields = super().get_fields()
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_address' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:16:14,271 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:16:14,500 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\events\views.py", line 340, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\django\utils\functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "D:\Github_Repos\TicketFlow\events\serializers.py", line 213, in get_fields
+    fields = super().get_fields()
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_address' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:16:14,502 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:16:14,739 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\events\views.py", line 340, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\django\utils\functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "D:\Github_Repos\TicketFlow\events\serializers.py", line 213, in get_fields
+    fields = super().get_fields()
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_address' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:16:14,741 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:16:14,986 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\events\views.py", line 340, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\django\utils\functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "D:\Github_Repos\TicketFlow\events\serializers.py", line 213, in get_fields
+    fields = super().get_fields()
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_address' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:16:14,988 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:16:15,241 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\events\views.py", line 340, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\django\utils\functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "D:\Github_Repos\TicketFlow\events\serializers.py", line 213, in get_fields
+    fields = super().get_fields()
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_address' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:16:15,243 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:16:50,915 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\events\views.py", line 340, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\django\utils\functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "D:\Github_Repos\TicketFlow\events\serializers.py", line 213, in get_fields
+    fields = super().get_fields()
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_city' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:16:50,920 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:16:51,392 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\events\views.py", line 340, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\django\utils\functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "D:\Github_Repos\TicketFlow\events\serializers.py", line 213, in get_fields
+    fields = super().get_fields()
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_city' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:16:51,394 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:16:51,646 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\events\views.py", line 340, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\django\utils\functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "D:\Github_Repos\TicketFlow\events\serializers.py", line 213, in get_fields
+    fields = super().get_fields()
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_city' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:16:51,648 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:16:51,895 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\events\views.py", line 340, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\django\utils\functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "D:\Github_Repos\TicketFlow\events\serializers.py", line 213, in get_fields
+    fields = super().get_fields()
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_city' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:16:51,897 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:16:52,145 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\events\views.py", line 340, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\django\utils\functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "D:\Github_Repos\TicketFlow\events\serializers.py", line 213, in get_fields
+    fields = super().get_fields()
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_city' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:16:52,147 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:16:52,401 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\events\views.py", line 340, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\django\utils\functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "D:\Github_Repos\TicketFlow\events\serializers.py", line 213, in get_fields
+    fields = super().get_fields()
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_city' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:16:52,403 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:16:52,651 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\events\views.py", line 340, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\django\utils\functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "D:\Github_Repos\TicketFlow\events\serializers.py", line 213, in get_fields
+    fields = super().get_fields()
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_city' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:16:52,655 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:17:17,794 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\events\views.py", line 340, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\django\utils\functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "D:\Github_Repos\TicketFlow\events\serializers.py", line 213, in get_fields
+    fields = super().get_fields()
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_city' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:17:17,798 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:17:18,277 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\events\views.py", line 340, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\django\utils\functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "D:\Github_Repos\TicketFlow\events\serializers.py", line 213, in get_fields
+    fields = super().get_fields()
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_city' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:17:18,279 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:17:18,513 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\events\views.py", line 340, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\django\utils\functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "D:\Github_Repos\TicketFlow\events\serializers.py", line 213, in get_fields
+    fields = super().get_fields()
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_city' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:17:18,515 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:17:18,742 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\events\views.py", line 340, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\django\utils\functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "D:\Github_Repos\TicketFlow\events\serializers.py", line 213, in get_fields
+    fields = super().get_fields()
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_city' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:17:18,744 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:17:18,986 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\events\views.py", line 340, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\django\utils\functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "D:\Github_Repos\TicketFlow\events\serializers.py", line 213, in get_fields
+    fields = super().get_fields()
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_city' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:17:18,988 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:17:19,226 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\events\views.py", line 340, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\django\utils\functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "D:\Github_Repos\TicketFlow\events\serializers.py", line 213, in get_fields
+    fields = super().get_fields()
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_city' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:17:19,228 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:17:19,478 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\events\views.py", line 340, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\django\utils\functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "D:\Github_Repos\TicketFlow\events\serializers.py", line 213, in get_fields
+    fields = super().get_fields()
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "D:\Github_Repos\TicketFlow\venv\Lib\site-packages\rest_framework\serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_city' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:17:19,480 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:25:59,556 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/mixins.py", line 18, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/django/utils/functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "/app/events/serializers.py", line 215, in get_fields
+    venue = Venue.objects.get(id=self._venue_id)
+         ^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_name' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:25:59,617 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:26:01,041 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/mixins.py", line 18, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/django/utils/functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "/app/events/serializers.py", line 215, in get_fields
+    venue = Venue.objects.get(id=self._venue_id)
+         ^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_name' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:26:01,055 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:26:01,175 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/mixins.py", line 18, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/django/utils/functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "/app/events/serializers.py", line 215, in get_fields
+    venue = Venue.objects.get(id=self._venue_id)
+         ^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_name' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:26:01,189 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:26:01,329 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/mixins.py", line 18, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/django/utils/functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "/app/events/serializers.py", line 215, in get_fields
+    venue = Venue.objects.get(id=self._venue_id)
+         ^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_name' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:26:01,338 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:26:01,485 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/mixins.py", line 18, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/django/utils/functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "/app/events/serializers.py", line 215, in get_fields
+    venue = Venue.objects.get(id=self._venue_id)
+         ^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_name' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:26:01,494 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:26:01,629 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/mixins.py", line 18, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/django/utils/functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "/app/events/serializers.py", line 215, in get_fields
+    venue = Venue.objects.get(id=self._venue_id)
+         ^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_name' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:26:01,641 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:26:01,787 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/mixins.py", line 18, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/django/utils/functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "/app/events/serializers.py", line 215, in get_fields
+    venue = Venue.objects.get(id=self._venue_id)
+         ^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_name' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:26:01,799 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:31:12,742 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/mixins.py", line 18, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/django/utils/functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "/app/events/serializers.py", line 215, in get_fields
+    venue = Venue.objects.get(id=self._venue_id)
+         ^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_name' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:31:12,755 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:31:48,949 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/mixins.py", line 18, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/django/utils/functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "/app/events/serializers.py", line 215, in get_fields
+    venue = Venue.objects.get(id=self._venue_id)
+         ^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_name' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:31:48,962 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:47:12,979 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'testserver'. You may need to add 'testserver' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'testserver'. You may need to add 'testserver' to ALLOWED_HOSTS.
+2026-12-04 11:47:34,316 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'testserver'. You may need to add 'testserver' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'testserver'. You may need to add 'testserver' to ALLOWED_HOSTS.
+2026-12-04 11:49:13,662 | ERROR | ticketflow | Unhandled API exception (ValueError)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/events/views.py", line 341, in create
+    self.perform_create(serializer)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/app/events/views.py", line 360, in perform_create
+    AuditLog.log_action(
+    ~~~~~~~~~~~~~~~~~~~^
+        action=AuditLog.Action.EVENT_CREATED,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+        ip_address=self._get_client_ip(),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/app/core/models.py", line 145, in log_action
+    return cls.objects.create(
+           ~~~~~~~~~~~~~~~~~~^
+        action=action,
+        ^^^^^^^^^^^^^^
+    ...<4 lines>...
+        ip_address=ip_address,
+        ^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/usr/local/lib/python3.14/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/django/db/models/query.py", line 752, in create
+    obj.save(force_insert=True, using=self.db)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/django/db/models/base.py", line 904, in save
+    self.save_base(
+    ~~~~~~~~~~~~~~^
+        using=using,
+        ^^^^^^^^^^^^
+    ...<2 lines>...
+        update_fields=update_fields,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/usr/local/lib/python3.14/site-packages/django/db/models/base.py", line 996, in save_base
+    updated = self._save_table(
+        raw,
+    ...<4 lines>...
+        update_fields,
+    )
+  File "/usr/local/lib/python3.14/site-packages/django/db/models/base.py", line 1201, in _save_table
+    results = self._do_insert(
+        cls._base_manager, using, insert_fields, returning_fields, raw
+    )
+  File "/usr/local/lib/python3.14/site-packages/django/db/models/base.py", line 1253, in _do_insert
+    return manager._insert(
+           ~~~~~~~~~~~~~~~^
+        [self],
+        ^^^^^^^
+    ...<3 lines>...
+        raw=raw,
+        ^^^^^^^^
+    )
+    ^
+  File "/usr/local/lib/python3.14/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/django/db/models/query.py", line 2166, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/django/db/models/sql/compiler.py", line 1953, in execute_sql
+    for sql, params in self.as_sql():
+                       ~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.14/site-packages/django/db/models/sql/compiler.py", line 1842, in as_sql
+    value = field_prepare(value)
+  File "/usr/local/lib/python3.14/site-packages/django/db/models/sql/compiler.py", line 1765, in prepare_value
+    return field.get_db_prep_save(value, connection=self.connection)
+           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/django/db/models/fields/__init__.py", line 1051, in get_db_prep_save
+    return self.get_db_prep_value(value, connection=connection, prepared=False)
+           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/django/db/models/fields/__init__.py", line 2364, in get_db_prep_value
+    return connection.ops.adapt_ipaddressfield_value(value)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/django/db/backends/postgresql/operations.py", line 341, in adapt_ipaddressfield_value
+    return Inet(value)
+  File "/usr/local/lib/python3.14/ipaddress.py", line 54, in ip_address
+    raise ValueError(f'{address!r} does not appear to be an IPv4 or IPv6 address')
+ValueError: 'unknown' does not appear to be an IPv4 or IPv6 address
+2026-12-04 11:49:13,707 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 11:53:18,262 | ERROR | ticketflow | Unhandled API exception (AssertionError)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/generics.py", line 194, in post
+    return self.create(request, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/mixins.py", line 18, in create
+    serializer.is_valid(raise_exception=True)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 225, in is_valid
+    self._validated_data = self.run_validation(self.initial_data)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 456, in run_validation
+    value = self.to_internal_value(data)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 509, in to_internal_value
+    for field in fields:
+                 ^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 392, in _writable_fields
+    for field in self.fields.values():
+                 ^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/django/utils/functional.py", line 47, in __get__
+    res = instance.__dict__[self.name] = self.func(instance)
+                                         ~~~~~~~~~^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 386, in fields
+    for key, value in self.get_fields().items():
+                      ~~~~~~~~~~~~~~~^^
+  File "/app/events/serializers.py", line 215, in get_fields
+    venue = Venue.objects.get(id=self._venue_id)
+         ^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 1110, in get_fields
+    field_names = self.get_field_names(declared_fields, info)
+  File "/usr/local/lib/python3.14/site-packages/rest_framework/serializers.py", line 1213, in get_field_names
+    assert field_name in fields, (
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: The field 'venue_name' was declared on serializer EventCreateUpdateSerializer, but has not been included in the 'fields' option.
+2026-12-04 11:53:18,281 | ERROR | django.request | Internal Server Error: /api/organizer/events/create/
+2026-12-04 14:13:28,818 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:13:28,822 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:13:36,697 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:13:36,704 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:13:48,420 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:13:48,681 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:14:09,046 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:14:12,351 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:14:52,305 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:14:52,643 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:16:14,458 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:16:14,479 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:18:55,709 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:18:55,737 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:24:16,766 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:24:16,769 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:28:57,639 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:28:57,646 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:29:03,499 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:29:03,529 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:29:15,664 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:29:15,686 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:29:39,495 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:29:39,497 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:30:22,582 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:30:22,613 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:31:45,751 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:31:45,974 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:34:25,944 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:34:29,986 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:34:58,660 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:34:58,684 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:39:48,067 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:39:51,433 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:50:31,765 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:50:32,004 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:56:22,613 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 14:56:22,624 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 15:05:22,936 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 15:05:22,941 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 15:05:30,072 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 15:05:30,098 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 15:05:41,260 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 15:05:41,262 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 15:06:02,218 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 15:06:02,296 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 15:06:46,169 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 15:06:46,184 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 15:08:10,811 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 15:08:10,812 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 15:10:55,148 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 15:10:55,345 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 15:11:52,829 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 15:11:52,837 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 15:16:16,485 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 15:16:16,490 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 15:26:58,722 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-04 15:26:59,059 | ERROR | django.security.DisallowedHost | Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/site-packages/django/core/handlers/exception.py", line 56, in inner
+    response = get_response(request)
+  File "/usr/local/lib/python3.14/site-packages/django/utils/deprecation.py", line 441, in __call__
+    response = self.process_request(request)
+  File "/usr/local/lib/python3.14/site-packages/django/middleware/common.py", line 48, in process_request
+    host = request.get_host()
+  File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
+    raise DisallowedHost(msg)
+django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.

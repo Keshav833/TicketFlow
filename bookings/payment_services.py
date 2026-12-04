@@ -77,10 +77,15 @@ def create_razorpay_order(*, user, booking_id):
                     "its outcome is uncertain. Reconciliation is required "
                     "before retrying."
                 )
-
-            raise ValidationError(
-                "An existing payment requires reconciliation before retrying."
-            )
+            
+            # Allow retry if payment truly failed without creating provider order
+            if existing_payment.status == Payment.Status.FAILED and not existing_payment.provider_order_id:
+                # Failed before order creation - safe to retry
+                pass
+            else:
+                raise ValidationError(
+                    "An existing payment requires reconciliation before retrying."
+                )
 
     # Validate the booking and move it to payment_pending.
     booking = start_booking_payment(
@@ -116,24 +121,44 @@ def create_razorpay_order(*, user, booking_id):
             ):
                 return format_payment_response(booking, existing_payment)
 
-            raise ValidationError(
-                "A payment attempt already exists. Reconciliation is required."
-            )
+            # Allow retry for truly failed payments without provider order
+            if existing_payment.status != Payment.Status.FAILED or existing_payment.provider_order_id:
+                raise ValidationError(
+                    "A payment attempt already exists. Reconciliation is required."
+                )
 
+        # Use timestamp in idempotency key to allow retries after failures
+        from django.utils import timezone
+        timestamp = int(timezone.now().timestamp() * 1000)
+        
         payment = Payment.objects.create(
             booking=booking,
             provider="razorpay",
             provider_order_id="",
             provider_payment_id="",
-            idempotency_key=f"booking_{booking.id}_razorpay",
+            idempotency_key=f"booking_{booking.id}_razorpay_{timestamp}",
             status=Payment.Status.CREATING,
             amount=booking.total_amount,
+        )
+        
+        logger.info(
+            "Created payment record %s for booking %s, initiating Razorpay order creation",
+            payment.id,
+            booking.id,
         )
 
     # Do not automatically repeat this remote call after an exception:
     # Razorpay may have created the order even if the response was lost.
     try:
         client = get_razorpay_client()
+        
+        logger.info(
+            "Calling Razorpay order.create API for payment %s (booking %s, amount %s paise)",
+            payment.id,
+            booking.id,
+            amount_paise,
+        )
+        
         order = client.order.create(
             data={
                 "amount": amount_paise,
@@ -145,10 +170,66 @@ def create_razorpay_order(*, user, booking_id):
                 },
             }
         )
-    except Exception as exc:
+        
+        logger.info(
+            "Razorpay order created successfully for booking %s: order_id=%s",
+            booking.id,
+            order.get("id"),
+        )
+        
+    except razorpay.errors.BadRequestError as exc:
+        logger.error(
+            "Razorpay BadRequestError for payment %s (booking %s): %s - %s",
+            payment.id,
+            booking.id,
+            exc.__class__.__name__,
+            str(exc),
+            exc_info=True,
+        )
+        # Mark payment as failed since we got a definitive error
+        with transaction.atomic():
+            payment = Payment.objects.select_for_update().get(id=payment.id)
+            payment.status = Payment.Status.FAILED
+            payment.save(update_fields=["status", "updated_at"])
+        
         raise ValidationError(
-            "Payment order creation could not be confirmed. "
-            "The payment attempt needs reconciliation before retrying."
+            "Payment order creation failed due to invalid request. "
+            "Please try again or contact support if the problem persists."
+        ) from exc
+        
+    except (razorpay.errors.GatewayError, razorpay.errors.ServerError) as exc:
+        logger.error(
+            "Razorpay gateway/server error for payment %s (booking %s): %s - %s",
+            payment.id,
+            booking.id,
+            exc.__class__.__name__,
+            str(exc),
+            exc_info=True,
+        )
+        # Don't mark as failed immediately - might be transient
+        raise ValidationError(
+            "Payment gateway is temporarily unavailable. "
+            "The order creation outcome is uncertain and needs reconciliation. "
+            "Please contact support with booking ID: {}.".format(booking.id)
+        ) from exc
+    
+    except Exception as exc:
+        logger.exception(
+            "Unexpected error during Razorpay order creation for payment %s (booking %s): %s - %s",
+            payment.id,
+            booking.id,
+            exc.__class__.__name__,
+            str(exc),
+        )
+        # Mark payment as failed for unknown errors
+        with transaction.atomic():
+            payment = Payment.objects.select_for_update().get(id=payment.id)
+            payment.status = Payment.Status.FAILED
+            payment.save(update_fields=["status", "updated_at"])
+        
+        raise ValidationError(
+            "Payment order creation failed unexpectedly. "
+            "Please try again or contact support if the problem persists."
         ) from exc
 
     # Persist the provider order and transition to pending.

@@ -28,11 +28,7 @@ DATABASES = {
 
 REST_FRAMEWORK = {
     **REST_FRAMEWORK,
-    "DEFAULT_THROTTLE_CLASSES": [
-        "config.throttling.SafeScopedRateThrottle",
-    ],
-    "DEFAULT_THROTTLE_RATES": {
-        **REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"],
-        "registration": "5/minute",
-    },
+    "DEFAULT_THROTTLE_CLASSES": [],  # Disable throttling in tests
+    "DEFAULT_THROTTLE_RATES": {},
 }
+

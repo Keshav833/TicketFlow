@@ -1,0 +1,91 @@
+﻿class EventCreateUpdateSerializer(serializers.ModelSerializer):
+    """For creating and updating events - organizer focused"""
+    venue_id = serializers.IntegerField(required=False, allow_null=True)
+    venue_name = serializers.CharField(required=False, allow_blank=True, max_length=200)
+    venue_address = serializers.CharField(required=False, allow_blank=True)
+    venue_city = serializers.CharField(required=False, allow_blank=True, max_length=100)
+
+    class Meta:
+        model = Event
+        fields = [
+            'name',
+            'description',
+            'venue_id',
+            'venue_name',
+            'venue_address',
+            'venue_city',
+            'starts_at',
+            'ends_at',
+        ]
+
+    def validate(self, data):
+        # Ensure either venue_id or venue_name is provided
+        if not data.get('venue_id') and not data.get('venue_name'):
+            raise serializers.ValidationError({
+                'venue': 'Either venue_id or venue_name must be provided.'
+            })
+        
+        # If venue_id is provided, verify it exists
+        if data.get('venue_id'):
+            try:
+                Venue.objects.get(id=data['venue_id'])
+            except Venue.DoesNotExist:
+                raise serializers.ValidationError({
+                    'venue_id': 'Venue does not exist.'
+                })
+        
+        # Validate dates
+        ends_at = data.get('ends_at')
+        starts_at = data.get('starts_at')
+        if ends_at and starts_at and ends_at <= starts_at:
+            raise serializers.ValidationError({
+                'ends_at': 'Event end time must be after start time.'
+            })
+        
+        return data
+
+    def create(self, validated_data):
+        # Handle venue creation or lookup
+        venue_id = validated_data.pop('venue_id', None)
+        venue_name = validated_data.pop('venue_name', None)
+        venue_address = validated_data.pop('venue_address', '')
+        venue_city = validated_data.pop('venue_city', '')
+        
+        if venue_id:
+            # Use existing venue
+            venue = Venue.objects.get(id=venue_id)
+        else:
+            # Create or get venue by name
+            venue, created = Venue.objects.get_or_create(
+                name=venue_name,
+                defaults={
+                    'address': venue_address or 'Address not provided',
+                    'city': venue_city or 'City not provided',
+                }
+            )
+        
+        # Create event with the venue
+        validated_data['venue'] = venue
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        # Handle venue update similar to create
+        venue_id = validated_data.pop('venue_id', None)
+        venue_name = validated_data.pop('venue_name', None)
+        venue_address = validated_data.pop('venue_address', '')
+        venue_city = validated_data.pop('venue_city', '')
+        
+        if venue_id:
+            venue = Venue.objects.get(id=venue_id)
+            validated_data['venue'] = venue
+        elif venue_name:
+            venue, created = Venue.objects.get_or_create(
+                name=venue_name,
+                defaults={
+                    'address': venue_address or 'Address not provided',
+                    'city': venue_city or 'City not provided',
+                }
+            )
+            validated_data['venue'] = venue
+        
+        return super().update(instance, validated_data)

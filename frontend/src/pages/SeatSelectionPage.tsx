@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Armchair, ShieldCheck } from 'lucide-react'
+﻿import { ArrowLeft, ArrowRight, Armchair, ShieldCheck, Filter } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
@@ -17,6 +17,7 @@ export function SeatSelectionPage() {
   const [event, setEvent] = useState<EventRecord | null>(null)
   const [seats, setSeats] = useState<EventSeat[]>([])
   const [selected, setSelected] = useState<Record<number, EventSeat>>({})
+  const [tierFilter, setTierFilter] = useState<string>('')
   const [page, setPage] = useState(1)
   const [count, setCount] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -55,10 +56,25 @@ export function SeatSelectionPage() {
 
   const selectedSeats = Object.values(selected)
   const total = selectedSeats.reduce((sum, seat) => sum + Number(seat.price), 0)
-  const rows = useMemo(() => seats.reduce<Record<string, EventSeat[]>>((grouped, seat) => {
+  
+  // Get unique tiers from all seats
+  const availableTiers = useMemo(() => {
+    const tierSet = new Set<string>()
+    seats.forEach(seat => tierSet.add(seat.ticket_tier_name))
+    return Array.from(tierSet).sort()
+  }, [seats])
+  
+  // Filter seats by selected tier
+  const filteredSeats = useMemo(() => {
+    if (!tierFilter) return seats
+    return seats.filter(seat => seat.ticket_tier_name === tierFilter)
+  }, [seats, tierFilter])
+  
+  const rows = useMemo(() => filteredSeats.reduce<Record<string, EventSeat[]>>((grouped, seat) => {
     ;(grouped[seat.seat_row] ??= []).push(seat)
     return grouped
-  }, {}), [seats])
+  }, {}), [filteredSeats])
+  
   const pageCount = Math.ceil(count / backendPageSize)
 
   const toggleSeat = (seat: EventSeat) => {
@@ -106,6 +122,25 @@ export function SeatSelectionPage() {
       </div>
       <div className="seat-layout">
         <section className="seat-map-panel">
+          {availableTiers.length > 1 && (
+            <div className="tier-filter">
+              <Filter size={15} aria-hidden="true" />
+              <label htmlFor="tier-select" className="sr-only">Filter by ticket tier</label>
+              <select 
+                id="tier-select"
+                value={tierFilter} 
+                onChange={(e) => setTierFilter(e.target.value)}
+                className="tier-select"
+              >
+                <option value="">All tiers ({seats.length} seats)</option>
+                {availableTiers.map((tier) => (
+                  <option key={tier} value={tier}>
+                    {tier} ({seats.filter(s => s.ticket_tier_name === tier).length} seats)
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <div className="seat-legend" aria-label="Seat availability legend">
             <span><i className="legend-dot available-dot" /> Available</span>
             <span><i className="legend-dot selected-dot" /> Selected</span>
@@ -139,6 +174,11 @@ export function SeatSelectionPage() {
               </div>
             ))}
           </div>
+          {filteredSeats.length === 0 && tierFilter && (
+            <div className="no-seats-message">
+              <p>No seats in this tier on the current page. Try another tier or navigate to a different page.</p>
+            </div>
+          )}
           {pageCount > 1 && (
             <div className="seat-pagination">
               <button className="button button-secondary" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>
@@ -153,7 +193,7 @@ export function SeatSelectionPage() {
           <details className="accessible-seat-list">
             <summary><Armchair size={16} /> Open accessible seat list</summary>
             <ul>
-              {seats.map((seat) => (
+              {filteredSeats.map((seat) => (
                 <li key={seat.id}>
                   Row {seat.seat_row}, seat {seat.seat_number} — {seat.ticket_tier_name}, {formatINR(seat.price)}, {seat.availability_status}
                 </li>
@@ -168,7 +208,13 @@ export function SeatSelectionPage() {
             <>
               <div className="selected-seat-list">
                 {selectedSeats.map((seat) => (
-                  <div key={seat.id}><span>Row {seat.seat_row} · Seat {seat.seat_number}</span><strong>{formatINR(seat.price)}</strong></div>
+                  <div key={seat.id}>
+                    <span>
+                      Row {seat.seat_row} · Seat {seat.seat_number}
+                      <small className="seat-tier-label">{seat.ticket_tier_name}</small>
+                    </span>
+                    <strong>{formatINR(seat.price)}</strong>
+                  </div>
                 ))}
               </div>
               <div className="total-line"><span>Estimated total</span><strong>{formatINR(total)}</strong></div>

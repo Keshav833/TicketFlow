@@ -328,6 +328,24 @@ class OrganizerEventCreateView(generics.CreateAPIView):
     serializer_class = EventCreateUpdateSerializer
     throttle_scope = "event_create"
 
+    def get_serializer_class(self):
+        """Use EventDetailSerializer for responses"""
+        if self.request.method == 'GET' or getattr(self, 'swagger_fake_view', False):
+            return EventDetailSerializer
+        return EventCreateUpdateSerializer
+
+    def create(self, request, *args, **kwargs):
+        """Override to use EventDetailSerializer for the response"""
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        self.perform_create(serializer)
+        
+        # Use EventDetailSerializer for response
+        instance = serializer.instance
+        response_serializer = EventDetailSerializer(instance, context={'request': request})
+        headers = self.get_success_headers(response_serializer.data)
+        return Response(response_serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+
     def perform_create(self, serializer):
         # Check if user has organizer profile
         try:
@@ -335,17 +353,8 @@ class OrganizerEventCreateView(generics.CreateAPIView):
         except Organizer.DoesNotExist:
             raise PermissionDenied("You must have an organizer profile to create events.")
 
-        # Get venue
-        try:
-            venue = Venue.objects.get(id=serializer.validated_data['venue_id'])
-        except Venue.DoesNotExist:
-            raise ValidationError({"venue_id": "Venue not found."})
-
-        # Create event
-        event = serializer.save(
-            organizer=organizer,
-            venue=venue
-        )
+        # Serializer handles venue creation/lookup in its create() method
+        event = serializer.save(organizer=organizer)
 
         # Log audit trail
         AuditLog.log_action(
@@ -355,7 +364,7 @@ class OrganizerEventCreateView(generics.CreateAPIView):
             target_id=event.id,
             metadata={
                 'event_name': event.name,
-                'venue_name': venue.name,
+                'venue_name': event.venue.name,
             },
             ip_address=self._get_client_ip(),
         )
@@ -386,15 +395,8 @@ class OrganizerEventUpdateView(generics.UpdateAPIView):
     def perform_update(self, serializer):
         event = self.get_object()
         
-        # Update venue if provided
-        venue = event.venue
-        if 'venue_id' in serializer.validated_data:
-            try:
-                venue = Venue.objects.get(id=serializer.validated_data['venue_id'])
-            except Venue.DoesNotExist:
-                raise ValidationError({"venue_id": "Venue not found."})
-
-        serializer.save(venue=venue)
+        # Serializer handles venue update/lookup in its update() method
+        updated_event = serializer.save()
 
         # Log audit trail
         AuditLog.log_action(

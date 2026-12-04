@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { useAuth } from '../../auth/AuthProvider'
 import { LoadingState, ErrorState } from '../../components/Feedback'
-import { Plus, TrendingUp, Ticket, AlertCircle } from 'lucide-react'
+import { Plus, TrendingUp, Ticket, AlertCircle, Users, DollarSign, BarChart3, Calendar } from 'lucide-react'
 import type { OrganizerDashboardStats, OrganizerEvent } from '../../types/dashboards'
 import OrganizerEventList from '../../components/dashboards/OrganizerEventList'
 import OrganizerEventForm from '../../components/dashboards/OrganizerEventForm'
@@ -47,7 +47,7 @@ export default function OrganizerDashboard() {
 
   if (!user || (user.role !== 'organizer' && user.role !== 'admin')) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="content-wrap page-section">
         <ErrorState
           title="Access Denied"
           message="You must be an event organizer to access this dashboard"
@@ -57,40 +57,39 @@ export default function OrganizerDashboard() {
   }
 
   return (
-    <main className="min-h-screen bg-gray-50 py-8">
-      <div className="max-w-7xl mx-auto px-4">
+    <main className="dashboard-layout">
+      <div className="content-wrap">
         {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">Organizer Dashboard</h1>
-          <p className="text-gray-600 mt-2">Manage your events and bookings</p>
+        <div className="dashboard-header">
+          <div>
+            <p className="eyebrow">ORGANIZER PORTAL</p>
+            <h1>Your Dashboard</h1>
+            <p className="dashboard-subtitle">Manage your events and track performance</p>
+          </div>
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-2 mb-6 border-b border-gray-200">
+        <div className="dashboard-tabs">
           {(
             [
               { id: 'overview' as TabType, label: 'Overview', icon: TrendingUp },
-              { id: 'events' as TabType, label: 'Events', icon: Ticket },
+              { id: 'events' as TabType, label: 'My Events', icon: Ticket },
               { id: 'create' as TabType, label: 'Create Event', icon: Plus },
             ] as const
           ).map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               onClick={() => setActiveTab(id)}
-              className={`px-4 py-2 font-medium flex items-center gap-2 border-b-2 -mb-0.5 ${
-                activeTab === id
-                  ? 'text-blue-600 border-blue-600'
-                  : 'text-gray-600 border-transparent hover:text-gray-900'
-              }`}
+              className={`dashboard-tab ${activeTab === id ? 'dashboard-tab-active' : ''}`}
             >
-              <Icon className="w-4 h-4" />
+              <Icon size={18} />
               {label}
             </button>
           ))}
         </div>
 
         {/* Content */}
-        <div className="mt-6">
+        <div className="dashboard-content">
           {error && <ErrorState title="Error" message={error} />}
           {loading && activeTab === 'overview' ? (
             <LoadingState label="Loading dashboard" />
@@ -108,57 +107,101 @@ export default function OrganizerDashboard() {
 }
 
 function OverviewTab({ data }: { data: OrganizerDashboardStats }) {
+  const totalSeats = data.total_seats_available + data.total_seats_sold + data.total_seats_held
+  const soldPercentage = totalSeats > 0 ? Math.round((data.total_seats_sold / totalSeats) * 100) : 0
+
   return (
-    <div className="space-y-6">
+    <div className="dashboard-overview">
       {/* Key Metrics Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Events" value={data.total_events} />
-        <StatCard label="Upcoming" value={data.upcoming_events} />
-        <StatCard label="Total Revenue" value={`$${data.total_revenue}`} />
-        <StatCard label="Tickets Sold" value={data.total_tickets_sold} />
+      <div className="stats-grid">
+        <StatCard 
+          label="Total Events" 
+          value={data.total_events} 
+          icon={<Calendar size={22} />}
+          color="purple"
+        />
+        <StatCard 
+          label="Upcoming Events" 
+          value={data.upcoming_events} 
+          icon={<BarChart3 size={22} />}
+          color="blue"
+        />
+        <StatCard 
+          label="Total Revenue" 
+          value={`$${data.total_revenue}`} 
+          icon={<DollarSign size={22} />}
+          color="green"
+        />
+        <StatCard 
+          label="Tickets Sold" 
+          value={data.total_tickets_sold} 
+          icon={<Users size={22} />}
+          color="orange"
+        />
       </div>
 
       {/* Detailed Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="stats-detailed-grid">
         {/* Events Overview */}
-        <div className="bg-white rounded-lg shadow p-6">
-          <h3 className="font-semibold text-gray-900 mb-4">Events</h3>
-          <div className="space-y-3">
+        <div className="stat-detail-card">
+          <div className="stat-detail-header">
+            <Calendar size={20} />
+            <h3>Events Overview</h3>
+          </div>
+          <div className="stat-detail-body">
             <StatRow label="Total Events" value={data.total_events} />
-            <StatRow label="Upcoming" value={data.upcoming_events} />
+            <StatRow label="Upcoming" value={data.upcoming_events} highlight="accent" />
             <StatRow label="Past Events" value={data.past_events} />
-            <StatRow label="Cancelled" value={data.cancelled_events} />
+            <StatRow label="Cancelled" value={data.cancelled_events} highlight="muted" />
           </div>
         </div>
 
         {/* Revenue & Bookings */}
-        <div className="bg-white rounded-lg shadow p-6">
-          <h3 className="font-semibold text-gray-900 mb-4">Revenue & Bookings</h3>
-          <div className="space-y-3">
+        <div className="stat-detail-card">
+          <div className="stat-detail-header">
+            <DollarSign size={20} />
+            <h3>Revenue & Bookings</h3>
+          </div>
+          <div className="stat-detail-body">
             <StatRow label="Total Bookings" value={data.total_bookings} />
-            <StatRow label="Total Revenue" value={`$${data.total_revenue}`} />
-            <StatRow label="Pending Amount" value={`$${data.pending_amount}`} />
+            <StatRow label="Total Revenue" value={`$${data.total_revenue}`} highlight="success" />
+            <StatRow label="Pending Amount" value={`$${data.pending_amount}`} highlight="warning" />
           </div>
         </div>
 
         {/* Seat Inventory */}
-        <div className="bg-white rounded-lg shadow p-6">
-          <h3 className="font-semibold text-gray-900 mb-4">Seat Inventory</h3>
-          <div className="space-y-3">
-            <StatRow label="Total Seats" value={data.total_seats_available + data.total_seats_sold + data.total_seats_held} />
-            <StatRow label="Available" value={data.total_seats_available} highlight="green" />
-            <StatRow label="Held" value={data.total_seats_held} highlight="yellow" />
-            <StatRow label="Sold" value={data.total_seats_sold} highlight="blue" />
+        <div className="stat-detail-card">
+          <div className="stat-detail-header">
+            <Ticket size={20} />
+            <h3>Seat Inventory</h3>
+          </div>
+          <div className="stat-detail-body">
+            <StatRow label="Total Seats" value={totalSeats} />
+            <StatRow label="Available" value={data.total_seats_available} highlight="success" />
+            <StatRow label="Held" value={data.total_seats_held} highlight="warning" />
+            <StatRow label="Sold" value={data.total_seats_sold} highlight="accent" />
+            {totalSeats > 0 && (
+              <div className="stat-progress">
+                <div className="stat-progress-bar">
+                  <div className="stat-progress-fill" style={{ width: `${soldPercentage}%` }} />
+                </div>
+                <span className="stat-progress-label">{soldPercentage}% sold</span>
+              </div>
+            )}
           </div>
         </div>
 
         {/* Tickets */}
-        <div className="bg-white rounded-lg shadow p-6">
-          <h3 className="font-semibold text-gray-900 mb-4">Ticket Sales</h3>
-          <div className="space-y-3">
-            <StatRow label="Total Tickets Sold" value={data.total_tickets_sold} />
-            <div className="text-sm text-gray-600">
-              Average per event: {Math.round(data.total_tickets_sold / Math.max(data.total_events, 1))}
+        <div className="stat-detail-card">
+          <div className="stat-detail-header">
+            <Users size={20} />
+            <h3>Ticket Sales</h3>
+          </div>
+          <div className="stat-detail-body">
+            <StatRow label="Total Tickets Sold" value={data.total_tickets_sold} highlight="accent" />
+            <div className="stat-insight">
+              <span>Average per event</span>
+              <strong>{Math.round(data.total_tickets_sold / Math.max(data.total_events, 1))}</strong>
             </div>
           </div>
         </div>
@@ -167,11 +210,24 @@ function OverviewTab({ data }: { data: OrganizerDashboardStats }) {
   )
 }
 
-function StatCard({ label, value }: { label: string; value: string | number }) {
+function StatCard({ 
+  label, 
+  value, 
+  icon, 
+  color 
+}: { 
+  label: string
+  value: string | number
+  icon: React.ReactNode
+  color: 'purple' | 'blue' | 'green' | 'orange'
+}) {
   return (
-    <div className="bg-white rounded-lg shadow p-6">
-      <p className="text-gray-600 text-sm font-medium mb-2">{label}</p>
-      <p className="text-2xl font-bold text-gray-900">{value}</p>
+    <div className={`stat-card stat-card-${color}`}>
+      <div className="stat-card-icon">{icon}</div>
+      <div className="stat-card-content">
+        <p className="stat-card-label">{label}</p>
+        <p className="stat-card-value">{value}</p>
+      </div>
     </div>
   )
 }
@@ -183,20 +239,12 @@ function StatRow({
 }: {
   label: string
   value: string | number
-  highlight?: 'green' | 'yellow' | 'blue'
+  highlight?: 'accent' | 'success' | 'warning' | 'muted'
 }) {
-  const colorClass = highlight
-    ? {
-        green: 'text-green-600',
-        yellow: 'text-yellow-600',
-        blue: 'text-blue-600',
-      }[highlight] || 'text-gray-900'
-    : 'text-gray-900'
-
   return (
-    <div className="flex justify-between items-center">
-      <span className="text-gray-600">{label}</span>
-      <span className={`font-semibold ${colorClass}`}>{value}</span>
+    <div className="stat-row">
+      <span className="stat-row-label">{label}</span>
+      <span className={`stat-row-value ${highlight ? `stat-row-${highlight}` : ''}`}>{value}</span>
     </div>
   )
 }

@@ -1,4 +1,4 @@
-"""
+﻿"""
 Serializers for event management, including organizer-specific operations.
 """
 
@@ -85,7 +85,6 @@ class OrganizerSerializer(serializers.ModelSerializer):
 class EventDetailSerializer(serializers.ModelSerializer):
     """Full event details including relationship data - for organizers and admins"""
     venue = VenueSerializer(read_only=True)
-    venue_id = serializers.IntegerField(write_only=True)
     organizer = OrganizerSerializer(read_only=True)
     organizer_name = serializers.CharField(source='organizer.organization_name', read_only=True)
     ticket_tiers = TicketTierSerializer(many=True, read_only=True)
@@ -101,7 +100,6 @@ class EventDetailSerializer(serializers.ModelSerializer):
             'name',
             'description',
             'venue',
-            'venue_id',
             'organizer',
             'organizer_name',
             'starts_at',
@@ -162,30 +160,89 @@ class EventPublicDetailSerializer(EventListSerializer):
 
 
 class EventCreateUpdateSerializer(serializers.ModelSerializer):
-    """For creating and updating events - organizer focused"""
-    venue_id = serializers.IntegerField()
+    """For creating and updating events - organizer focused with autocomplete venue support"""
 
     class Meta:
         model = Event
         fields = [
             'name',
             'description',
-            'venue_id',
             'starts_at',
             'ends_at',
         ]
 
-    def validate_venue_id(self, value):
-        try:
-            Venue.objects.get(id=value)
-        except Venue.DoesNotExist:
-            raise serializers.ValidationError("Venue does not exist.")
-        return value
+    def to_internal_value(self, data):
+        """Extract venue fields before validation"""
+        # Make a mutable copy and extract venue fields
+        data = dict(data)
+        self._venue_id = data.pop('venue_id', None)
+        self._venue_name = data.pop('venue_name', None)
+        self._venue_address = data.pop('venue_address', '')
+        self._venue_city = data.pop('venue_city', '')
+        
+        return super().to_internal_value(data)
 
     def validate(self, data):
-        if data['ends_at'] <= data['starts_at']:
-            raise serializers.ValidationError("Event end time must be after start time.")
+        # Ensure either venue_id or venue_name is provided
+        if not self._venue_id and not self._venue_name:
+            raise serializers.ValidationError({
+                'venue': 'Either venue_id or venue_name must be provided.'
+            })
+        
+        # If venue_id is provided, verify it exists
+        if self._venue_id:
+            try:
+                Venue.objects.get(id=self._venue_id)
+            except Venue.DoesNotExist:
+                raise serializers.ValidationError({
+                    'venue_id': 'Venue does not exist.'
+                })
+        
+        # Validate dates
+        ends_at = data.get('ends_at')
+        starts_at = data.get('starts_at')
+        if ends_at and starts_at and ends_at <= starts_at:
+            raise serializers.ValidationError({
+                'ends_at': 'Event end time must be after start time.'
+            })
+        
         return data
+
+    def create(self, validated_data):
+        # Handle venue creation or lookup using stored venue fields
+        if self._venue_id:
+            # Use existing venue
+            venue = Venue.objects.get(id=self._venue_id)
+        else:
+            # Create or get venue by name
+            venue, created = Venue.objects.get_or_create(
+                name=self._venue_name,
+                defaults={
+                    'address': self._venue_address or 'Address not provided',
+                    'city': self._venue_city or 'City not provided',
+                }
+            )
+        
+        # Create event with the venue
+        validated_data['venue'] = venue
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        # Handle venue update using stored venue fields
+        if self._venue_id:
+            venue = Venue.objects.get(id=self._venue_id)
+            validated_data['venue'] = venue
+        elif self._venue_name:
+            venue, created = Venue.objects.get_or_create(
+                name=self._venue_name,
+                defaults={
+                    'address': self._venue_address or 'Address not provided',
+                    'city': self._venue_city or 'City not provided',
+                }
+            )
+            validated_data['venue'] = venue
+        
+        return super().update(instance, validated_data)
 
 
 class EventStaffSerializer(serializers.ModelSerializer):
