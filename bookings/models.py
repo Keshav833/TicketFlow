@@ -766,8 +766,8 @@ class SessionBookingItem(models.Model):
         
         # Indexes for queries
         indexes = [
-            models.Index(fields=['booking', 'created_at'], name='sessionbookingitem_booking_created_idx'),
-            models.Index(fields=['session_seat', 'booking'], name='sessionbookingitem_seat_booking_idx'),
+            models.Index(fields=['booking', 'created_at'], name='sbi_booking_created_idx'),
+            models.Index(fields=['session_seat', 'booking'], name='sbi_seat_booking_idx'),
         ]
     
     def __str__(self):

@@ -26003,3 +26003,466 @@ django.core.exceptions.ImproperlyConfigured: Field name `price` is not valid for
 2026-12-03 12:39:56,304 | ERROR | ticketflow | Unhandled API exception (AttributeError)
 2026-12-03 12:39:56,305 | ERROR | django.request | Internal Server Error: /api/organizer/apply/
 2026-12-04 00:07:10,126 | ERROR | ticketflow | Unhandled API exception (RuntimeError)
+2026-12-04 00:58:54,102 | ERROR | bookings.tasks | Failed to dispatch outbox event 2
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 35, in dispatch_pending_outbox_events
+    fulfill_confirmed_booking.delay(event.id)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+ConnectionError: Redis unavailable
+2026-12-04 00:58:54,328 | ERROR | bookings.tasks | Email delivery failed for booking 28
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 259, in send_booking_confirmation_email_task
+    sent = send_booking_confirmation_email(booking_id)
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1245, in _execute_mock_call
+    raise result
+RuntimeError: temporary mail error
+2026-12-04 00:58:54,443 | ERROR | bookings.tasks | Fulfillment failed for outbox event 5
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 105, in fulfill_confirmed_booking
+    tickets = generate_tickets(booking.id)
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+RuntimeError: storage unavailable
+2026-12-04 00:59:09,919 | ERROR | bookings.email_services | Failed to send confirmation email for booking 67
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\email_services.py", line 116, in send_confirmation_safely
+    send_booking_confirmation_email(booking_id)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+Exception: SMTP connection failed
+2026-12-04 00:59:12,187 | ERROR | bookings.payment_services | Razorpay signature verification failed for booking 95
+2026-12-04 00:59:28,280 | ERROR | bookings.refund_services | Razorpay refund submission outcome is uncertain for refund 11
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\refund_services.py", line 244, in submit_refund
+    entity = get_razorpay_client().payment.refund(
+        provider_payment_id,
+        {"amount": _paise(amount), "notes": {"ticketflow_refund_key": key}},
+    )
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+TimeoutError: provider timeout
+2026-12-04 00:59:28,282 | ERROR | bookings.tasks | Late-payment refund failed for outbox event 16
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 152, in refund_late_payment
+    refund = submit_refund(refund.id)
+  File "D:\Github_Repos\TicketFlow\bookings\refund_services.py", line 244, in submit_refund
+    entity = get_razorpay_client().payment.refund(
+        provider_payment_id,
+        {"amount": _paise(amount), "notes": {"ticketflow_refund_key": key}},
+    )
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+TimeoutError: provider timeout
+2026-12-04 01:02:16,395 | ERROR | ticketflow | Unhandled API exception (RuntimeError)
+2026-12-04 09:14:20,897 | ERROR | bookings.tasks | Failed to dispatch outbox event 7
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 35, in dispatch_pending_outbox_events
+    fulfill_confirmed_booking.delay(event.id)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+ConnectionError: Redis unavailable
+2026-12-04 09:14:21,030 | ERROR | bookings.tasks | Email delivery failed for booking 32
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 259, in send_booking_confirmation_email_task
+    sent = send_booking_confirmation_email(booking_id)
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1245, in _execute_mock_call
+    raise result
+RuntimeError: temporary mail error
+2026-12-04 09:14:21,072 | ERROR | bookings.tasks | Fulfillment failed for outbox event 10
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 105, in fulfill_confirmed_booking
+    tickets = generate_tickets(booking.id)
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+RuntimeError: storage unavailable
+2026-12-04 09:14:33,542 | ERROR | bookings.email_services | Failed to send confirmation email for booking 73
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\email_services.py", line 116, in send_confirmation_safely
+    send_booking_confirmation_email(booking_id)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+Exception: SMTP connection failed
+2026-12-04 09:14:35,638 | ERROR | bookings.payment_services | Razorpay signature verification failed for booking 101
+2026-12-04 09:14:50,105 | ERROR | bookings.refund_services | Razorpay refund submission outcome is uncertain for refund 16
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\refund_services.py", line 244, in submit_refund
+    entity = get_razorpay_client().payment.refund(
+        provider_payment_id,
+        {"amount": _paise(amount), "notes": {"ticketflow_refund_key": key}},
+    )
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+TimeoutError: provider timeout
+2026-12-04 09:14:50,107 | ERROR | bookings.tasks | Late-payment refund failed for outbox event 22
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 152, in refund_late_payment
+    refund = submit_refund(refund.id)
+  File "D:\Github_Repos\TicketFlow\bookings\refund_services.py", line 244, in submit_refund
+    entity = get_razorpay_client().payment.refund(
+        provider_payment_id,
+        {"amount": _paise(amount), "notes": {"ticketflow_refund_key": key}},
+    )
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+TimeoutError: provider timeout
+2026-12-04 09:14:51,138 | ERROR | bookings.webhook_services | Razorpay webhook signature verification failed
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\webhook_services.py", line 74, in process_razorpay_webhook
+    verify_webhook_signature(
+    ~~~~~~~~~~~~~~~~~~~~~~~~^
+        payload=payload,
+        ^^^^^^^^^^^^^^^^
+        signature=signature,
+        ^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "D:\Github_Repos\TicketFlow\bookings\webhook_services.py", line 35, in verify_webhook_signature
+    raise ValidationError("Invalid webhook signature.")
+rest_framework.exceptions.ValidationError: [ErrorDetail(string='Invalid webhook signature.', code='invalid')]
+2026-12-04 09:14:51,209 | ERROR | ticketflow | Unhandled API exception (RuntimeError)
+2026-12-04 09:14:51,209 | ERROR | django.request | Internal Server Error: /api/bookings/payments/webhook/
+2026-12-04 09:16:05,919 | ERROR | ticketflow | Unhandled API exception (RuntimeError)
+2026-12-04 09:18:40,474 | ERROR | bookings.tasks | Failed to dispatch outbox event 7
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 35, in dispatch_pending_outbox_events
+    fulfill_confirmed_booking.delay(event.id)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+ConnectionError: Redis unavailable
+2026-12-04 09:18:40,819 | ERROR | bookings.tasks | Email delivery failed for booking 32
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 259, in send_booking_confirmation_email_task
+    sent = send_booking_confirmation_email(booking_id)
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1245, in _execute_mock_call
+    raise result
+RuntimeError: temporary mail error
+2026-12-04 09:18:40,910 | ERROR | bookings.tasks | Fulfillment failed for outbox event 10
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 105, in fulfill_confirmed_booking
+    tickets = generate_tickets(booking.id)
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+RuntimeError: storage unavailable
+2026-12-04 09:19:10,216 | ERROR | bookings.email_services | Failed to send confirmation email for booking 73
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\email_services.py", line 116, in send_confirmation_safely
+    send_booking_confirmation_email(booking_id)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+Exception: SMTP connection failed
+2026-12-04 09:19:13,864 | ERROR | bookings.payment_services | Razorpay signature verification failed for booking 101
+2026-12-04 09:21:00,601 | ERROR | bookings.tasks | Failed to dispatch outbox event 7
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 35, in dispatch_pending_outbox_events
+    fulfill_confirmed_booking.delay(event.id)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+ConnectionError: Redis unavailable
+2026-12-04 09:21:00,977 | ERROR | bookings.tasks | Email delivery failed for booking 32
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 259, in send_booking_confirmation_email_task
+    sent = send_booking_confirmation_email(booking_id)
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1245, in _execute_mock_call
+    raise result
+RuntimeError: temporary mail error
+2026-12-04 09:21:01,070 | ERROR | bookings.tasks | Fulfillment failed for outbox event 10
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 105, in fulfill_confirmed_booking
+    tickets = generate_tickets(booking.id)
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+RuntimeError: storage unavailable
+2026-12-04 09:21:30,360 | ERROR | bookings.email_services | Failed to send confirmation email for booking 73
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\email_services.py", line 116, in send_confirmation_safely
+    send_booking_confirmation_email(booking_id)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+Exception: SMTP connection failed
+2026-12-04 09:21:33,807 | ERROR | bookings.payment_services | Razorpay signature verification failed for booking 101
+2026-12-04 09:21:39,566 | ERROR | bookings.refund_services | Razorpay refund submission outcome is uncertain for refund 16
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\refund_services.py", line 244, in submit_refund
+    entity = get_razorpay_client().payment.refund(
+        provider_payment_id,
+        {"amount": _paise(amount), "notes": {"ticketflow_refund_key": key}},
+    )
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+TimeoutError: provider timeout
+2026-12-04 09:21:39,569 | ERROR | bookings.tasks | Late-payment refund failed for outbox event 22
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 152, in refund_late_payment
+    refund = submit_refund(refund.id)
+  File "D:\Github_Repos\TicketFlow\bookings\refund_services.py", line 244, in submit_refund
+    entity = get_razorpay_client().payment.refund(
+        provider_payment_id,
+        {"amount": _paise(amount), "notes": {"ticketflow_refund_key": key}},
+    )
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+TimeoutError: provider timeout
+2026-12-04 09:21:42,451 | ERROR | bookings.webhook_services | Razorpay webhook signature verification failed
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\webhook_services.py", line 74, in process_razorpay_webhook
+    verify_webhook_signature(
+    ~~~~~~~~~~~~~~~~~~~~~~~~^
+        payload=payload,
+        ^^^^^^^^^^^^^^^^
+        signature=signature,
+        ^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "D:\Github_Repos\TicketFlow\bookings\webhook_services.py", line 35, in verify_webhook_signature
+    raise ValidationError("Invalid webhook signature.")
+rest_framework.exceptions.ValidationError: [ErrorDetail(string='Invalid webhook signature.', code='invalid')]
+2026-12-04 09:21:42,699 | ERROR | ticketflow | Unhandled API exception (RuntimeError)
+2026-12-04 09:21:42,700 | ERROR | django.request | Internal Server Error: /api/bookings/payments/webhook/
+2026-12-04 09:23:09,845 | ERROR | ticketflow | Unhandled API exception (RuntimeError)
+2026-12-04 09:30:20,866 | ERROR | bookings.tasks | Failed to dispatch outbox event 7
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 35, in dispatch_pending_outbox_events
+    fulfill_confirmed_booking.delay(event.id)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+ConnectionError: Redis unavailable
+2026-12-04 09:30:21,243 | ERROR | bookings.tasks | Email delivery failed for booking 32
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 259, in send_booking_confirmation_email_task
+    sent = send_booking_confirmation_email(booking_id)
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1245, in _execute_mock_call
+    raise result
+RuntimeError: temporary mail error
+2026-12-04 09:30:21,369 | ERROR | bookings.tasks | Fulfillment failed for outbox event 10
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 105, in fulfill_confirmed_booking
+    tickets = generate_tickets(booking.id)
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+RuntimeError: storage unavailable
+2026-12-04 09:30:52,274 | ERROR | bookings.email_services | Failed to send confirmation email for booking 73
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\email_services.py", line 116, in send_confirmation_safely
+    send_booking_confirmation_email(booking_id)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+Exception: SMTP connection failed
+2026-12-04 09:30:56,295 | ERROR | bookings.payment_services | Razorpay signature verification failed for booking 101
+2026-12-04 09:31:02,101 | ERROR | bookings.refund_services | Razorpay refund submission outcome is uncertain for refund 16
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\refund_services.py", line 244, in submit_refund
+    entity = get_razorpay_client().payment.refund(
+        provider_payment_id,
+        {"amount": _paise(amount), "notes": {"ticketflow_refund_key": key}},
+    )
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+TimeoutError: provider timeout
+2026-12-04 09:31:02,105 | ERROR | bookings.tasks | Late-payment refund failed for outbox event 22
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 152, in refund_late_payment
+    refund = submit_refund(refund.id)
+  File "D:\Github_Repos\TicketFlow\bookings\refund_services.py", line 244, in submit_refund
+    entity = get_razorpay_client().payment.refund(
+        provider_payment_id,
+        {"amount": _paise(amount), "notes": {"ticketflow_refund_key": key}},
+    )
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+TimeoutError: provider timeout
+2026-12-04 09:31:04,435 | ERROR | bookings.webhook_services | Razorpay webhook signature verification failed
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\webhook_services.py", line 74, in process_razorpay_webhook
+    verify_webhook_signature(
+    ~~~~~~~~~~~~~~~~~~~~~~~~^
+        payload=payload,
+        ^^^^^^^^^^^^^^^^
+        signature=signature,
+        ^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "D:\Github_Repos\TicketFlow\bookings\webhook_services.py", line 35, in verify_webhook_signature
+    raise ValidationError("Invalid webhook signature.")
+rest_framework.exceptions.ValidationError: [ErrorDetail(string='Invalid webhook signature.', code='invalid')]
+2026-12-04 09:31:04,569 | ERROR | ticketflow | Unhandled API exception (RuntimeError)
+2026-12-04 09:31:04,570 | ERROR | django.request | Internal Server Error: /api/bookings/payments/webhook/
+2026-12-04 09:33:14,876 | ERROR | ticketflow | Unhandled API exception (RuntimeError)

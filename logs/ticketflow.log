@@ -39976,3 +39976,1708 @@ django.core.exceptions.ImproperlyConfigured: Field name `price` is not valid for
 2026-12-03 13:03:02,463 | INFO | django.utils.autoreload | Watching for file changes with StatReloader
 2026-12-03 13:07:36,993 | INFO | django.utils.autoreload | Watching for file changes with StatReloader
 2026-12-04 00:07:10,126 | ERROR | ticketflow | Unhandled API exception (RuntimeError)
+2026-12-04 00:58:54,102 | ERROR | bookings.tasks | Failed to dispatch outbox event 2
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 35, in dispatch_pending_outbox_events
+    fulfill_confirmed_booking.delay(event.id)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+ConnectionError: Redis unavailable
+2026-12-04 00:58:54,154 | INFO | bookings.tasks | Generated 1 tickets for booking 27 via outbox
+2026-12-04 00:58:54,240 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[1b753e4a-2b21-49cb-a430-6aa0b39b4345] succeeded in 0.058608300001651514s: {'status': 'sent', 'booking_id': 27}
+2026-12-04 00:58:54,244 | INFO | celery.app.trace | Task bookings.tasks.fulfill_confirmed_booking[2f527abf-3a18-4543-b961-f6748a010cf3] succeeded in 0.1131699000034132s: {'status': 'fulfilled', 'booking_id': 27}
+2026-12-04 00:58:54,253 | INFO | celery.app.trace | Task bookings.tasks.fulfill_confirmed_booking[20ee1918-f2ad-4459-a449-09bd6ccc3803] succeeded in 0.00852580000355374s: {'status': 'already_completed'}
+2026-12-04 00:58:54,328 | ERROR | bookings.tasks | Email delivery failed for booking 28
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 259, in send_booking_confirmation_email_task
+    sent = send_booking_confirmation_email(booking_id)
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1245, in _execute_mock_call
+    raise result
+RuntimeError: temporary mail error
+2026-12-04 00:58:54,346 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[7cda9b19-214c-49f9-81ef-a13cc48c706f] retry: Retry in 0s: RuntimeError('temporary mail error')
+2026-12-04 00:58:54,374 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[7cda9b19-214c-49f9-81ef-a13cc48c706f] succeeded in 0.02718740000273101s: {'status': 'sent', 'booking_id': 28}
+2026-12-04 00:58:54,383 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[64e97f76-f02f-4881-9b25-c1cdb7c45b06] succeeded in 0.007775499994750135s: {'status': 'already_sent', 'booking_id': 28}
+2026-12-04 00:58:54,443 | ERROR | bookings.tasks | Fulfillment failed for outbox event 5
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 105, in fulfill_confirmed_booking
+    tickets = generate_tickets(booking.id)
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+RuntimeError: storage unavailable
+2026-12-04 00:58:54,516 | INFO | bookings.tasks | Generated 1 tickets for booking 29 via outbox
+2026-12-04 00:58:54,538 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[eb56d29b-606b-45db-aa68-cc8c358c53bf] succeeded in 0.015328399997088127s: {'status': 'sent', 'booking_id': 29}
+2026-12-04 00:58:54,542 | INFO | celery.app.trace | Task bookings.tasks.fulfill_confirmed_booking[52a8f42f-0f9b-42c3-8a2b-caed27309f59] succeeded in 0.06652030000259401s: {'status': 'fulfilled', 'booking_id': 29}
+2026-12-04 00:58:54,542 | INFO | celery.app.trace | Task bookings.tasks.dispatch_pending_outbox_events[f1c92ee9-b6a7-447a-ae00-cd39a27645d4] succeeded in 0.07882290000270586s: {'dispatched': 1}
+2026-12-04 00:58:54,600 | INFO | celery.app.trace | Task bookings.tasks.refund_late_payment[77fa1500-b3c9-48fa-8857-f90254ef03b4] succeeded in 0.03191330000117887s: {'status': 'submitted', 'refund_id': 2}
+2026-12-04 00:58:54,628 | INFO | bookings.tasks | Recovered 1 stale outbox events
+2026-12-04 00:58:54,629 | INFO | celery.app.trace | Task bookings.tasks.recover_stale_outbox_events[a116cc3d-d6a4-491f-a3d9-aacd125af491] succeeded in 0.0023112999988370575s: 1
+2026-12-04 00:58:54,659 | INFO | bookings.tasks | Queued 1 pending email deliveries
+2026-12-04 00:58:54,659 | INFO | celery.app.trace | Task bookings.tasks.recover_stale_email_deliveries[3118bfcd-3c3f-4f28-b116-470f7a39c846] succeeded in 0.007619600000907667s: {'queued': 1, 'recovered': 1}
+2026-12-04 00:58:54,954 | INFO | bookings.ticket_services | Ticket TKT-CHECKIN-34 checked in successfully for booking 34
+2026-12-04 00:58:54,967 | WARNING | bookings.ticket_services | Duplicate check-in attempt for ticket TKT-CHECKIN-34
+2026-12-04 00:58:54,995 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 00:58:55,020 | INFO | bookings.ticket_services | Ticket TKT-CHECKIN-35 checked in successfully for booking 35
+2026-12-04 00:59:09,919 | ERROR | bookings.email_services | Failed to send confirmation email for booking 67
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\email_services.py", line 116, in send_confirmation_safely
+    send_booking_confirmation_email(booking_id)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+Exception: SMTP connection failed
+2026-12-04 00:59:10,366 | INFO | bookings.tasks | Expired stale holds count: 1
+2026-12-04 00:59:10,366 | INFO | celery.app.trace | Task bookings.tasks.expire_stale_holds_task[17a33171-0fe5-4b53-ad9d-0cdd2cda138f] succeeded in 0.01566820000152802s: {'expired_holds': 1}
+2026-12-04 00:59:11,560 | INFO | bookings.payment_services | Payment verification started for booking 89
+2026-12-04 00:59:11,571 | WARNING | bookings.payment_services | Payment amount mismatch for booking 89
+2026-12-04 00:59:11,967 | INFO | bookings.payment_services | Payment verification started for booking 91
+2026-12-04 00:59:11,979 | WARNING | bookings.payment_services | Booking 91 is not awaiting payment
+2026-12-04 00:59:12,119 | INFO | bookings.payment_services | Payment verification started for booking 94
+2026-12-04 00:59:12,134 | WARNING | bookings.payment_services | Unexpected payment currency for booking 94
+2026-12-04 00:59:12,175 | INFO | bookings.payment_services | Payment verification started for booking 95
+2026-12-04 00:59:12,187 | ERROR | bookings.payment_services | Razorpay signature verification failed for booking 95
+2026-12-04 00:59:12,930 | INFO | bookings.payment_services | Payment verification started for booking 97
+2026-12-04 00:59:12,936 | WARNING | bookings.payment_services | Payment not captured for booking 97
+2026-12-04 00:59:12,995 | INFO | bookings.payment_services | Payment verification started for booking 100
+2026-12-04 00:59:13,034 | INFO | bookings.payment_services | Payment successful and booking 100 confirmed. Payment ID: 68
+2026-12-04 00:59:13,036 | INFO | bookings.payment_services | Payment verification started for booking 100
+2026-12-04 00:59:13,041 | INFO | bookings.payment_services | Duplicate payment verification for booking 100
+2026-12-04 00:59:13,059 | INFO | bookings.payment_services | Payment verification started for booking 101
+2026-12-04 00:59:13,064 | WARNING | bookings.payment_services | Payment not captured for booking 101
+2026-12-04 00:59:13,080 | INFO | bookings.payment_services | Payment verification started for booking 102
+2026-12-04 00:59:13,111 | INFO | bookings.payment_services | Payment successful and booking 102 confirmed. Payment ID: 70
+2026-12-04 00:59:13,148 | INFO | bookings.tasks | Generated 1 tickets for booking 102 via outbox
+2026-12-04 00:59:13,176 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[d0fbbcc2-bedb-402f-991d-3ac6f8eddd0f] succeeded in 0.021161299999221228s: {'status': 'not_sent', 'booking_id': 102}
+2026-12-04 00:59:13,177 | INFO | celery.app.trace | Task bookings.tasks.fulfill_confirmed_booking[8ed9bebe-75c0-4107-b70e-ad705478a480] succeeded in 0.053674599999794737s: {'status': 'fulfilled', 'booking_id': 102}
+2026-12-04 00:59:13,177 | INFO | celery.app.trace | Task bookings.tasks.dispatch_pending_outbox_events[09fa47bc-de88-419a-9821-1ea95e6fa814] succeeded in 0.061308399999688845s: {'dispatched': 1}
+2026-12-04 00:59:26,893 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 00:59:26,893 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 00:59:26,893 | INFO | bookings.webhook_services | Processing Razorpay webhook event: refund.processed
+2026-12-04 00:59:26,913 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 00:59:26,914 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 00:59:26,914 | INFO | bookings.webhook_services | Processing Razorpay webhook event: refund.processed
+2026-12-04 00:59:27,225 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 00:59:27,226 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 00:59:27,226 | INFO | bookings.webhook_services | Processing Razorpay webhook event: refund.processed
+2026-12-04 00:59:27,244 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 00:59:27,245 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 00:59:27,245 | INFO | bookings.webhook_services | Processing Razorpay webhook event: refund.failed
+2026-12-04 00:59:28,280 | ERROR | bookings.refund_services | Razorpay refund submission outcome is uncertain for refund 11
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\refund_services.py", line 244, in submit_refund
+    entity = get_razorpay_client().payment.refund(
+        provider_payment_id,
+        {"amount": _paise(amount), "notes": {"ticketflow_refund_key": key}},
+    )
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+TimeoutError: provider timeout
+2026-12-04 00:59:28,282 | ERROR | bookings.tasks | Late-payment refund failed for outbox event 16
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 152, in refund_late_payment
+    refund = submit_refund(refund.id)
+  File "D:\Github_Repos\TicketFlow\bookings\refund_services.py", line 244, in submit_refund
+    entity = get_razorpay_client().payment.refund(
+        provider_payment_id,
+        {"amount": _paise(amount), "notes": {"ticketflow_refund_key": key}},
+    )
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+TimeoutError: provider timeout
+2026-12-04 01:01:22,948 | INFO | bookings.ticket_services | Ticket TKT-110-125 checked in successfully for booking 125
+2026-12-04 01:01:22,962 | WARNING | bookings.ticket_services | Duplicate check-in attempt for ticket TKT-110-125
+2026-12-04 01:01:23,952 | INFO | bookings.ticket_services | Ticket TKT-111-126 checked in successfully for booking 126
+2026-12-04 01:01:23,962 | WARNING | bookings.ticket_services | Duplicate check-in attempt for ticket TKT-111-126
+2026-12-04 01:01:24,812 | INFO | bookings.ticket_services | Ticket TKT-112-127 checked in successfully for booking 127
+2026-12-04 01:01:24,822 | WARNING | bookings.ticket_services | Duplicate check-in attempt for ticket TKT-112-127
+2026-12-04 01:01:25,697 | INFO | bookings.ticket_services | Ticket TKT-113-128 checked in successfully for booking 128
+2026-12-04 01:01:26,614 | INFO | bookings.ticket_services | Ticket TKT-114-129 checked in successfully for booking 129
+2026-12-04 01:01:28,064 | INFO | bookings.ticket_services | Ticket TKT-115-130 checked in successfully for booking 130
+2026-12-04 01:01:30,170 | INFO | bookings.ticket_services | Ticket TKT-118-133 checked in successfully for booking 133
+2026-12-04 01:01:31,568 | WARNING | bookings.ticket_services | Check-in rejected: staff user staff_user not assigned to event 263
+2026-12-04 01:01:32,552 | WARNING | bookings.ticket_services | Check-in rejected: booking 135 is not confirmed
+2026-12-04 01:01:33,671 | WARNING | bookings.ticket_services | Check-in rejected: payment not completed for booking 136
+2026-12-04 01:01:34,681 | WARNING | bookings.ticket_services | Check-in rejected: ticket TKT-122-137 is cancelled
+2026-12-04 01:01:51,757 | INFO | bookings.ticket_services | Ticket TKT-CONCURRENT-1 checked in successfully for booking 1
+2026-12-04 01:01:51,766 | WARNING | bookings.ticket_services | Duplicate check-in attempt for ticket TKT-CONCURRENT-1
+2026-12-04 01:01:55,142 | INFO | ticketflow | Seat hold created: booking_id=1 event_id=1 seat_count=1
+2026-12-04 01:01:58,697 | INFO | ticketflow | Seat hold created: booking_id=2 event_id=4 seat_count=1
+2026-12-04 01:02:04,252 | WARNING | ticketflow | Cache invalidation for version key ticketflow:event-list:version unavailable: Redis unavailable
+2026-12-04 01:02:16,395 | ERROR | ticketflow | Unhandled API exception (RuntimeError)
+2026-12-04 01:02:16,401 | WARNING | ticketflow | Cache read for response key first unavailable: Redis unavailable
+2026-12-04 01:02:16,401 | WARNING | ticketflow | Cache read for response key after-cooldown unavailable: Redis unavailable
+2026-12-04 01:02:16,405 | WARNING | ticketflow | Rate-limit cache unavailable: Redis unavailable
+2026-12-04 01:02:16,405 | WARNING | ticketflow | Rate-limit cache unavailable: Redis unavailable
+2026-12-04 01:05:13,911 | INFO | django.utils.autoreload | Watching for file changes with StatReloader
+2026-12-04 09:14:02,998 | WARNING | django.request | Too Many Requests: /api/auth/token/
+2026-12-04 09:14:03,803 | WARNING | django.request | Unauthorized: /api/auth/token/
+2026-12-04 09:14:04,035 | WARNING | django.request | Unauthorized: /api/auth/token/
+2026-12-04 09:14:04,052 | WARNING | django.request | Bad Request: /api/auth/token/
+2026-12-04 09:14:04,528 | WARNING | django.request | Unauthorized: /api/auth/token/
+2026-12-04 09:14:04,549 | WARNING | django.request | Bad Request: /api/auth/register/
+2026-12-04 09:14:05,701 | WARNING | django.request | Too Many Requests: /api/auth/register/
+2026-12-04 09:14:05,710 | WARNING | django.request | Bad Request: /api/auth/register/
+2026-12-04 09:14:05,941 | WARNING | django.request | Bad Request: /api/auth/register/
+2026-12-04 09:14:06,173 | WARNING | django.request | Unauthorized: /api/auth/token/refresh/
+2026-12-04 09:14:08,260 | WARNING | django.request | Not Found: /api/bookings/2/
+2026-12-04 09:14:08,784 | WARNING | django.request | Unauthorized: /api/bookings/
+2026-12-04 09:14:09,832 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:14:09,833 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:14:09,834 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:14:09,835 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:14:09,836 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:14:09,837 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:14:09,837 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:14:09,838 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:14:09,839 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:14:09,846 | WARNING | django.request | Too Many Requests: /api/bookings/holds/
+2026-12-04 09:14:09,847 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:14:10,155 | WARNING | django.request | Too Many Requests: /api/bookings/payments/create-order/
+2026-12-04 09:14:10,505 | WARNING | django.request | Bad Request: /api/bookings/payments/verify/
+2026-12-04 09:14:11,086 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:14:11,093 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:14:11,100 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:14:11,100 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:14:11,100 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:14:11,100 | WARNING | bookings.webhook_services | Webhook rejected: missing payment identifiers
+2026-12-04 09:14:11,100 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:14:11,101 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:14:11,101 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:14:11,101 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:14:11,101 | WARNING | bookings.webhook_services | Webhook rejected: missing payment identifiers
+2026-12-04 09:14:11,101 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:14:11,101 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:14:11,102 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:14:11,102 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:14:11,102 | WARNING | bookings.webhook_services | Webhook rejected: missing payment identifiers
+2026-12-04 09:14:11,102 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:14:11,102 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:14:11,102 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:14:11,102 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:14:11,103 | WARNING | bookings.webhook_services | Webhook rejected: missing payment identifiers
+2026-12-04 09:14:11,103 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:14:11,103 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:14:11,103 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:14:11,103 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:14:11,103 | WARNING | bookings.webhook_services | Webhook rejected: missing payment identifiers
+2026-12-04 09:14:11,103 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:14:11,104 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:14:11,104 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:14:11,104 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:14:11,104 | WARNING | bookings.webhook_services | Webhook rejected: missing payment identifiers
+2026-12-04 09:14:11,104 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:14:11,105 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:14:11,105 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:14:11,105 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:14:11,105 | WARNING | bookings.webhook_services | Webhook rejected: missing payment identifiers
+2026-12-04 09:14:11,105 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:14:13,849 | WARNING | django.request | Bad Request: /api/bookings/17/cancel/
+2026-12-04 09:14:14,833 | WARNING | django.request | Bad Request: /api/bookings/19/cancel/
+2026-12-04 09:14:16,352 | WARNING | django.request | Bad Request: /api/bookings/21/cancel/
+2026-12-04 09:14:18,863 | WARNING | bookings.ticket_services | Check-in rejected: ticket TKT-17-26 is cancelled
+2026-12-04 09:14:19,298 | WARNING | django.request | Unauthorized: /api/bookings/27/cancel/
+2026-12-04 09:14:20,897 | ERROR | bookings.tasks | Failed to dispatch outbox event 7
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 35, in dispatch_pending_outbox_events
+    fulfill_confirmed_booking.delay(event.id)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+ConnectionError: Redis unavailable
+2026-12-04 09:14:20,953 | INFO | bookings.tasks | Generated 1 tickets for booking 31 via outbox
+2026-12-04 09:14:20,996 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[a77da611-6cc4-4981-9361-2cb09e663eb0] succeeded in 0.02201939999940805s: {'status': 'sent', 'booking_id': 31}
+2026-12-04 09:14:20,998 | INFO | celery.app.trace | Task bookings.tasks.fulfill_confirmed_booking[51ef54f7-5838-45ce-87cc-10d2fb8b7bc1] succeeded in 0.06785149998904672s: {'status': 'fulfilled', 'booking_id': 31}
+2026-12-04 09:14:21,000 | INFO | celery.app.trace | Task bookings.tasks.fulfill_confirmed_booking[f8ef83bb-7f31-4d7a-9a50-1787b57e857b] succeeded in 0.0023114999930839986s: {'status': 'already_completed'}
+2026-12-04 09:14:21,030 | ERROR | bookings.tasks | Email delivery failed for booking 32
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 259, in send_booking_confirmation_email_task
+    sent = send_booking_confirmation_email(booking_id)
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1245, in _execute_mock_call
+    raise result
+RuntimeError: temporary mail error
+2026-12-04 09:14:21,038 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[39a02f69-5a73-4834-8ddc-0d5583fab9b5] retry: Retry in 0s: RuntimeError('temporary mail error')
+2026-12-04 09:14:21,048 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[39a02f69-5a73-4834-8ddc-0d5583fab9b5] succeeded in 0.009665400008088909s: {'status': 'sent', 'booking_id': 32}
+2026-12-04 09:14:21,050 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[ab9c6686-19c9-4974-8559-57d400891ea3] succeeded in 0.0024239999911515042s: {'status': 'already_sent', 'booking_id': 32}
+2026-12-04 09:14:21,072 | ERROR | bookings.tasks | Fulfillment failed for outbox event 10
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 105, in fulfill_confirmed_booking
+    tickets = generate_tickets(booking.id)
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+RuntimeError: storage unavailable
+2026-12-04 09:14:21,106 | INFO | bookings.tasks | Generated 1 tickets for booking 33 via outbox
+2026-12-04 09:14:21,117 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[4b00ab26-0964-48cd-9462-b4b086912e11] succeeded in 0.007707800003117882s: {'status': 'sent', 'booking_id': 33}
+2026-12-04 09:14:21,118 | INFO | celery.app.trace | Task bookings.tasks.fulfill_confirmed_booking[656ec7cc-9e15-466f-8e20-02ab791268cd] succeeded in 0.0345794000022579s: {'status': 'fulfilled', 'booking_id': 33}
+2026-12-04 09:14:21,119 | INFO | celery.app.trace | Task bookings.tasks.dispatch_pending_outbox_events[78bed81d-120c-4f4e-b74b-30a426236f58] succeeded in 0.039143799993325956s: {'dispatched': 1}
+2026-12-04 09:14:21,160 | INFO | celery.app.trace | Task bookings.tasks.refund_late_payment[9051fc52-e46a-4505-97fb-ef3ad853f69e] succeeded in 0.02237730000342708s: {'status': 'submitted', 'refund_id': 7}
+2026-12-04 09:14:21,180 | INFO | bookings.tasks | Recovered 1 stale outbox events
+2026-12-04 09:14:21,181 | INFO | celery.app.trace | Task bookings.tasks.recover_stale_outbox_events[189380c9-f9f8-4e66-98e9-e556b8594af3] succeeded in 0.001640000002225861s: 1
+2026-12-04 09:14:21,200 | INFO | bookings.tasks | Queued 1 pending email deliveries
+2026-12-04 09:14:21,201 | INFO | celery.app.trace | Task bookings.tasks.recover_stale_email_deliveries[87205398-864e-4b52-8d0f-a0110fa935af] succeeded in 0.004769599996507168s: {'queued': 1, 'recovered': 1}
+2026-12-04 09:14:21,740 | INFO | bookings.ticket_services | Ticket TKT-CHECKIN-38 checked in successfully for booking 38
+2026-12-04 09:14:21,760 | WARNING | bookings.ticket_services | Duplicate check-in attempt for ticket TKT-CHECKIN-38
+2026-12-04 09:14:21,791 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:14:21,822 | INFO | bookings.ticket_services | Ticket TKT-CHECKIN-39 checked in successfully for booking 39
+2026-12-04 09:14:22,331 | INFO | bookings.ticket_services | Ticket TKT-API-40 checked in successfully for booking 40
+2026-12-04 09:14:22,344 | WARNING | bookings.ticket_services | Duplicate check-in attempt for ticket TKT-API-40
+2026-12-04 09:14:22,347 | WARNING | django.request | Conflict: /api/bookings/tickets/check-in/
+2026-12-04 09:14:22,355 | WARNING | django.request | Bad Request: /api/bookings/tickets/check-in/
+2026-12-04 09:14:22,361 | WARNING | django.request | Forbidden: /api/bookings/tickets/check-in/
+2026-12-04 09:14:22,378 | INFO | bookings.ticket_services | Ticket TKT-API-41 checked in successfully for booking 41
+2026-12-04 09:14:22,388 | WARNING | django.request | Unauthorized: /api/bookings/tickets/check-in/
+2026-12-04 09:14:22,397 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:14:22,399 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:14:22,641 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:14:22,644 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:14:22,649 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:14:22,650 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:14:22,654 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:14:22,656 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:14:22,659 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:14:22,661 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:14:22,665 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:14:22,666 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:14:22,670 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:14:22,672 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:14:22,675 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:14:22,677 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:14:22,680 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:14:22,682 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:14:22,686 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:14:22,688 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:14:22,691 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:14:22,693 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:14:22,694 | WARNING | django.request | Too Many Requests: /api/bookings/tickets/check-in/
+2026-12-04 09:14:23,871 | WARNING | django.request | Not Found: /api/tickets/18/
+2026-12-04 09:14:23,881 | WARNING | django.request | Not Found: /api/tickets/19/
+2026-12-04 09:14:23,890 | WARNING | django.request | Not Found: /api/tickets/20/
+2026-12-04 09:14:24,441 | WARNING | django.request | Conflict: /api/tickets/21/qr/
+2026-12-04 09:14:24,451 | WARNING | django.request | Conflict: /api/tickets/21/download/
+2026-12-04 09:14:25,398 | WARNING | django.request | Not Found: /api/tickets/23/
+2026-12-04 09:14:25,411 | WARNING | django.request | Not Found: /api/tickets/23/qr/
+2026-12-04 09:14:25,421 | WARNING | django.request | Not Found: /api/tickets/23/download/
+2026-12-04 09:14:27,417 | WARNING | django.request | Not Found: /api/tickets/26/
+2026-12-04 09:14:27,964 | WARNING | django.request | Not Found: /api/tickets/28/
+2026-12-04 09:14:28,424 | WARNING | django.request | Not Found: /api/tickets/29/qr/
+2026-12-04 09:14:28,954 | WARNING | django.request | Not Found: /api/tickets/30/
+2026-12-04 09:14:28,964 | WARNING | django.request | Not Found: /api/tickets/30/qr/
+2026-12-04 09:14:31,475 | WARNING | django.request | Unauthorized: /api/tickets/
+2026-12-04 09:14:31,475 | WARNING | django.request | Unauthorized: /api/tickets/36/
+2026-12-04 09:14:31,476 | WARNING | django.request | Unauthorized: /api/tickets/36/qr/
+2026-12-04 09:14:31,476 | WARNING | django.request | Unauthorized: /api/tickets/36/download/
+2026-12-04 09:14:32,034 | WARNING | django.request | Not Found: /api/tickets/37/qr/
+2026-12-04 09:14:32,606 | WARNING | django.request | Unauthorized: /api/admin/dashboard/stats/
+2026-12-04 09:14:32,612 | WARNING | django.request | Forbidden: /api/admin/dashboard/stats/
+2026-12-04 09:14:33,542 | ERROR | bookings.email_services | Failed to send confirmation email for booking 73
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\email_services.py", line 116, in send_confirmation_safely
+    send_booking_confirmation_email(booking_id)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+Exception: SMTP connection failed
+2026-12-04 09:14:33,983 | INFO | bookings.tasks | Expired stale holds count: 1
+2026-12-04 09:14:33,983 | INFO | celery.app.trace | Task bookings.tasks.expire_stale_holds_task[9f2b0f53-f5cf-4683-9c65-12582f1104d2] succeeded in 0.02338430000236258s: {'expired_holds': 1}
+2026-12-04 09:14:35,053 | INFO | bookings.payment_services | Payment verification started for booking 95
+2026-12-04 09:14:35,064 | WARNING | bookings.payment_services | Payment amount mismatch for booking 95
+2026-12-04 09:14:35,486 | INFO | bookings.payment_services | Payment verification started for booking 97
+2026-12-04 09:14:35,492 | WARNING | bookings.payment_services | Booking 97 is not awaiting payment
+2026-12-04 09:14:35,584 | INFO | bookings.payment_services | Payment verification started for booking 100
+2026-12-04 09:14:35,592 | WARNING | bookings.payment_services | Unexpected payment currency for booking 100
+2026-12-04 09:14:35,627 | INFO | bookings.payment_services | Payment verification started for booking 101
+2026-12-04 09:14:35,638 | ERROR | bookings.payment_services | Razorpay signature verification failed for booking 101
+2026-12-04 09:14:35,669 | INFO | bookings.payment_services | Payment verification started for booking 102
+2026-12-04 09:14:35,757 | INFO | bookings.payment_services | Payment successful and booking 102 confirmed. Payment ID: 66
+2026-12-04 09:14:35,804 | INFO | bookings.payment_services | Payment verification started for booking 103
+2026-12-04 09:14:35,818 | WARNING | bookings.payment_services | Payment not captured for booking 103
+2026-12-04 09:14:36,031 | INFO | bookings.payment_services | Payment verification started for booking 106
+2026-12-04 09:14:36,112 | INFO | bookings.payment_services | Payment successful and booking 106 confirmed. Payment ID: 70
+2026-12-04 09:14:36,114 | INFO | bookings.payment_services | Payment verification started for booking 106
+2026-12-04 09:14:36,125 | INFO | bookings.payment_services | Duplicate payment verification for booking 106
+2026-12-04 09:14:36,168 | INFO | bookings.payment_services | Payment verification started for booking 107
+2026-12-04 09:14:36,179 | WARNING | bookings.payment_services | Payment not captured for booking 107
+2026-12-04 09:14:36,215 | INFO | bookings.payment_services | Payment verification started for booking 108
+2026-12-04 09:14:36,269 | INFO | bookings.payment_services | Payment successful and booking 108 confirmed. Payment ID: 72
+2026-12-04 09:14:36,317 | INFO | bookings.tasks | Generated 1 tickets for booking 108 via outbox
+2026-12-04 09:14:36,353 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[adc49913-e4ef-4990-b7db-f3b43d936b68] succeeded in 0.027834699998493306s: {'status': 'not_sent', 'booking_id': 108}
+2026-12-04 09:14:36,356 | INFO | celery.app.trace | Task bookings.tasks.fulfill_confirmed_booking[95055518-184a-42c7-aca2-553f840934df] succeeded in 0.06929739999759477s: {'status': 'fulfilled', 'booking_id': 108}
+2026-12-04 09:14:36,356 | INFO | celery.app.trace | Task bookings.tasks.dispatch_pending_outbox_events[9f4a7c0e-6e44-46d3-9ce9-e49ddf21c98f] succeeded in 0.07761199999367818s: {'dispatched': 1}
+2026-12-04 09:14:47,827 | WARNING | django.request | Not Found: /api/analytics/holds/
+2026-12-04 09:14:48,961 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:14:48,961 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:14:48,961 | INFO | bookings.webhook_services | Processing Razorpay webhook event: refund.processed
+2026-12-04 09:14:48,975 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:14:48,975 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:14:48,975 | INFO | bookings.webhook_services | Processing Razorpay webhook event: refund.processed
+2026-12-04 09:14:49,250 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:14:49,250 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:14:49,251 | INFO | bookings.webhook_services | Processing Razorpay webhook event: refund.processed
+2026-12-04 09:14:49,265 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:14:49,266 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:14:49,266 | INFO | bookings.webhook_services | Processing Razorpay webhook event: refund.failed
+2026-12-04 09:14:50,105 | ERROR | bookings.refund_services | Razorpay refund submission outcome is uncertain for refund 16
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\refund_services.py", line 244, in submit_refund
+    entity = get_razorpay_client().payment.refund(
+        provider_payment_id,
+        {"amount": _paise(amount), "notes": {"ticketflow_refund_key": key}},
+    )
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+TimeoutError: provider timeout
+2026-12-04 09:14:50,107 | ERROR | bookings.tasks | Late-payment refund failed for outbox event 22
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 152, in refund_late_payment
+    refund = submit_refund(refund.id)
+  File "D:\Github_Repos\TicketFlow\bookings\refund_services.py", line 244, in submit_refund
+    entity = get_razorpay_client().payment.refund(
+        provider_payment_id,
+        {"amount": _paise(amount), "notes": {"ticketflow_refund_key": key}},
+    )
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+TimeoutError: provider timeout
+2026-12-04 09:14:50,487 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:14:50,492 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:14:50,500 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:14:50,504 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:14:50,511 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:14:50,515 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:14:50,522 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:14:50,526 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:14:50,534 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:14:50,538 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:14:50,545 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:14:50,551 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:14:50,560 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:14:50,565 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:14:50,572 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:14:50,576 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:14:50,585 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:14:50,590 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:14:50,598 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:14:50,601 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:14:50,609 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:14:50,615 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:14:50,623 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:14:50,627 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:14:50,636 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:14:50,641 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:14:50,648 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:14:50,652 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:14:50,658 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:14:50,661 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:14:50,902 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:14:50,902 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:14:50,902 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.captured
+2026-12-04 09:14:50,919 | INFO | bookings.webhook_services | Payment captured and booking 117 confirmed
+2026-12-04 09:14:50,919 | INFO | bookings.webhook_services | Payment captured for booking 117; fulfillment will be handled asynchronously via outbox.
+2026-12-04 09:14:50,922 | INFO | bookings.webhook_services | Razorpay webhook processed successfully: event=payment.captured, event_id=event_captured_1
+2026-12-04 09:14:50,952 | INFO | bookings.tasks | Generated 1 tickets for booking 117 via outbox
+2026-12-04 09:14:50,975 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[b2931335-d92f-4aaa-8c8b-f8a56f256d4b] succeeded in 0.017318900005193427s: {'status': 'not_sent', 'booking_id': 117}
+2026-12-04 09:14:50,976 | INFO | celery.app.trace | Task bookings.tasks.fulfill_confirmed_booking[09eb484d-c1d3-4882-8754-e3c8d820e326] succeeded in 0.04380299999320414s: {'status': 'fulfilled', 'booking_id': 117}
+2026-12-04 09:14:50,976 | INFO | celery.app.trace | Task bookings.tasks.dispatch_pending_outbox_events[c0223f96-d810-4308-a385-19a89dc0d270] succeeded in 0.048841999989235774s: {'dispatched': 1}
+2026-12-04 09:14:50,989 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:14:50,989 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:14:50,989 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.captured
+2026-12-04 09:14:50,993 | WARNING | bookings.webhook_services | Webhook payment amount or currency mismatch for booking 118
+2026-12-04 09:14:50,994 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:14:51,009 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:14:51,009 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:14:51,009 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.captured
+2026-12-04 09:14:51,026 | INFO | bookings.webhook_services | Payment captured and booking 119 confirmed
+2026-12-04 09:14:51,026 | INFO | bookings.webhook_services | Payment captured for booking 119; fulfillment will be handled asynchronously via outbox.
+2026-12-04 09:14:51,027 | INFO | bookings.webhook_services | Razorpay webhook processed successfully: event=payment.captured, event_id=event_duplicate_1
+2026-12-04 09:14:51,032 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:14:51,032 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:14:51,032 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.captured
+2026-12-04 09:14:51,037 | INFO | bookings.webhook_services | Duplicate webhook event ignored: event_duplicate_1
+2026-12-04 09:14:51,064 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:14:51,064 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:14:51,064 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.captured
+2026-12-04 09:14:51,087 | INFO | bookings.webhook_services | Payment captured and booking 120 confirmed
+2026-12-04 09:14:51,087 | INFO | bookings.webhook_services | Payment captured for booking 120; fulfillment will be handled asynchronously via outbox.
+2026-12-04 09:14:51,091 | INFO | bookings.webhook_services | Razorpay webhook processed successfully: event=payment.captured, event_id=event_success_1
+2026-12-04 09:14:51,093 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:14:51,093 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:14:51,093 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:14:51,101 | WARNING | bookings.webhook_services | Delayed payment failure ignored for successful booking 120
+2026-12-04 09:14:51,117 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:14:51,118 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:14:51,118 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:14:51,123 | WARNING | bookings.webhook_services | Payment failed for booking 121
+2026-12-04 09:14:51,124 | INFO | bookings.webhook_services | Razorpay webhook processed successfully: event=payment.failed, event_id=event_failed_1
+2026-12-04 09:14:51,138 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:14:51,138 | ERROR | bookings.webhook_services | Razorpay webhook signature verification failed
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\webhook_services.py", line 74, in process_razorpay_webhook
+    verify_webhook_signature(
+    ~~~~~~~~~~~~~~~~~~~~~~~~^
+        payload=payload,
+        ^^^^^^^^^^^^^^^^
+        signature=signature,
+        ^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "D:\Github_Repos\TicketFlow\bookings\webhook_services.py", line 35, in verify_webhook_signature
+    raise ValidationError("Invalid webhook signature.")
+rest_framework.exceptions.ValidationError: [ErrorDetail(string='Invalid webhook signature.', code='invalid')]
+2026-12-04 09:14:51,140 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:14:51,164 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:14:51,164 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:14:51,164 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.captured
+2026-12-04 09:14:51,179 | WARNING | bookings.webhook_services | Queued refund for late captured payment on expired booking 123
+2026-12-04 09:14:51,195 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:14:51,195 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:14:51,195 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.captured
+2026-12-04 09:14:51,209 | ERROR | ticketflow | Unhandled API exception (RuntimeError)
+2026-12-04 09:14:51,209 | ERROR | django.request | Internal Server Error: /api/bookings/payments/webhook/
+2026-12-04 09:15:01,092 | WARNING | django.request | Not Found: /api/events/115/
+2026-12-04 09:15:01,169 | WARNING | django.request | Bad Request: /api/events/
+2026-12-04 09:15:01,262 | WARNING | django.request | Too Many Requests: /api/events/
+2026-12-04 09:15:01,306 | WARNING | django.request | Too Many Requests: /api/events/140/seats/
+2026-12-04 09:15:01,321 | WARNING | django.request | Bad Request: /api/events/
+2026-12-04 09:15:01,366 | WARNING | ticketflow | Cache read for version key ticketflow:event-list:version unavailable: Redis unavailable
+2026-12-04 09:15:01,401 | WARNING | django.request | Bad Request: /api/events/
+2026-12-04 09:15:01,510 | WARNING | django.request | Not Found: /api/events/158/seats/
+2026-12-04 09:15:01,586 | WARNING | django.request | Forbidden: /api/venues/
+2026-12-04 09:15:01,587 | WARNING | django.request | Forbidden: /api/venues/124/
+2026-12-04 09:15:01,588 | WARNING | django.request | Forbidden: /api/venues/124/
+2026-12-04 09:15:01,592 | WARNING | django.request | Forbidden: /api/venue-spaces/
+2026-12-04 09:15:01,593 | WARNING | django.request | Forbidden: /api/venue-spaces/30/
+2026-12-04 09:15:01,593 | WARNING | django.request | Forbidden: /api/venue-spaces/30/
+2026-12-04 09:15:01,598 | WARNING | django.request | Forbidden: /api/venues/
+2026-12-04 09:15:01,598 | WARNING | django.request | Forbidden: /api/venues/124/
+2026-12-04 09:15:01,599 | WARNING | django.request | Forbidden: /api/venues/124/
+2026-12-04 09:15:01,599 | WARNING | django.request | Forbidden: /api/venue-spaces/
+2026-12-04 09:15:01,600 | WARNING | django.request | Forbidden: /api/venue-spaces/
+2026-12-04 09:15:01,600 | WARNING | django.request | Forbidden: /api/venue-spaces/30/
+2026-12-04 09:15:01,601 | WARNING | django.request | Forbidden: /api/venue-spaces/30/
+2026-12-04 09:15:01,668 | WARNING | django.request | Not Found: /api/events/164/sessions/
+2026-12-04 09:15:02,397 | WARNING | django.request | Forbidden: /api/admin/events/
+2026-12-04 09:15:03,226 | WARNING | django.request | Forbidden: /api/admin/bookings/
+2026-12-04 09:15:03,227 | WARNING | django.request | Forbidden: /api/admin/tickets/
+2026-12-04 09:15:07,561 | WARNING | django.request | Forbidden: /api/admin/dashboard/stats/
+2026-12-04 09:15:08,273 | WARNING | django.request | Forbidden: /api/admin/dashboard/stats/
+2026-12-04 09:15:09,242 | WARNING | django.request | Not Found: /api/tickets/check-in/
+2026-12-04 09:15:09,519 | WARNING | django.request | Not Found: /api/tickets/check-in/
+2026-12-04 09:15:09,740 | WARNING | django.request | Not Found: /api/tickets/check-in/
+2026-12-04 09:15:10,008 | WARNING | django.request | Not Found: /api/tickets/check-in/
+2026-12-04 09:15:16,340 | WARNING | django.request | Forbidden: /api/organizer/apply/
+2026-12-04 09:15:16,645 | WARNING | django.request | Bad Request: /api/organizer/apply/
+2026-12-04 09:15:16,894 | WARNING | django.request | Bad Request: /api/organizer/apply/
+2026-12-04 09:15:17,110 | WARNING | django.request | Bad Request: /api/organizer/apply/
+2026-12-04 09:15:17,114 | WARNING | django.request | Unauthorized: /api/organizer/apply/
+2026-12-04 09:15:18,359 | WARNING | django.request | Forbidden: /api/admin/organizer-applications/
+2026-12-04 09:15:19,858 | WARNING | django.request | Bad Request: /api/admin/organizer-applications/12/approve/
+2026-12-04 09:15:20,316 | WARNING | django.request | Forbidden: /api/admin/organizer-applications/13/approve/
+2026-12-04 09:15:21,290 | WARNING | django.request | Bad Request: /api/admin/organizer-applications/15/reject/
+2026-12-04 09:15:21,787 | WARNING | django.request | Bad Request: /api/events/185/staff/invite/
+2026-12-04 09:15:22,246 | WARNING | django.request | Forbidden: /api/events/186/staff/invite/
+2026-12-04 09:15:23,484 | WARNING | django.request | Bad Request: /api/staff/accept-invite/
+2026-12-04 09:15:23,998 | WARNING | django.request | Bad Request: /api/staff/accept-invite/
+2026-12-04 09:15:24,291 | WARNING | django.request | Forbidden: /api/staff/accept-invite/
+2026-12-04 09:15:24,536 | WARNING | django.request | Bad Request: /api/staff/accept-invite/
+2026-12-04 09:15:25,248 | WARNING | django.request | Forbidden: /api/events/193/staff/
+2026-12-04 09:15:26,185 | WARNING | django.request | Bad Request: /api/events/196/staff/27/revoke/
+2026-12-04 09:15:26,767 | WARNING | django.request | Forbidden: /api/events/197/staff/28/revoke/
+2026-12-04 09:15:28,678 | INFO | bookings.ticket_services | Ticket TKT-116-129 checked in successfully for booking 129
+2026-12-04 09:15:28,689 | WARNING | bookings.ticket_services | Duplicate check-in attempt for ticket TKT-116-129
+2026-12-04 09:15:29,384 | INFO | bookings.ticket_services | Ticket TKT-117-130 checked in successfully for booking 130
+2026-12-04 09:15:29,394 | WARNING | bookings.ticket_services | Duplicate check-in attempt for ticket TKT-117-130
+2026-12-04 09:15:30,241 | INFO | bookings.ticket_services | Ticket TKT-118-131 checked in successfully for booking 131
+2026-12-04 09:15:30,251 | WARNING | bookings.ticket_services | Duplicate check-in attempt for ticket TKT-118-131
+2026-12-04 09:15:31,027 | INFO | bookings.ticket_services | Ticket TKT-119-132 checked in successfully for booking 132
+2026-12-04 09:15:31,715 | INFO | bookings.ticket_services | Ticket TKT-120-133 checked in successfully for booking 133
+2026-12-04 09:15:32,912 | INFO | bookings.ticket_services | Ticket TKT-121-134 checked in successfully for booking 134
+2026-12-04 09:15:34,556 | INFO | bookings.ticket_services | Ticket TKT-124-137 checked in successfully for booking 137
+2026-12-04 09:15:35,781 | WARNING | bookings.ticket_services | Check-in rejected: staff user staff_user not assigned to event 212
+2026-12-04 09:15:36,522 | WARNING | bookings.ticket_services | Check-in rejected: booking 139 is not confirmed
+2026-12-04 09:15:37,317 | WARNING | bookings.ticket_services | Check-in rejected: payment not completed for booking 140
+2026-12-04 09:15:38,142 | WARNING | bookings.ticket_services | Check-in rejected: ticket TKT-128-141 is cancelled
+2026-12-04 09:15:38,682 | WARNING | django.request | Forbidden: /api/admin/dashboard/stats/
+2026-12-04 09:15:41,829 | WARNING | django.request | Forbidden: /api/admin/audit-log/
+2026-12-04 09:15:44,518 | INFO | bookings.ticket_services | Ticket TKT-CONCURRENT-1 checked in successfully for booking 1
+2026-12-04 09:15:44,526 | WARNING | bookings.ticket_services | Duplicate check-in attempt for ticket TKT-CONCURRENT-1
+2026-12-04 09:15:46,846 | INFO | ticketflow | Seat hold created: booking_id=1 event_id=1 seat_count=1
+2026-12-04 09:15:48,074 | INFO | ticketflow | Seat hold created: booking_id=2 event_id=4 seat_count=1
+2026-12-04 09:15:48,093 | INFO | ticketflow | Booking status changed: booking_id=2 from=held to=expired
+2026-12-04 09:15:48,093 | INFO | ticketflow | Expired stale holds: count=1 event_count=1
+2026-12-04 09:15:48,610 | INFO | ticketflow | Seat hold created: booking_id=3 event_id=5 seat_count=1
+2026-12-04 09:15:48,629 | INFO | ticketflow | Booking status changed: booking_id=3 from=held to=expired
+2026-12-04 09:15:50,872 | INFO | ticketflow | Seat hold created: booking_id=6 event_id=8 seat_count=1
+2026-12-04 09:15:51,565 | WARNING | ticketflow | Cache invalidation for version key ticketflow:event-list:version unavailable: Redis unavailable
+2026-12-04 09:16:05,919 | ERROR | ticketflow | Unhandled API exception (RuntimeError)
+2026-12-04 09:16:05,929 | WARNING | ticketflow | Cache read for response key first unavailable: Redis unavailable
+2026-12-04 09:16:05,929 | WARNING | ticketflow | Cache read for response key after-cooldown unavailable: Redis unavailable
+2026-12-04 09:16:05,939 | WARNING | ticketflow | Rate-limit cache unavailable: Redis unavailable
+2026-12-04 09:16:05,940 | WARNING | ticketflow | Rate-limit cache unavailable: Redis unavailable
+2026-12-04 09:18:14,795 | WARNING | django.request | Too Many Requests: /api/auth/token/
+2026-12-04 09:18:15,615 | WARNING | django.request | Unauthorized: /api/auth/token/
+2026-12-04 09:18:15,835 | WARNING | django.request | Unauthorized: /api/auth/token/
+2026-12-04 09:18:15,844 | WARNING | django.request | Bad Request: /api/auth/token/
+2026-12-04 09:18:16,339 | WARNING | django.request | Unauthorized: /api/auth/token/
+2026-12-04 09:18:16,359 | WARNING | django.request | Bad Request: /api/auth/register/
+2026-12-04 09:18:17,715 | WARNING | django.request | Too Many Requests: /api/auth/register/
+2026-12-04 09:18:17,725 | WARNING | django.request | Bad Request: /api/auth/register/
+2026-12-04 09:18:18,025 | WARNING | django.request | Bad Request: /api/auth/register/
+2026-12-04 09:18:18,269 | WARNING | django.request | Unauthorized: /api/auth/token/refresh/
+2026-12-04 09:18:20,523 | WARNING | django.request | Not Found: /api/bookings/2/
+2026-12-04 09:18:21,094 | WARNING | django.request | Unauthorized: /api/bookings/
+2026-12-04 09:18:22,111 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:18:22,112 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:18:22,113 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:18:22,114 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:18:22,115 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:18:22,115 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:18:22,116 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:18:22,117 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:18:22,117 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:18:22,124 | WARNING | django.request | Too Many Requests: /api/bookings/holds/
+2026-12-04 09:18:22,125 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:18:22,351 | WARNING | django.request | Too Many Requests: /api/bookings/payments/create-order/
+2026-12-04 09:18:22,586 | WARNING | django.request | Bad Request: /api/bookings/payments/verify/
+2026-12-04 09:18:23,281 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:18:23,285 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:18:23,295 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:18:23,295 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:18:23,296 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:18:23,298 | WARNING | bookings.webhook_services | Webhook rejected: missing payment identifiers
+2026-12-04 09:18:23,299 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:18:23,300 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:18:23,300 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:18:23,300 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:18:23,300 | WARNING | bookings.webhook_services | Webhook rejected: missing payment identifiers
+2026-12-04 09:18:23,301 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:18:23,302 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:18:23,302 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:18:23,302 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:18:23,302 | WARNING | bookings.webhook_services | Webhook rejected: missing payment identifiers
+2026-12-04 09:18:23,302 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:18:23,303 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:18:23,303 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:18:23,303 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:18:23,304 | WARNING | bookings.webhook_services | Webhook rejected: missing payment identifiers
+2026-12-04 09:18:23,304 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:18:23,305 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:18:23,305 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:18:23,305 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:18:23,305 | WARNING | bookings.webhook_services | Webhook rejected: missing payment identifiers
+2026-12-04 09:18:23,306 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:18:23,307 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:18:23,307 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:18:23,307 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:18:23,307 | WARNING | bookings.webhook_services | Webhook rejected: missing payment identifiers
+2026-12-04 09:18:23,307 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:18:23,308 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:18:23,308 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:18:23,308 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:18:23,308 | WARNING | bookings.webhook_services | Webhook rejected: missing payment identifiers
+2026-12-04 09:18:23,308 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:18:26,593 | WARNING | django.request | Bad Request: /api/bookings/17/cancel/
+2026-12-04 09:18:27,891 | WARNING | django.request | Bad Request: /api/bookings/19/cancel/
+2026-12-04 09:18:29,581 | WARNING | django.request | Bad Request: /api/bookings/21/cancel/
+2026-12-04 09:18:35,591 | WARNING | bookings.ticket_services | Check-in rejected: ticket TKT-17-26 is cancelled
+2026-12-04 09:18:36,942 | WARNING | django.request | Unauthorized: /api/bookings/27/cancel/
+2026-12-04 09:18:40,474 | ERROR | bookings.tasks | Failed to dispatch outbox event 7
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 35, in dispatch_pending_outbox_events
+    fulfill_confirmed_booking.delay(event.id)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+ConnectionError: Redis unavailable
+2026-12-04 09:18:40,614 | INFO | bookings.tasks | Generated 1 tickets for booking 31 via outbox
+2026-12-04 09:18:40,742 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[22328855-2933-41e2-a3dc-3724f5385e80] succeeded in 0.06342079999740236s: {'status': 'sent', 'booking_id': 31}
+2026-12-04 09:18:40,746 | INFO | celery.app.trace | Task bookings.tasks.fulfill_confirmed_booking[62d32e76-dd8c-4320-a2f4-3dce3d8ea4de] succeeded in 0.201755600006436s: {'status': 'fulfilled', 'booking_id': 31}
+2026-12-04 09:18:40,754 | INFO | celery.app.trace | Task bookings.tasks.fulfill_confirmed_booking[0ebf042f-afec-457f-a125-e9740d778845] succeeded in 0.006114400006481446s: {'status': 'already_completed'}
+2026-12-04 09:18:40,819 | ERROR | bookings.tasks | Email delivery failed for booking 32
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 259, in send_booking_confirmation_email_task
+    sent = send_booking_confirmation_email(booking_id)
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1245, in _execute_mock_call
+    raise result
+RuntimeError: temporary mail error
+2026-12-04 09:18:40,837 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[50b5e08c-7c29-46c3-bfa9-58e06e81bdec] retry: Retry in 0s: RuntimeError('temporary mail error')
+2026-12-04 09:18:40,857 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[50b5e08c-7c29-46c3-bfa9-58e06e81bdec] succeeded in 0.018184099986683577s: {'status': 'sent', 'booking_id': 32}
+2026-12-04 09:18:40,864 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[38f41a98-ade4-4592-bf79-8b7d0d49ffe4] succeeded in 0.006287600001087412s: {'status': 'already_sent', 'booking_id': 32}
+2026-12-04 09:18:40,910 | ERROR | bookings.tasks | Fulfillment failed for outbox event 10
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 105, in fulfill_confirmed_booking
+    tickets = generate_tickets(booking.id)
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+RuntimeError: storage unavailable
+2026-12-04 09:18:40,990 | INFO | bookings.tasks | Generated 1 tickets for booking 33 via outbox
+2026-12-04 09:18:41,016 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[8bfabe39-b1f2-46b8-bde8-d15dc9bcc0f6] succeeded in 0.018566099999588914s: {'status': 'sent', 'booking_id': 33}
+2026-12-04 09:18:41,020 | INFO | celery.app.trace | Task bookings.tasks.fulfill_confirmed_booking[402ffeab-97b4-4723-b8d7-18f47c572db1] succeeded in 0.07978230000298936s: {'status': 'fulfilled', 'booking_id': 33}
+2026-12-04 09:18:41,021 | INFO | celery.app.trace | Task bookings.tasks.dispatch_pending_outbox_events[6748e648-1d69-4206-84ed-8561ea258f9b] succeeded in 0.09079200000269338s: {'dispatched': 1}
+2026-12-04 09:18:41,104 | INFO | celery.app.trace | Task bookings.tasks.refund_late_payment[6266b54a-2a9a-436f-9df7-ad45b418bb83] succeeded in 0.04044669998984318s: {'status': 'submitted', 'refund_id': 7}
+2026-12-04 09:18:41,139 | INFO | bookings.tasks | Recovered 1 stale outbox events
+2026-12-04 09:18:41,140 | INFO | celery.app.trace | Task bookings.tasks.recover_stale_outbox_events[e5c49601-5629-4c09-9084-b6a58dfb7446] succeeded in 0.002915500008384697s: 1
+2026-12-04 09:18:41,184 | INFO | bookings.tasks | Queued 1 pending email deliveries
+2026-12-04 09:18:41,200 | INFO | celery.app.trace | Task bookings.tasks.recover_stale_email_deliveries[4d5d502a-793a-4355-93a2-f43ce93c2723] succeeded in 0.02670219998981338s: {'queued': 1, 'recovered': 1}
+2026-12-04 09:18:42,063 | INFO | bookings.ticket_services | Ticket TKT-CHECKIN-38 checked in successfully for booking 38
+2026-12-04 09:18:42,079 | WARNING | bookings.ticket_services | Duplicate check-in attempt for ticket TKT-CHECKIN-38
+2026-12-04 09:18:42,110 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:18:42,171 | INFO | bookings.ticket_services | Ticket TKT-CHECKIN-39 checked in successfully for booking 39
+2026-12-04 09:18:43,571 | INFO | bookings.ticket_services | Ticket TKT-API-40 checked in successfully for booking 40
+2026-12-04 09:18:43,606 | WARNING | bookings.ticket_services | Duplicate check-in attempt for ticket TKT-API-40
+2026-12-04 09:18:43,615 | WARNING | django.request | Conflict: /api/bookings/tickets/check-in/
+2026-12-04 09:18:43,637 | WARNING | django.request | Bad Request: /api/bookings/tickets/check-in/
+2026-12-04 09:18:43,652 | WARNING | django.request | Forbidden: /api/bookings/tickets/check-in/
+2026-12-04 09:18:43,699 | INFO | bookings.ticket_services | Ticket TKT-API-41 checked in successfully for booking 41
+2026-12-04 09:18:43,731 | WARNING | django.request | Unauthorized: /api/bookings/tickets/check-in/
+2026-12-04 09:18:43,760 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:18:43,767 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:18:44,456 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:18:44,461 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:18:44,472 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:18:44,476 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:18:44,485 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:18:44,490 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:18:44,500 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:18:44,505 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:18:44,514 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:18:44,519 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:18:44,530 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:18:44,537 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:18:44,547 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:18:44,553 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:18:44,562 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:18:44,567 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:18:44,580 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:18:44,586 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:18:44,596 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:18:44,603 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:18:44,606 | WARNING | django.request | Too Many Requests: /api/bookings/tickets/check-in/
+2026-12-04 09:18:47,623 | WARNING | django.request | Not Found: /api/tickets/18/
+2026-12-04 09:18:47,654 | WARNING | django.request | Not Found: /api/tickets/19/
+2026-12-04 09:18:47,683 | WARNING | django.request | Not Found: /api/tickets/20/
+2026-12-04 09:18:48,983 | WARNING | django.request | Conflict: /api/tickets/21/qr/
+2026-12-04 09:18:49,017 | WARNING | django.request | Conflict: /api/tickets/21/download/
+2026-12-04 09:18:51,511 | WARNING | django.request | Not Found: /api/tickets/23/
+2026-12-04 09:18:51,538 | WARNING | django.request | Not Found: /api/tickets/23/qr/
+2026-12-04 09:18:51,560 | WARNING | django.request | Not Found: /api/tickets/23/download/
+2026-12-04 09:18:55,583 | WARNING | django.request | Not Found: /api/tickets/26/
+2026-12-04 09:18:56,818 | WARNING | django.request | Not Found: /api/tickets/28/
+2026-12-04 09:18:58,223 | WARNING | django.request | Not Found: /api/tickets/29/qr/
+2026-12-04 09:18:59,420 | WARNING | django.request | Not Found: /api/tickets/30/
+2026-12-04 09:18:59,437 | WARNING | django.request | Not Found: /api/tickets/30/qr/
+2026-12-04 09:19:05,941 | WARNING | django.request | Unauthorized: /api/tickets/
+2026-12-04 09:19:05,942 | WARNING | django.request | Unauthorized: /api/tickets/36/
+2026-12-04 09:19:05,944 | WARNING | django.request | Unauthorized: /api/tickets/36/qr/
+2026-12-04 09:19:05,945 | WARNING | django.request | Unauthorized: /api/tickets/36/download/
+2026-12-04 09:19:07,178 | WARNING | django.request | Not Found: /api/tickets/37/qr/
+2026-12-04 09:19:08,492 | WARNING | django.request | Unauthorized: /api/admin/dashboard/stats/
+2026-12-04 09:19:08,499 | WARNING | django.request | Forbidden: /api/admin/dashboard/stats/
+2026-12-04 09:19:10,216 | ERROR | bookings.email_services | Failed to send confirmation email for booking 73
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\email_services.py", line 116, in send_confirmation_safely
+    send_booking_confirmation_email(booking_id)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+Exception: SMTP connection failed
+2026-12-04 09:19:11,121 | INFO | bookings.tasks | Expired stale holds count: 1
+2026-12-04 09:19:11,121 | INFO | celery.app.trace | Task bookings.tasks.expire_stale_holds_task[e23029f7-c1a0-4dee-b2d2-404d3ebcd324] succeeded in 0.016569500003242865s: {'expired_holds': 1}
+2026-12-04 09:19:13,032 | INFO | bookings.payment_services | Payment verification started for booking 95
+2026-12-04 09:19:13,042 | WARNING | bookings.payment_services | Payment amount mismatch for booking 95
+2026-12-04 09:19:13,732 | INFO | bookings.payment_services | Payment verification started for booking 97
+2026-12-04 09:19:13,738 | WARNING | bookings.payment_services | Booking 97 is not awaiting payment
+2026-12-04 09:19:13,816 | INFO | bookings.payment_services | Payment verification started for booking 100
+2026-12-04 09:19:13,827 | WARNING | bookings.payment_services | Unexpected payment currency for booking 100
+2026-12-04 09:19:13,852 | INFO | bookings.payment_services | Payment verification started for booking 101
+2026-12-04 09:19:13,864 | ERROR | bookings.payment_services | Razorpay signature verification failed for booking 101
+2026-12-04 09:19:13,894 | INFO | bookings.payment_services | Payment verification started for booking 102
+2026-12-04 09:19:13,943 | INFO | bookings.payment_services | Payment successful and booking 102 confirmed. Payment ID: 66
+2026-12-04 09:19:13,969 | INFO | bookings.payment_services | Payment verification started for booking 103
+2026-12-04 09:19:13,976 | WARNING | bookings.payment_services | Payment not captured for booking 103
+2026-12-04 09:19:14,072 | INFO | bookings.payment_services | Payment verification started for booking 106
+2026-12-04 09:19:14,113 | INFO | bookings.payment_services | Payment successful and booking 106 confirmed. Payment ID: 70
+2026-12-04 09:19:14,114 | INFO | bookings.payment_services | Payment verification started for booking 106
+2026-12-04 09:19:14,120 | INFO | bookings.payment_services | Duplicate payment verification for booking 106
+2026-12-04 09:19:14,144 | INFO | bookings.payment_services | Payment verification started for booking 107
+2026-12-04 09:19:14,154 | WARNING | bookings.payment_services | Payment not captured for booking 107
+2026-12-04 09:19:14,183 | INFO | bookings.payment_services | Payment verification started for booking 108
+2026-12-04 09:19:14,221 | INFO | bookings.payment_services | Payment successful and booking 108 confirmed. Payment ID: 72
+2026-12-04 09:19:14,280 | INFO | bookings.tasks | Generated 1 tickets for booking 108 via outbox
+2026-12-04 09:19:14,308 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[3869f449-e917-490e-9b8b-3ce22260a5ee] succeeded in 0.022280099990894087s: {'status': 'not_sent', 'booking_id': 108}
+2026-12-04 09:19:14,310 | INFO | celery.app.trace | Task bookings.tasks.fulfill_confirmed_booking[1a832b40-12b4-466b-b59f-1380ec25009e] succeeded in 0.07424380000156816s: {'status': 'fulfilled', 'booking_id': 108}
+2026-12-04 09:19:14,310 | INFO | celery.app.trace | Task bookings.tasks.dispatch_pending_outbox_events[2c4a9faa-c4be-4452-9e22-e127f6b7f537] succeeded in 0.08073529999819584s: {'dispatched': 1}
+2026-12-04 09:20:30,350 | WARNING | django.request | Too Many Requests: /api/auth/token/
+2026-12-04 09:20:31,561 | WARNING | django.request | Unauthorized: /api/auth/token/
+2026-12-04 09:20:31,814 | WARNING | django.request | Unauthorized: /api/auth/token/
+2026-12-04 09:20:31,822 | WARNING | django.request | Bad Request: /api/auth/token/
+2026-12-04 09:20:32,466 | WARNING | django.request | Unauthorized: /api/auth/token/
+2026-12-04 09:20:32,490 | WARNING | django.request | Bad Request: /api/auth/register/
+2026-12-04 09:20:33,947 | WARNING | django.request | Too Many Requests: /api/auth/register/
+2026-12-04 09:20:33,963 | WARNING | django.request | Bad Request: /api/auth/register/
+2026-12-04 09:20:34,224 | WARNING | django.request | Bad Request: /api/auth/register/
+2026-12-04 09:20:34,545 | WARNING | django.request | Unauthorized: /api/auth/token/refresh/
+2026-12-04 09:20:39,231 | WARNING | django.request | Not Found: /api/bookings/2/
+2026-12-04 09:20:40,437 | WARNING | django.request | Unauthorized: /api/bookings/
+2026-12-04 09:20:41,933 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:20:41,934 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:20:41,935 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:20:41,936 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:20:41,937 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:20:41,938 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:20:41,939 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:20:41,941 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:20:41,942 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:20:41,948 | WARNING | django.request | Too Many Requests: /api/bookings/holds/
+2026-12-04 09:20:41,949 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:20:42,210 | WARNING | django.request | Too Many Requests: /api/bookings/payments/create-order/
+2026-12-04 09:20:42,498 | WARNING | django.request | Bad Request: /api/bookings/payments/verify/
+2026-12-04 09:20:43,016 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:20:43,027 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:20:43,036 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:20:43,037 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:20:43,037 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:20:43,037 | WARNING | bookings.webhook_services | Webhook rejected: missing payment identifiers
+2026-12-04 09:20:43,037 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:20:43,039 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:20:43,039 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:20:43,039 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:20:43,039 | WARNING | bookings.webhook_services | Webhook rejected: missing payment identifiers
+2026-12-04 09:20:43,040 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:20:43,040 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:20:43,041 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:20:43,041 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:20:43,041 | WARNING | bookings.webhook_services | Webhook rejected: missing payment identifiers
+2026-12-04 09:20:43,041 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:20:43,042 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:20:43,042 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:20:43,042 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:20:43,042 | WARNING | bookings.webhook_services | Webhook rejected: missing payment identifiers
+2026-12-04 09:20:43,042 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:20:43,043 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:20:43,043 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:20:43,043 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:20:43,043 | WARNING | bookings.webhook_services | Webhook rejected: missing payment identifiers
+2026-12-04 09:20:43,043 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:20:43,044 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:20:43,045 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:20:43,045 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:20:43,045 | WARNING | bookings.webhook_services | Webhook rejected: missing payment identifiers
+2026-12-04 09:20:43,045 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:20:43,046 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:20:43,046 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:20:43,046 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:20:43,046 | WARNING | bookings.webhook_services | Webhook rejected: missing payment identifiers
+2026-12-04 09:20:43,046 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:20:45,926 | WARNING | django.request | Bad Request: /api/bookings/17/cancel/
+2026-12-04 09:20:47,234 | WARNING | django.request | Bad Request: /api/bookings/19/cancel/
+2026-12-04 09:20:49,693 | WARNING | django.request | Bad Request: /api/bookings/21/cancel/
+2026-12-04 09:20:55,746 | WARNING | bookings.ticket_services | Check-in rejected: ticket TKT-17-26 is cancelled
+2026-12-04 09:20:56,950 | WARNING | django.request | Unauthorized: /api/bookings/27/cancel/
+2026-12-04 09:21:00,601 | ERROR | bookings.tasks | Failed to dispatch outbox event 7
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 35, in dispatch_pending_outbox_events
+    fulfill_confirmed_booking.delay(event.id)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+ConnectionError: Redis unavailable
+2026-12-04 09:21:00,721 | INFO | bookings.tasks | Generated 1 tickets for booking 31 via outbox
+2026-12-04 09:21:00,878 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[80611460-55b6-4044-b874-7ce3e3ae5d04] succeeded in 0.10305600000720005s: {'status': 'sent', 'booking_id': 31}
+2026-12-04 09:21:00,899 | INFO | celery.app.trace | Task bookings.tasks.fulfill_confirmed_booking[0c638adc-6d71-4038-afd9-04ee0b01f7d7] succeeded in 0.23369239999738056s: {'status': 'fulfilled', 'booking_id': 31}
+2026-12-04 09:21:00,907 | INFO | celery.app.trace | Task bookings.tasks.fulfill_confirmed_booking[15bcf040-537d-424e-8238-36584e29060d] succeeded in 0.00649390000035055s: {'status': 'already_completed'}
+2026-12-04 09:21:00,977 | ERROR | bookings.tasks | Email delivery failed for booking 32
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 259, in send_booking_confirmation_email_task
+    sent = send_booking_confirmation_email(booking_id)
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1245, in _execute_mock_call
+    raise result
+RuntimeError: temporary mail error
+2026-12-04 09:21:00,995 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[b19daf7b-a416-4c7f-88ea-9f794390daec] retry: Retry in 1s: RuntimeError('temporary mail error')
+2026-12-04 09:21:01,020 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[b19daf7b-a416-4c7f-88ea-9f794390daec] succeeded in 0.02348849999543745s: {'status': 'sent', 'booking_id': 32}
+2026-12-04 09:21:01,027 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[75201327-00b0-4b33-a683-d6fc82809f11] succeeded in 0.00587459999951534s: {'status': 'already_sent', 'booking_id': 32}
+2026-12-04 09:21:01,070 | ERROR | bookings.tasks | Fulfillment failed for outbox event 10
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 105, in fulfill_confirmed_booking
+    tickets = generate_tickets(booking.id)
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+RuntimeError: storage unavailable
+2026-12-04 09:21:01,154 | INFO | bookings.tasks | Generated 1 tickets for booking 33 via outbox
+2026-12-04 09:21:01,178 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[8205d9d1-d58f-4cf0-89f7-172f4c3db928] succeeded in 0.01694149999821093s: {'status': 'sent', 'booking_id': 33}
+2026-12-04 09:21:01,180 | INFO | celery.app.trace | Task bookings.tasks.fulfill_confirmed_booking[5c955f6e-16c0-413e-a9e1-7fd1aa8d51ab] succeeded in 0.08122969999385532s: {'status': 'fulfilled', 'booking_id': 33}
+2026-12-04 09:21:01,181 | INFO | celery.app.trace | Task bookings.tasks.dispatch_pending_outbox_events[08b21edc-5f05-488e-857c-538a5c293add] succeeded in 0.091125999999349s: {'dispatched': 1}
+2026-12-04 09:21:01,278 | INFO | celery.app.trace | Task bookings.tasks.refund_late_payment[76bee8ab-f880-4e0b-b156-61c7eeb93a86] succeeded in 0.052027799989446066s: {'status': 'submitted', 'refund_id': 7}
+2026-12-04 09:21:01,310 | INFO | bookings.tasks | Recovered 1 stale outbox events
+2026-12-04 09:21:01,311 | INFO | celery.app.trace | Task bookings.tasks.recover_stale_outbox_events[c60e03bb-111a-43fe-9c41-57b595619d4e] succeeded in 0.002668800007086247s: 1
+2026-12-04 09:21:01,345 | INFO | bookings.tasks | Queued 1 pending email deliveries
+2026-12-04 09:21:01,346 | INFO | celery.app.trace | Task bookings.tasks.recover_stale_email_deliveries[3c26bcef-0956-4c64-81b7-a0a537bfd5f9] succeeded in 0.008879600005457178s: {'queued': 1, 'recovered': 1}
+2026-12-04 09:21:02,033 | INFO | bookings.ticket_services | Ticket TKT-CHECKIN-38 checked in successfully for booking 38
+2026-12-04 09:21:02,043 | WARNING | bookings.ticket_services | Duplicate check-in attempt for ticket TKT-CHECKIN-38
+2026-12-04 09:21:02,063 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:21:02,090 | INFO | bookings.ticket_services | Ticket TKT-CHECKIN-39 checked in successfully for booking 39
+2026-12-04 09:21:03,385 | INFO | bookings.ticket_services | Ticket TKT-API-40 checked in successfully for booking 40
+2026-12-04 09:21:03,412 | WARNING | bookings.ticket_services | Duplicate check-in attempt for ticket TKT-API-40
+2026-12-04 09:21:03,422 | WARNING | django.request | Conflict: /api/bookings/tickets/check-in/
+2026-12-04 09:21:03,441 | WARNING | django.request | Bad Request: /api/bookings/tickets/check-in/
+2026-12-04 09:21:03,457 | WARNING | django.request | Forbidden: /api/bookings/tickets/check-in/
+2026-12-04 09:21:03,496 | INFO | bookings.ticket_services | Ticket TKT-API-41 checked in successfully for booking 41
+2026-12-04 09:21:03,520 | WARNING | django.request | Unauthorized: /api/bookings/tickets/check-in/
+2026-12-04 09:21:03,539 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:21:03,543 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:21:04,276 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:21:04,282 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:21:04,293 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:21:04,296 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:21:04,305 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:21:04,309 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:21:04,317 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:21:04,321 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:21:04,329 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:21:04,332 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:21:04,339 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:21:04,343 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:21:04,352 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:21:04,356 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:21:04,364 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:21:04,367 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:21:04,376 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:21:04,380 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:21:04,388 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:21:04,391 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:21:04,394 | WARNING | django.request | Too Many Requests: /api/bookings/tickets/check-in/
+2026-12-04 09:21:07,373 | WARNING | django.request | Not Found: /api/tickets/18/
+2026-12-04 09:21:07,393 | WARNING | django.request | Not Found: /api/tickets/19/
+2026-12-04 09:21:07,412 | WARNING | django.request | Not Found: /api/tickets/20/
+2026-12-04 09:21:08,878 | WARNING | django.request | Conflict: /api/tickets/21/qr/
+2026-12-04 09:21:08,895 | WARNING | django.request | Conflict: /api/tickets/21/download/
+2026-12-04 09:21:11,508 | WARNING | django.request | Not Found: /api/tickets/23/
+2026-12-04 09:21:11,526 | WARNING | django.request | Not Found: /api/tickets/23/qr/
+2026-12-04 09:21:11,538 | WARNING | django.request | Not Found: /api/tickets/23/download/
+2026-12-04 09:21:15,451 | WARNING | django.request | Not Found: /api/tickets/26/
+2026-12-04 09:21:16,731 | WARNING | django.request | Not Found: /api/tickets/28/
+2026-12-04 09:21:18,094 | WARNING | django.request | Not Found: /api/tickets/29/qr/
+2026-12-04 09:21:19,377 | WARNING | django.request | Not Found: /api/tickets/30/
+2026-12-04 09:21:19,393 | WARNING | django.request | Not Found: /api/tickets/30/qr/
+2026-12-04 09:21:26,135 | WARNING | django.request | Unauthorized: /api/tickets/
+2026-12-04 09:21:26,137 | WARNING | django.request | Unauthorized: /api/tickets/36/
+2026-12-04 09:21:26,139 | WARNING | django.request | Unauthorized: /api/tickets/36/qr/
+2026-12-04 09:21:26,141 | WARNING | django.request | Unauthorized: /api/tickets/36/download/
+2026-12-04 09:21:27,459 | WARNING | django.request | Not Found: /api/tickets/37/qr/
+2026-12-04 09:21:28,756 | WARNING | django.request | Unauthorized: /api/admin/dashboard/stats/
+2026-12-04 09:21:28,764 | WARNING | django.request | Forbidden: /api/admin/dashboard/stats/
+2026-12-04 09:21:30,360 | ERROR | bookings.email_services | Failed to send confirmation email for booking 73
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\email_services.py", line 116, in send_confirmation_safely
+    send_booking_confirmation_email(booking_id)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+Exception: SMTP connection failed
+2026-12-04 09:21:31,204 | INFO | bookings.tasks | Expired stale holds count: 1
+2026-12-04 09:21:31,204 | INFO | celery.app.trace | Task bookings.tasks.expire_stale_holds_task[48cd8ea7-783c-4952-9801-2a00c1faa296] succeeded in 0.01884980000613723s: {'expired_holds': 1}
+2026-12-04 09:21:32,954 | INFO | bookings.payment_services | Payment verification started for booking 95
+2026-12-04 09:21:32,965 | WARNING | bookings.payment_services | Payment amount mismatch for booking 95
+2026-12-04 09:21:33,641 | INFO | bookings.payment_services | Payment verification started for booking 97
+2026-12-04 09:21:33,646 | WARNING | bookings.payment_services | Booking 97 is not awaiting payment
+2026-12-04 09:21:33,722 | INFO | bookings.payment_services | Payment verification started for booking 100
+2026-12-04 09:21:33,732 | WARNING | bookings.payment_services | Unexpected payment currency for booking 100
+2026-12-04 09:21:33,791 | INFO | bookings.payment_services | Payment verification started for booking 101
+2026-12-04 09:21:33,807 | ERROR | bookings.payment_services | Razorpay signature verification failed for booking 101
+2026-12-04 09:21:33,838 | INFO | bookings.payment_services | Payment verification started for booking 102
+2026-12-04 09:21:33,890 | INFO | bookings.payment_services | Payment successful and booking 102 confirmed. Payment ID: 66
+2026-12-04 09:21:33,917 | INFO | bookings.payment_services | Payment verification started for booking 103
+2026-12-04 09:21:33,925 | WARNING | bookings.payment_services | Payment not captured for booking 103
+2026-12-04 09:21:34,050 | INFO | bookings.payment_services | Payment verification started for booking 106
+2026-12-04 09:21:34,091 | INFO | bookings.payment_services | Payment successful and booking 106 confirmed. Payment ID: 70
+2026-12-04 09:21:34,091 | INFO | bookings.payment_services | Payment verification started for booking 106
+2026-12-04 09:21:34,101 | INFO | bookings.payment_services | Duplicate payment verification for booking 106
+2026-12-04 09:21:34,135 | INFO | bookings.payment_services | Payment verification started for booking 107
+2026-12-04 09:21:34,144 | WARNING | bookings.payment_services | Payment not captured for booking 107
+2026-12-04 09:21:34,171 | INFO | bookings.payment_services | Payment verification started for booking 108
+2026-12-04 09:21:34,216 | INFO | bookings.payment_services | Payment successful and booking 108 confirmed. Payment ID: 72
+2026-12-04 09:21:34,272 | INFO | bookings.tasks | Generated 1 tickets for booking 108 via outbox
+2026-12-04 09:21:34,311 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[1718922c-9425-4999-bed5-293137c87e0b] succeeded in 0.030998800008092076s: {'status': 'not_sent', 'booking_id': 108}
+2026-12-04 09:21:34,314 | INFO | celery.app.trace | Task bookings.tasks.fulfill_confirmed_booking[779ca466-0731-4cac-9df3-a80e70f59a7c] succeeded in 0.08017749999999069s: {'status': 'fulfilled', 'booking_id': 108}
+2026-12-04 09:21:34,315 | INFO | celery.app.trace | Task bookings.tasks.dispatch_pending_outbox_events[cde3e470-3c9e-44eb-86c9-6b92114795b5] succeeded in 0.09065240000199992s: {'dispatched': 1}
+2026-12-04 09:21:36,563 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:21:36,564 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:21:36,565 | INFO | bookings.webhook_services | Processing Razorpay webhook event: refund.processed
+2026-12-04 09:21:36,615 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:21:36,615 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:21:36,616 | INFO | bookings.webhook_services | Processing Razorpay webhook event: refund.processed
+2026-12-04 09:21:37,299 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:21:37,301 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:21:37,301 | INFO | bookings.webhook_services | Processing Razorpay webhook event: refund.processed
+2026-12-04 09:21:37,353 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:21:37,353 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:21:37,354 | INFO | bookings.webhook_services | Processing Razorpay webhook event: refund.failed
+2026-12-04 09:21:39,566 | ERROR | bookings.refund_services | Razorpay refund submission outcome is uncertain for refund 16
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\refund_services.py", line 244, in submit_refund
+    entity = get_razorpay_client().payment.refund(
+        provider_payment_id,
+        {"amount": _paise(amount), "notes": {"ticketflow_refund_key": key}},
+    )
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+TimeoutError: provider timeout
+2026-12-04 09:21:39,569 | ERROR | bookings.tasks | Late-payment refund failed for outbox event 22
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 152, in refund_late_payment
+    refund = submit_refund(refund.id)
+  File "D:\Github_Repos\TicketFlow\bookings\refund_services.py", line 244, in submit_refund
+    entity = get_razorpay_client().payment.refund(
+        provider_payment_id,
+        {"amount": _paise(amount), "notes": {"ticketflow_refund_key": key}},
+    )
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+TimeoutError: provider timeout
+2026-12-04 09:21:40,754 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:21:40,765 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:21:40,777 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:21:40,785 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:21:40,798 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:21:40,803 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:21:40,816 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:21:40,822 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:21:40,835 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:21:40,840 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:21:40,852 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:21:40,857 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:21:40,867 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:21:40,873 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:21:40,885 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:21:40,891 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:21:40,901 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:21:40,906 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:21:40,917 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:21:40,924 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:21:40,936 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:21:40,943 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:21:40,955 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:21:40,963 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:21:40,974 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:21:40,981 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:21:40,990 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:21:40,997 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:21:41,008 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:21:41,017 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:21:41,661 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:21:41,662 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:21:41,662 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.captured
+2026-12-04 09:21:41,728 | INFO | bookings.webhook_services | Payment captured and booking 117 confirmed
+2026-12-04 09:21:41,729 | INFO | bookings.webhook_services | Payment captured for booking 117; fulfillment will be handled asynchronously via outbox.
+2026-12-04 09:21:41,733 | INFO | bookings.webhook_services | Razorpay webhook processed successfully: event=payment.captured, event_id=event_captured_1
+2026-12-04 09:21:41,846 | INFO | bookings.tasks | Generated 1 tickets for booking 117 via outbox
+2026-12-04 09:21:41,927 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[8d3b82d5-bd1e-4cef-9031-f7b1c71fec88] succeeded in 0.06368159998964984s: {'status': 'not_sent', 'booking_id': 117}
+2026-12-04 09:21:41,931 | INFO | celery.app.trace | Task bookings.tasks.fulfill_confirmed_booking[8e0a5e5a-1944-4e0e-90ff-acfb8b084205] succeeded in 0.16143880000163335s: {'status': 'fulfilled', 'booking_id': 117}
+2026-12-04 09:21:41,932 | INFO | celery.app.trace | Task bookings.tasks.dispatch_pending_outbox_events[93e6cc41-e765-4699-9fc6-56f8be20f15b] succeeded in 0.18082170000707265s: {'dispatched': 1}
+2026-12-04 09:21:41,990 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:21:41,991 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:21:41,992 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.captured
+2026-12-04 09:21:42,006 | WARNING | bookings.webhook_services | Webhook payment amount or currency mismatch for booking 118
+2026-12-04 09:21:42,011 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:21:42,067 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:21:42,067 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:21:42,068 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.captured
+2026-12-04 09:21:42,139 | INFO | bookings.webhook_services | Payment captured and booking 119 confirmed
+2026-12-04 09:21:42,140 | INFO | bookings.webhook_services | Payment captured for booking 119; fulfillment will be handled asynchronously via outbox.
+2026-12-04 09:21:42,148 | INFO | bookings.webhook_services | Razorpay webhook processed successfully: event=payment.captured, event_id=event_duplicate_1
+2026-12-04 09:21:42,151 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:21:42,151 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:21:42,152 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.captured
+2026-12-04 09:21:42,172 | INFO | bookings.webhook_services | Duplicate webhook event ignored: event_duplicate_1
+2026-12-04 09:21:42,223 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:21:42,224 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:21:42,225 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.captured
+2026-12-04 09:21:42,280 | INFO | bookings.webhook_services | Payment captured and booking 120 confirmed
+2026-12-04 09:21:42,281 | INFO | bookings.webhook_services | Payment captured for booking 120; fulfillment will be handled asynchronously via outbox.
+2026-12-04 09:21:42,284 | INFO | bookings.webhook_services | Razorpay webhook processed successfully: event=payment.captured, event_id=event_success_1
+2026-12-04 09:21:42,287 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:21:42,287 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:21:42,288 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:21:42,302 | WARNING | bookings.webhook_services | Delayed payment failure ignored for successful booking 120
+2026-12-04 09:21:42,358 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:21:42,360 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:21:42,360 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:21:42,380 | WARNING | bookings.webhook_services | Payment failed for booking 121
+2026-12-04 09:21:42,388 | INFO | bookings.webhook_services | Razorpay webhook processed successfully: event=payment.failed, event_id=event_failed_1
+2026-12-04 09:21:42,450 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:21:42,451 | ERROR | bookings.webhook_services | Razorpay webhook signature verification failed
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\webhook_services.py", line 74, in process_razorpay_webhook
+    verify_webhook_signature(
+    ~~~~~~~~~~~~~~~~~~~~~~~~^
+        payload=payload,
+        ^^^^^^^^^^^^^^^^
+        signature=signature,
+        ^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "D:\Github_Repos\TicketFlow\bookings\webhook_services.py", line 35, in verify_webhook_signature
+    raise ValidationError("Invalid webhook signature.")
+rest_framework.exceptions.ValidationError: [ErrorDetail(string='Invalid webhook signature.', code='invalid')]
+2026-12-04 09:21:42,454 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:21:42,526 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:21:42,527 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:21:42,527 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.captured
+2026-12-04 09:21:42,584 | WARNING | bookings.webhook_services | Queued refund for late captured payment on expired booking 123
+2026-12-04 09:21:42,640 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:21:42,641 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:21:42,641 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.captured
+2026-12-04 09:21:42,699 | ERROR | ticketflow | Unhandled API exception (RuntimeError)
+2026-12-04 09:21:42,700 | ERROR | django.request | Internal Server Error: /api/bookings/payments/webhook/
+2026-12-04 09:22:06,082 | WARNING | django.request | Not Found: /api/events/87/
+2026-12-04 09:22:06,231 | WARNING | django.request | Bad Request: /api/events/
+2026-12-04 09:22:06,325 | WARNING | django.request | Too Many Requests: /api/events/
+2026-12-04 09:22:06,477 | WARNING | django.request | Too Many Requests: /api/events/112/seats/
+2026-12-04 09:22:06,497 | WARNING | django.request | Bad Request: /api/events/
+2026-12-04 09:22:06,566 | WARNING | ticketflow | Cache read for version key ticketflow:event-list:version unavailable: Redis unavailable
+2026-12-04 09:22:06,628 | WARNING | django.request | Bad Request: /api/events/
+2026-12-04 09:22:06,711 | WARNING | django.request | Not Found: /api/events/130/seats/
+2026-12-04 09:22:06,785 | WARNING | django.request | Forbidden: /api/venues/
+2026-12-04 09:22:06,788 | WARNING | django.request | Forbidden: /api/venues/96/
+2026-12-04 09:22:06,789 | WARNING | django.request | Forbidden: /api/venues/96/
+2026-12-04 09:22:06,798 | WARNING | django.request | Forbidden: /api/venue-spaces/
+2026-12-04 09:22:06,799 | WARNING | django.request | Forbidden: /api/venue-spaces/2/
+2026-12-04 09:22:06,803 | WARNING | django.request | Forbidden: /api/venue-spaces/2/
+2026-12-04 09:22:06,806 | WARNING | django.request | Forbidden: /api/venues/
+2026-12-04 09:22:06,807 | WARNING | django.request | Forbidden: /api/venues/96/
+2026-12-04 09:22:06,808 | WARNING | django.request | Forbidden: /api/venues/96/
+2026-12-04 09:22:06,809 | WARNING | django.request | Forbidden: /api/venue-spaces/
+2026-12-04 09:22:06,809 | WARNING | django.request | Forbidden: /api/venue-spaces/
+2026-12-04 09:22:06,810 | WARNING | django.request | Forbidden: /api/venue-spaces/2/
+2026-12-04 09:22:06,810 | WARNING | django.request | Forbidden: /api/venue-spaces/2/
+2026-12-04 09:22:06,890 | WARNING | django.request | Not Found: /api/events/136/sessions/
+2026-12-04 09:22:07,675 | WARNING | django.request | Forbidden: /api/admin/events/
+2026-12-04 09:22:08,587 | WARNING | django.request | Forbidden: /api/admin/bookings/
+2026-12-04 09:22:08,588 | WARNING | django.request | Forbidden: /api/admin/tickets/
+2026-12-04 09:22:13,942 | WARNING | django.request | Forbidden: /api/admin/dashboard/stats/
+2026-12-04 09:22:14,778 | WARNING | django.request | Forbidden: /api/admin/dashboard/stats/
+2026-12-04 09:22:15,690 | WARNING | django.request | Not Found: /api/tickets/check-in/
+2026-12-04 09:22:15,919 | WARNING | django.request | Not Found: /api/tickets/check-in/
+2026-12-04 09:22:16,137 | WARNING | django.request | Not Found: /api/tickets/check-in/
+2026-12-04 09:22:16,437 | WARNING | django.request | Not Found: /api/tickets/check-in/
+2026-12-04 09:22:23,185 | WARNING | django.request | Forbidden: /api/organizer/apply/
+2026-12-04 09:22:23,456 | WARNING | django.request | Bad Request: /api/organizer/apply/
+2026-12-04 09:22:23,696 | WARNING | django.request | Bad Request: /api/organizer/apply/
+2026-12-04 09:22:23,908 | WARNING | django.request | Bad Request: /api/organizer/apply/
+2026-12-04 09:22:23,913 | WARNING | django.request | Unauthorized: /api/organizer/apply/
+2026-12-04 09:22:25,121 | WARNING | django.request | Forbidden: /api/admin/organizer-applications/
+2026-12-04 09:22:26,609 | WARNING | django.request | Bad Request: /api/admin/organizer-applications/12/approve/
+2026-12-04 09:22:27,061 | WARNING | django.request | Forbidden: /api/admin/organizer-applications/13/approve/
+2026-12-04 09:22:28,030 | WARNING | django.request | Bad Request: /api/admin/organizer-applications/15/reject/
+2026-12-04 09:22:28,543 | WARNING | django.request | Bad Request: /api/events/157/staff/invite/
+2026-12-04 09:22:29,021 | WARNING | django.request | Forbidden: /api/events/158/staff/invite/
+2026-12-04 09:22:30,283 | WARNING | django.request | Bad Request: /api/staff/accept-invite/
+2026-12-04 09:22:30,785 | WARNING | django.request | Bad Request: /api/staff/accept-invite/
+2026-12-04 09:22:31,038 | WARNING | django.request | Forbidden: /api/staff/accept-invite/
+2026-12-04 09:22:31,274 | WARNING | django.request | Bad Request: /api/staff/accept-invite/
+2026-12-04 09:22:31,969 | WARNING | django.request | Forbidden: /api/events/165/staff/
+2026-12-04 09:22:32,940 | WARNING | django.request | Bad Request: /api/events/168/staff/27/revoke/
+2026-12-04 09:22:33,468 | WARNING | django.request | Forbidden: /api/events/169/staff/28/revoke/
+2026-12-04 09:22:35,445 | INFO | bookings.ticket_services | Ticket TKT-116-129 checked in successfully for booking 129
+2026-12-04 09:22:35,453 | WARNING | bookings.ticket_services | Duplicate check-in attempt for ticket TKT-116-129
+2026-12-04 09:22:36,128 | INFO | bookings.ticket_services | Ticket TKT-117-130 checked in successfully for booking 130
+2026-12-04 09:22:36,141 | WARNING | bookings.ticket_services | Duplicate check-in attempt for ticket TKT-117-130
+2026-12-04 09:22:36,887 | INFO | bookings.ticket_services | Ticket TKT-118-131 checked in successfully for booking 131
+2026-12-04 09:22:36,898 | WARNING | bookings.ticket_services | Duplicate check-in attempt for ticket TKT-118-131
+2026-12-04 09:22:37,623 | INFO | bookings.ticket_services | Ticket TKT-119-132 checked in successfully for booking 132
+2026-12-04 09:22:38,327 | INFO | bookings.ticket_services | Ticket TKT-120-133 checked in successfully for booking 133
+2026-12-04 09:22:39,451 | INFO | bookings.ticket_services | Ticket TKT-121-134 checked in successfully for booking 134
+2026-12-04 09:22:41,196 | INFO | bookings.ticket_services | Ticket TKT-124-137 checked in successfully for booking 137
+2026-12-04 09:22:42,539 | WARNING | bookings.ticket_services | Check-in rejected: staff user staff_user not assigned to event 184
+2026-12-04 09:22:43,402 | WARNING | bookings.ticket_services | Check-in rejected: booking 139 is not confirmed
+2026-12-04 09:22:44,086 | WARNING | bookings.ticket_services | Check-in rejected: payment not completed for booking 140
+2026-12-04 09:22:44,778 | WARNING | bookings.ticket_services | Check-in rejected: ticket TKT-128-141 is cancelled
+2026-12-04 09:22:45,274 | WARNING | django.request | Forbidden: /api/admin/dashboard/stats/
+2026-12-04 09:22:48,246 | WARNING | django.request | Forbidden: /api/admin/audit-log/
+2026-12-04 09:22:50,951 | INFO | bookings.ticket_services | Ticket TKT-CONCURRENT-1 checked in successfully for booking 1
+2026-12-04 09:22:50,967 | WARNING | bookings.ticket_services | Duplicate check-in attempt for ticket TKT-CONCURRENT-1
+2026-12-04 09:22:53,768 | INFO | ticketflow | Seat hold created: booking_id=1 event_id=1 seat_count=1
+2026-12-04 09:22:55,278 | INFO | ticketflow | Seat hold created: booking_id=2 event_id=4 seat_count=1
+2026-12-04 09:22:55,303 | INFO | ticketflow | Booking status changed: booking_id=2 from=held to=expired
+2026-12-04 09:22:55,304 | INFO | ticketflow | Expired stale holds: count=1 event_count=1
+2026-12-04 09:22:56,317 | INFO | ticketflow | Seat hold created: booking_id=3 event_id=5 seat_count=1
+2026-12-04 09:22:56,379 | INFO | ticketflow | Booking status changed: booking_id=3 from=held to=expired
+2026-12-04 09:22:58,542 | INFO | ticketflow | Seat hold created: booking_id=6 event_id=8 seat_count=1
+2026-12-04 09:22:59,053 | WARNING | ticketflow | Cache invalidation for version key ticketflow:event-list:version unavailable: Redis unavailable
+2026-12-04 09:23:09,845 | ERROR | ticketflow | Unhandled API exception (RuntimeError)
+2026-12-04 09:23:09,857 | WARNING | ticketflow | Cache read for response key first unavailable: Redis unavailable
+2026-12-04 09:23:09,858 | WARNING | ticketflow | Cache read for response key after-cooldown unavailable: Redis unavailable
+2026-12-04 09:23:09,866 | WARNING | ticketflow | Rate-limit cache unavailable: Redis unavailable
+2026-12-04 09:23:09,867 | WARNING | ticketflow | Rate-limit cache unavailable: Redis unavailable
+2026-12-04 09:29:38,345 | WARNING | django.request | Too Many Requests: /api/auth/token/
+2026-12-04 09:29:39,246 | WARNING | django.request | Unauthorized: /api/auth/token/
+2026-12-04 09:29:39,694 | WARNING | django.request | Unauthorized: /api/auth/token/
+2026-12-04 09:29:39,710 | WARNING | django.request | Bad Request: /api/auth/token/
+2026-12-04 09:29:40,879 | WARNING | django.request | Unauthorized: /api/auth/token/
+2026-12-04 09:29:40,927 | WARNING | django.request | Bad Request: /api/auth/register/
+2026-12-04 09:29:44,165 | WARNING | django.request | Too Many Requests: /api/auth/register/
+2026-12-04 09:29:44,187 | WARNING | django.request | Bad Request: /api/auth/register/
+2026-12-04 09:29:44,816 | WARNING | django.request | Bad Request: /api/auth/register/
+2026-12-04 09:29:45,552 | WARNING | django.request | Unauthorized: /api/auth/token/refresh/
+2026-12-04 09:29:48,333 | WARNING | django.request | Not Found: /api/bookings/2/
+2026-12-04 09:29:49,735 | WARNING | django.request | Unauthorized: /api/bookings/
+2026-12-04 09:29:52,571 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:29:52,573 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:29:52,575 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:29:52,577 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:29:52,579 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:29:52,581 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:29:52,583 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:29:52,585 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:29:52,587 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:29:52,589 | WARNING | django.request | Too Many Requests: /api/bookings/holds/
+2026-12-04 09:29:52,591 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:29:53,320 | WARNING | django.request | Too Many Requests: /api/bookings/payments/create-order/
+2026-12-04 09:29:53,969 | WARNING | django.request | Bad Request: /api/bookings/payments/verify/
+2026-12-04 09:29:55,444 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:29:55,460 | WARNING | django.request | Bad Request: /api/bookings/holds/
+2026-12-04 09:29:55,481 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:29:55,482 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:29:55,482 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:29:55,483 | WARNING | bookings.webhook_services | Webhook rejected: missing payment identifiers
+2026-12-04 09:29:55,484 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:29:55,485 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:29:55,486 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:29:55,486 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:29:55,487 | WARNING | bookings.webhook_services | Webhook rejected: missing payment identifiers
+2026-12-04 09:29:55,487 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:29:55,488 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:29:55,488 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:29:55,489 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:29:55,489 | WARNING | bookings.webhook_services | Webhook rejected: missing payment identifiers
+2026-12-04 09:29:55,490 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:29:55,492 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:29:55,493 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:29:55,493 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:29:55,494 | WARNING | bookings.webhook_services | Webhook rejected: missing payment identifiers
+2026-12-04 09:29:55,495 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:29:55,497 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:29:55,497 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:29:55,498 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:29:55,498 | WARNING | bookings.webhook_services | Webhook rejected: missing payment identifiers
+2026-12-04 09:29:55,499 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:29:55,501 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:29:55,501 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:29:55,501 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:29:55,501 | WARNING | bookings.webhook_services | Webhook rejected: missing payment identifiers
+2026-12-04 09:29:55,502 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:29:55,504 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:29:55,504 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:29:55,504 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:29:55,505 | WARNING | bookings.webhook_services | Webhook rejected: missing payment identifiers
+2026-12-04 09:29:55,506 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:30:03,425 | WARNING | django.request | Bad Request: /api/bookings/17/cancel/
+2026-12-04 09:30:06,307 | WARNING | django.request | Bad Request: /api/bookings/19/cancel/
+2026-12-04 09:30:09,190 | WARNING | django.request | Bad Request: /api/bookings/21/cancel/
+2026-12-04 09:30:15,802 | WARNING | bookings.ticket_services | Check-in rejected: ticket TKT-17-26 is cancelled
+2026-12-04 09:30:17,113 | WARNING | django.request | Unauthorized: /api/bookings/27/cancel/
+2026-12-04 09:30:20,866 | ERROR | bookings.tasks | Failed to dispatch outbox event 7
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 35, in dispatch_pending_outbox_events
+    fulfill_confirmed_booking.delay(event.id)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+ConnectionError: Redis unavailable
+2026-12-04 09:30:21,004 | INFO | bookings.tasks | Generated 1 tickets for booking 31 via outbox
+2026-12-04 09:30:21,149 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[21c9df3b-c726-4999-b936-cfe2728ed884] succeeded in 0.07621560001280159s: {'status': 'sent', 'booking_id': 31}
+2026-12-04 09:30:21,154 | INFO | celery.app.trace | Task bookings.tasks.fulfill_confirmed_booking[eaa458f9-61ca-4973-a327-18d712fe0669] succeeded in 0.21486409999488387s: {'status': 'fulfilled', 'booking_id': 31}
+2026-12-04 09:30:21,162 | INFO | celery.app.trace | Task bookings.tasks.fulfill_confirmed_booking[11ab6bd2-434f-4fe8-8ef7-e14c02d0f153] succeeded in 0.007529700000304729s: {'status': 'already_completed'}
+2026-12-04 09:30:21,243 | ERROR | bookings.tasks | Email delivery failed for booking 32
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 259, in send_booking_confirmation_email_task
+    sent = send_booking_confirmation_email(booking_id)
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1245, in _execute_mock_call
+    raise result
+RuntimeError: temporary mail error
+2026-12-04 09:30:21,263 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[c6e743c5-53be-4833-aa17-a4173ddb2e7c] retry: Retry in 0s: RuntimeError('temporary mail error')
+2026-12-04 09:30:21,293 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[c6e743c5-53be-4833-aa17-a4173ddb2e7c] succeeded in 0.028980500006582588s: {'status': 'sent', 'booking_id': 32}
+2026-12-04 09:30:21,302 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[c13e5119-3269-4a84-996e-d9e4b69598be] succeeded in 0.008171900000888854s: {'status': 'already_sent', 'booking_id': 32}
+2026-12-04 09:30:21,369 | ERROR | bookings.tasks | Fulfillment failed for outbox event 10
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 105, in fulfill_confirmed_booking
+    tickets = generate_tickets(booking.id)
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+RuntimeError: storage unavailable
+2026-12-04 09:30:21,469 | INFO | bookings.tasks | Generated 1 tickets for booking 33 via outbox
+2026-12-04 09:30:21,510 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[9d3bc09b-4a53-4326-aafe-d1e860dcec13] succeeded in 0.026533199998084456s: {'status': 'sent', 'booking_id': 33}
+2026-12-04 09:30:21,514 | INFO | celery.app.trace | Task bookings.tasks.fulfill_confirmed_booking[9ef1ecce-47fd-43f7-81d7-cfe7520249a2] succeeded in 0.11049659999844152s: {'status': 'fulfilled', 'booking_id': 33}
+2026-12-04 09:30:21,515 | INFO | celery.app.trace | Task bookings.tasks.dispatch_pending_outbox_events[5998cfcb-a2cf-4801-9678-bba47cad63ce] succeeded in 0.12354159999813419s: {'dispatched': 1}
+2026-12-04 09:30:21,644 | INFO | celery.app.trace | Task bookings.tasks.refund_late_payment[f6549866-c831-49b0-9f38-f259cc831a8f] succeeded in 0.06925249999039806s: {'status': 'submitted', 'refund_id': 7}
+2026-12-04 09:30:21,696 | INFO | bookings.tasks | Recovered 1 stale outbox events
+2026-12-04 09:30:21,697 | INFO | celery.app.trace | Task bookings.tasks.recover_stale_outbox_events[771ded48-3adc-444e-9a2a-b88550d2da08] succeeded in 0.003183699998771772s: 1
+2026-12-04 09:30:21,747 | INFO | bookings.tasks | Queued 1 pending email deliveries
+2026-12-04 09:30:21,748 | INFO | celery.app.trace | Task bookings.tasks.recover_stale_email_deliveries[7dd470be-9aeb-4caa-a56d-2d5595a7bb64] succeeded in 0.012215300012030639s: {'queued': 1, 'recovered': 1}
+2026-12-04 09:30:22,545 | INFO | bookings.ticket_services | Ticket TKT-CHECKIN-38 checked in successfully for booking 38
+2026-12-04 09:30:22,556 | WARNING | bookings.ticket_services | Duplicate check-in attempt for ticket TKT-CHECKIN-38
+2026-12-04 09:30:22,582 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:30:22,630 | INFO | bookings.ticket_services | Ticket TKT-CHECKIN-39 checked in successfully for booking 39
+2026-12-04 09:30:24,065 | INFO | bookings.ticket_services | Ticket TKT-API-40 checked in successfully for booking 40
+2026-12-04 09:30:24,089 | WARNING | bookings.ticket_services | Duplicate check-in attempt for ticket TKT-API-40
+2026-12-04 09:30:24,096 | WARNING | django.request | Conflict: /api/bookings/tickets/check-in/
+2026-12-04 09:30:24,111 | WARNING | django.request | Bad Request: /api/bookings/tickets/check-in/
+2026-12-04 09:30:24,128 | WARNING | django.request | Forbidden: /api/bookings/tickets/check-in/
+2026-12-04 09:30:24,178 | INFO | bookings.ticket_services | Ticket TKT-API-41 checked in successfully for booking 41
+2026-12-04 09:30:24,209 | WARNING | django.request | Unauthorized: /api/bookings/tickets/check-in/
+2026-12-04 09:30:24,239 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:30:24,244 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:30:24,979 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:30:24,985 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:30:24,993 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:30:24,997 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:30:25,004 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:30:25,008 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:30:25,016 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:30:25,020 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:30:25,027 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:30:25,030 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:30:25,037 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:30:25,040 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:30:25,047 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:30:25,051 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:30:25,057 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:30:25,060 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:30:25,068 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:30:25,072 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:30:25,079 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:30:25,083 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:30:25,085 | WARNING | django.request | Too Many Requests: /api/bookings/tickets/check-in/
+2026-12-04 09:30:27,914 | WARNING | django.request | Not Found: /api/tickets/18/
+2026-12-04 09:30:27,931 | WARNING | django.request | Not Found: /api/tickets/19/
+2026-12-04 09:30:27,945 | WARNING | django.request | Not Found: /api/tickets/20/
+2026-12-04 09:30:29,330 | WARNING | django.request | Conflict: /api/tickets/21/qr/
+2026-12-04 09:30:29,351 | WARNING | django.request | Conflict: /api/tickets/21/download/
+2026-12-04 09:30:32,097 | WARNING | django.request | Not Found: /api/tickets/23/
+2026-12-04 09:30:32,112 | WARNING | django.request | Not Found: /api/tickets/23/qr/
+2026-12-04 09:30:32,128 | WARNING | django.request | Not Found: /api/tickets/23/download/
+2026-12-04 09:30:36,283 | WARNING | django.request | Not Found: /api/tickets/26/
+2026-12-04 09:30:37,691 | WARNING | django.request | Not Found: /api/tickets/28/
+2026-12-04 09:30:39,022 | WARNING | django.request | Not Found: /api/tickets/29/qr/
+2026-12-04 09:30:40,535 | WARNING | django.request | Not Found: /api/tickets/30/
+2026-12-04 09:30:40,547 | WARNING | django.request | Not Found: /api/tickets/30/qr/
+2026-12-04 09:30:47,567 | WARNING | django.request | Unauthorized: /api/tickets/
+2026-12-04 09:30:47,569 | WARNING | django.request | Unauthorized: /api/tickets/36/
+2026-12-04 09:30:47,571 | WARNING | django.request | Unauthorized: /api/tickets/36/qr/
+2026-12-04 09:30:47,572 | WARNING | django.request | Unauthorized: /api/tickets/36/download/
+2026-12-04 09:30:48,942 | WARNING | django.request | Not Found: /api/tickets/37/qr/
+2026-12-04 09:30:50,446 | WARNING | django.request | Unauthorized: /api/admin/dashboard/stats/
+2026-12-04 09:30:50,454 | WARNING | django.request | Forbidden: /api/admin/dashboard/stats/
+2026-12-04 09:30:52,274 | ERROR | bookings.email_services | Failed to send confirmation email for booking 73
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\email_services.py", line 116, in send_confirmation_safely
+    send_booking_confirmation_email(booking_id)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+Exception: SMTP connection failed
+2026-12-04 09:30:53,268 | INFO | bookings.tasks | Expired stale holds count: 1
+2026-12-04 09:30:53,269 | INFO | celery.app.trace | Task bookings.tasks.expire_stale_holds_task[290db1e6-fc17-4c85-a70e-a3dc68a37c62] succeeded in 0.02582889999030158s: {'expired_holds': 1}
+2026-12-04 09:30:55,430 | INFO | bookings.payment_services | Payment verification started for booking 95
+2026-12-04 09:30:55,440 | WARNING | bookings.payment_services | Payment amount mismatch for booking 95
+2026-12-04 09:30:56,170 | INFO | bookings.payment_services | Payment verification started for booking 97
+2026-12-04 09:30:56,176 | WARNING | bookings.payment_services | Booking 97 is not awaiting payment
+2026-12-04 09:30:56,246 | INFO | bookings.payment_services | Payment verification started for booking 100
+2026-12-04 09:30:56,252 | WARNING | bookings.payment_services | Unexpected payment currency for booking 100
+2026-12-04 09:30:56,281 | INFO | bookings.payment_services | Payment verification started for booking 101
+2026-12-04 09:30:56,295 | ERROR | bookings.payment_services | Razorpay signature verification failed for booking 101
+2026-12-04 09:30:56,323 | INFO | bookings.payment_services | Payment verification started for booking 102
+2026-12-04 09:30:56,378 | INFO | bookings.payment_services | Payment successful and booking 102 confirmed. Payment ID: 66
+2026-12-04 09:30:56,419 | INFO | bookings.payment_services | Payment verification started for booking 103
+2026-12-04 09:30:56,446 | WARNING | bookings.payment_services | Payment not captured for booking 103
+2026-12-04 09:30:56,604 | INFO | bookings.payment_services | Payment verification started for booking 106
+2026-12-04 09:30:56,665 | INFO | bookings.payment_services | Payment successful and booking 106 confirmed. Payment ID: 70
+2026-12-04 09:30:56,667 | INFO | bookings.payment_services | Payment verification started for booking 106
+2026-12-04 09:30:56,676 | INFO | bookings.payment_services | Duplicate payment verification for booking 106
+2026-12-04 09:30:56,710 | INFO | bookings.payment_services | Payment verification started for booking 107
+2026-12-04 09:30:56,724 | WARNING | bookings.payment_services | Payment not captured for booking 107
+2026-12-04 09:30:56,760 | INFO | bookings.payment_services | Payment verification started for booking 108
+2026-12-04 09:30:56,820 | INFO | bookings.payment_services | Payment successful and booking 108 confirmed. Payment ID: 72
+2026-12-04 09:30:56,900 | INFO | bookings.tasks | Generated 1 tickets for booking 108 via outbox
+2026-12-04 09:30:56,948 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[2f73ebfa-0263-4889-af77-814572e437e3] succeeded in 0.035149499992257915s: {'status': 'not_sent', 'booking_id': 108}
+2026-12-04 09:30:56,951 | INFO | celery.app.trace | Task bookings.tasks.fulfill_confirmed_booking[9a570b17-bf21-4b44-8b6b-f8a751885c0e] succeeded in 0.1063133999996353s: {'status': 'fulfilled', 'booking_id': 108}
+2026-12-04 09:30:56,952 | INFO | celery.app.trace | Task bookings.tasks.dispatch_pending_outbox_events[da521df9-370f-4ba0-9eef-fc5c49a58819] succeeded in 0.11949029999959748s: {'dispatched': 1}
+2026-12-04 09:30:59,058 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:30:59,058 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:30:59,058 | INFO | bookings.webhook_services | Processing Razorpay webhook event: refund.processed
+2026-12-04 09:30:59,078 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:30:59,078 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:30:59,078 | INFO | bookings.webhook_services | Processing Razorpay webhook event: refund.processed
+2026-12-04 09:30:59,787 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:30:59,788 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:30:59,788 | INFO | bookings.webhook_services | Processing Razorpay webhook event: refund.processed
+2026-12-04 09:30:59,820 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:30:59,821 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:30:59,821 | INFO | bookings.webhook_services | Processing Razorpay webhook event: refund.failed
+2026-12-04 09:31:02,101 | ERROR | bookings.refund_services | Razorpay refund submission outcome is uncertain for refund 16
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\refund_services.py", line 244, in submit_refund
+    entity = get_razorpay_client().payment.refund(
+        provider_payment_id,
+        {"amount": _paise(amount), "notes": {"ticketflow_refund_key": key}},
+    )
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+TimeoutError: provider timeout
+2026-12-04 09:31:02,105 | ERROR | bookings.tasks | Late-payment refund failed for outbox event 22
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\tasks.py", line 152, in refund_late_payment
+    refund = submit_refund(refund.id)
+  File "D:\Github_Repos\TicketFlow\bookings\refund_services.py", line 244, in submit_refund
+    entity = get_razorpay_client().payment.refund(
+        provider_payment_id,
+        {"amount": _paise(amount), "notes": {"ticketflow_refund_key": key}},
+    )
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Python\pythoncore-3.14-64\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+TimeoutError: provider timeout
+2026-12-04 09:31:03,148 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:31:03,153 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:31:03,163 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:31:03,167 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:31:03,176 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:31:03,180 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:31:03,188 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:31:03,192 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:31:03,199 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:31:03,203 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:31:03,210 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:31:03,213 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:31:03,221 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:31:03,224 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:31:03,231 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:31:03,238 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:31:03,244 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:31:03,247 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:31:03,253 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:31:03,255 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:31:03,260 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:31:03,263 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:31:03,269 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:31:03,271 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:31:03,277 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:31:03,280 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:31:03,287 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:31:03,290 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:31:03,295 | WARNING | bookings.ticket_services | Check-in attempted with an unknown ticket token
+2026-12-04 09:31:03,297 | WARNING | django.request | Not Found: /api/bookings/tickets/check-in/
+2026-12-04 09:31:04,053 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:31:04,054 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:31:04,054 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.captured
+2026-12-04 09:31:04,093 | INFO | bookings.webhook_services | Payment captured and booking 117 confirmed
+2026-12-04 09:31:04,093 | INFO | bookings.webhook_services | Payment captured for booking 117; fulfillment will be handled asynchronously via outbox.
+2026-12-04 09:31:04,096 | INFO | bookings.webhook_services | Razorpay webhook processed successfully: event=payment.captured, event_id=event_captured_1
+2026-12-04 09:31:04,156 | INFO | bookings.tasks | Generated 1 tickets for booking 117 via outbox
+2026-12-04 09:31:04,188 | INFO | celery.app.trace | Task bookings.tasks.send_booking_confirmation_email_task[e6e489c1-d317-4a6c-bc5b-4032c96183d1] succeeded in 0.0254760000098031s: {'status': 'not_sent', 'booking_id': 117}
+2026-12-04 09:31:04,190 | INFO | celery.app.trace | Task bookings.tasks.fulfill_confirmed_booking[8528df75-daf7-4920-a6e5-90e33fd7e3bb] succeeded in 0.07587970000167843s: {'status': 'fulfilled', 'booking_id': 117}
+2026-12-04 09:31:04,191 | INFO | celery.app.trace | Task bookings.tasks.dispatch_pending_outbox_events[07251976-386b-4957-b051-da54e82db2b9] succeeded in 0.08506620000116527s: {'dispatched': 1}
+2026-12-04 09:31:04,215 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:31:04,215 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:31:04,216 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.captured
+2026-12-04 09:31:04,224 | WARNING | bookings.webhook_services | Webhook payment amount or currency mismatch for booking 118
+2026-12-04 09:31:04,226 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:31:04,260 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:31:04,261 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:31:04,261 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.captured
+2026-12-04 09:31:04,294 | INFO | bookings.webhook_services | Payment captured and booking 119 confirmed
+2026-12-04 09:31:04,294 | INFO | bookings.webhook_services | Payment captured for booking 119; fulfillment will be handled asynchronously via outbox.
+2026-12-04 09:31:04,296 | INFO | bookings.webhook_services | Razorpay webhook processed successfully: event=payment.captured, event_id=event_duplicate_1
+2026-12-04 09:31:04,298 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:31:04,299 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:31:04,299 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.captured
+2026-12-04 09:31:04,305 | INFO | bookings.webhook_services | Duplicate webhook event ignored: event_duplicate_1
+2026-12-04 09:31:04,328 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:31:04,328 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:31:04,328 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.captured
+2026-12-04 09:31:04,359 | INFO | bookings.webhook_services | Payment captured and booking 120 confirmed
+2026-12-04 09:31:04,360 | INFO | bookings.webhook_services | Payment captured for booking 120; fulfillment will be handled asynchronously via outbox.
+2026-12-04 09:31:04,363 | INFO | bookings.webhook_services | Razorpay webhook processed successfully: event=payment.captured, event_id=event_success_1
+2026-12-04 09:31:04,364 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:31:04,365 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:31:04,365 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:31:04,371 | WARNING | bookings.webhook_services | Delayed payment failure ignored for successful booking 120
+2026-12-04 09:31:04,396 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:31:04,397 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:31:04,397 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.failed
+2026-12-04 09:31:04,405 | WARNING | bookings.webhook_services | Payment failed for booking 121
+2026-12-04 09:31:04,408 | INFO | bookings.webhook_services | Razorpay webhook processed successfully: event=payment.failed, event_id=event_failed_1
+2026-12-04 09:31:04,434 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:31:04,435 | ERROR | bookings.webhook_services | Razorpay webhook signature verification failed
+Traceback (most recent call last):
+  File "D:\Github_Repos\TicketFlow\bookings\webhook_services.py", line 74, in process_razorpay_webhook
+    verify_webhook_signature(
+    ~~~~~~~~~~~~~~~~~~~~~~~~^
+        payload=payload,
+        ^^^^^^^^^^^^^^^^
+        signature=signature,
+        ^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "D:\Github_Repos\TicketFlow\bookings\webhook_services.py", line 35, in verify_webhook_signature
+    raise ValidationError("Invalid webhook signature.")
+rest_framework.exceptions.ValidationError: [ErrorDetail(string='Invalid webhook signature.', code='invalid')]
+2026-12-04 09:31:04,438 | WARNING | django.request | Bad Request: /api/bookings/payments/webhook/
+2026-12-04 09:31:04,487 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:31:04,487 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:31:04,487 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.captured
+2026-12-04 09:31:04,513 | WARNING | bookings.webhook_services | Queued refund for late captured payment on expired booking 123
+2026-12-04 09:31:04,540 | INFO | bookings.webhook_services | Razorpay webhook received
+2026-12-04 09:31:04,540 | INFO | bookings.webhook_services | Razorpay webhook signature verified
+2026-12-04 09:31:04,540 | INFO | bookings.webhook_services | Processing Razorpay webhook event: payment.captured
+2026-12-04 09:31:04,569 | ERROR | ticketflow | Unhandled API exception (RuntimeError)
+2026-12-04 09:31:04,570 | ERROR | django.request | Internal Server Error: /api/bookings/payments/webhook/
+2026-12-04 09:31:04,861 | WARNING | django.request | Not Found: /api/events/75/
+2026-12-04 09:31:05,041 | WARNING | django.request | Bad Request: /api/events/
+2026-12-04 09:31:05,238 | WARNING | django.request | Too Many Requests: /api/events/
+2026-12-04 09:31:05,361 | WARNING | django.request | Too Many Requests: /api/events/100/seats/
+2026-12-04 09:31:05,397 | WARNING | django.request | Bad Request: /api/events/
+2026-12-04 09:31:05,526 | WARNING | ticketflow | Cache read for version key ticketflow:event-list:version unavailable: Redis unavailable
+2026-12-04 09:31:05,618 | WARNING | django.request | Bad Request: /api/events/
+2026-12-04 09:31:05,796 | WARNING | django.request | Not Found: /api/events/118/seats/
+2026-12-04 09:31:05,945 | WARNING | django.request | Forbidden: /api/venues/
+2026-12-04 09:31:05,948 | WARNING | django.request | Forbidden: /api/venues/87/
+2026-12-04 09:31:05,950 | WARNING | django.request | Forbidden: /api/venues/87/
+2026-12-04 09:31:05,960 | WARNING | django.request | Forbidden: /api/venue-spaces/
+2026-12-04 09:31:05,962 | WARNING | django.request | Forbidden: /api/venue-spaces/2/
+2026-12-04 09:31:05,963 | WARNING | django.request | Forbidden: /api/venue-spaces/2/
+2026-12-04 09:31:05,968 | WARNING | django.request | Forbidden: /api/venues/
+2026-12-04 09:31:05,970 | WARNING | django.request | Forbidden: /api/venues/87/
+2026-12-04 09:31:05,971 | WARNING | django.request | Forbidden: /api/venues/87/
+2026-12-04 09:31:05,972 | WARNING | django.request | Forbidden: /api/venue-spaces/
+2026-12-04 09:31:05,973 | WARNING | django.request | Forbidden: /api/venue-spaces/
+2026-12-04 09:31:05,974 | WARNING | django.request | Forbidden: /api/venue-spaces/2/
+2026-12-04 09:31:05,976 | WARNING | django.request | Forbidden: /api/venue-spaces/2/
+2026-12-04 09:31:06,111 | WARNING | django.request | Not Found: /api/events/124/sessions/
+2026-12-04 09:31:08,193 | WARNING | django.request | Forbidden: /api/admin/events/
+2026-12-04 09:31:10,245 | WARNING | django.request | Forbidden: /api/admin/bookings/
+2026-12-04 09:31:10,247 | WARNING | django.request | Forbidden: /api/admin/tickets/
+2026-12-04 09:31:22,116 | WARNING | django.request | Forbidden: /api/admin/dashboard/stats/
+2026-12-04 09:31:24,274 | WARNING | django.request | Forbidden: /api/admin/dashboard/stats/
+2026-12-04 09:31:27,358 | WARNING | django.request | Not Found: /api/tickets/check-in/
+2026-12-04 09:31:28,164 | WARNING | django.request | Not Found: /api/tickets/check-in/
+2026-12-04 09:31:28,814 | WARNING | django.request | Not Found: /api/tickets/check-in/
+2026-12-04 09:31:29,623 | WARNING | django.request | Not Found: /api/tickets/check-in/
+2026-12-04 09:31:42,789 | WARNING | django.request | Forbidden: /api/organizer/apply/
+2026-12-04 09:31:43,022 | WARNING | django.request | Bad Request: /api/organizer/apply/
+2026-12-04 09:31:43,314 | WARNING | django.request | Bad Request: /api/organizer/apply/
+2026-12-04 09:31:43,572 | WARNING | django.request | Bad Request: /api/organizer/apply/
+2026-12-04 09:31:43,578 | WARNING | django.request | Unauthorized: /api/organizer/apply/
+2026-12-04 09:31:44,852 | WARNING | django.request | Forbidden: /api/admin/organizer-applications/
+2026-12-04 09:31:46,446 | WARNING | django.request | Bad Request: /api/admin/organizer-applications/12/approve/
+2026-12-04 09:31:46,929 | WARNING | django.request | Forbidden: /api/admin/organizer-applications/13/approve/
+2026-12-04 09:31:47,981 | WARNING | django.request | Bad Request: /api/admin/organizer-applications/15/reject/
+2026-12-04 09:31:48,579 | WARNING | django.request | Bad Request: /api/events/142/staff/invite/
+2026-12-04 09:31:49,142 | WARNING | django.request | Forbidden: /api/events/143/staff/invite/
+2026-12-04 09:31:50,567 | WARNING | django.request | Bad Request: /api/staff/accept-invite/
+2026-12-04 09:31:51,886 | WARNING | django.request | Bad Request: /api/staff/accept-invite/
+2026-12-04 09:31:52,537 | WARNING | django.request | Forbidden: /api/staff/accept-invite/
+2026-12-04 09:31:53,188 | WARNING | django.request | Bad Request: /api/staff/accept-invite/
+2026-12-04 09:31:55,221 | WARNING | django.request | Forbidden: /api/events/150/staff/
+2026-12-04 09:31:58,008 | WARNING | django.request | Bad Request: /api/events/153/staff/20/revoke/
+2026-12-04 09:31:59,459 | WARNING | django.request | Forbidden: /api/events/154/staff/21/revoke/
+2026-12-04 09:32:05,090 | INFO | bookings.ticket_services | Ticket TKT-116-129 checked in successfully for booking 129
+2026-12-04 09:32:05,112 | WARNING | bookings.ticket_services | Duplicate check-in attempt for ticket TKT-116-129
+2026-12-04 09:32:07,144 | INFO | bookings.ticket_services | Ticket TKT-117-130 checked in successfully for booking 130
+2026-12-04 09:32:07,165 | WARNING | bookings.ticket_services | Duplicate check-in attempt for ticket TKT-117-130
+2026-12-04 09:32:09,371 | INFO | bookings.ticket_services | Ticket TKT-118-131 checked in successfully for booking 131
+2026-12-04 09:32:09,390 | WARNING | bookings.ticket_services | Duplicate check-in attempt for ticket TKT-118-131
+2026-12-04 09:32:11,477 | INFO | bookings.ticket_services | Ticket TKT-119-132 checked in successfully for booking 132
+2026-12-04 09:32:13,531 | INFO | bookings.ticket_services | Ticket TKT-120-133 checked in successfully for booking 133
+2026-12-04 09:32:16,602 | INFO | bookings.ticket_services | Ticket TKT-121-134 checked in successfully for booking 134
+2026-12-04 09:32:21,320 | INFO | bookings.ticket_services | Ticket TKT-124-137 checked in successfully for booking 137
+2026-12-04 09:32:24,670 | WARNING | bookings.ticket_services | Check-in rejected: staff user staff_user not assigned to event 169
+2026-12-04 09:32:26,667 | WARNING | bookings.ticket_services | Check-in rejected: booking 139 is not confirmed
+2026-12-04 09:32:28,783 | WARNING | bookings.ticket_services | Check-in rejected: payment not completed for booking 140
+2026-12-04 09:32:30,872 | WARNING | bookings.ticket_services | Check-in rejected: ticket TKT-128-141 is cancelled
+2026-12-04 09:32:32,307 | WARNING | django.request | Forbidden: /api/admin/dashboard/stats/
+2026-12-04 09:32:40,463 | WARNING | django.request | Forbidden: /api/admin/audit-log/
+2026-12-04 09:32:47,945 | INFO | bookings.ticket_services | Ticket TKT-CONCURRENT-1 checked in successfully for booking 1
+2026-12-04 09:32:47,955 | WARNING | bookings.ticket_services | Duplicate check-in attempt for ticket TKT-CONCURRENT-1
+2026-12-04 09:32:52,584 | INFO | ticketflow | Seat hold created: booking_id=1 event_id=1 seat_count=1
+2026-12-04 09:32:54,460 | INFO | ticketflow | Seat hold created: booking_id=2 event_id=4 seat_count=1
+2026-12-04 09:32:54,495 | INFO | ticketflow | Booking status changed: booking_id=2 from=held to=expired
+2026-12-04 09:32:54,495 | INFO | ticketflow | Expired stale holds: count=1 event_count=1
+2026-12-04 09:32:55,376 | INFO | ticketflow | Seat hold created: booking_id=3 event_id=5 seat_count=1
+2026-12-04 09:32:55,418 | INFO | ticketflow | Booking status changed: booking_id=3 from=held to=expired
+2026-12-04 09:32:58,218 | INFO | ticketflow | Seat hold created: booking_id=6 event_id=8 seat_count=1
+2026-12-04 09:32:59,032 | WARNING | ticketflow | Cache invalidation for version key ticketflow:event-list:version unavailable: Redis unavailable
+2026-12-04 09:33:14,876 | ERROR | ticketflow | Unhandled API exception (RuntimeError)
+2026-12-04 09:33:14,885 | WARNING | ticketflow | Cache read for response key first unavailable: Redis unavailable
+2026-12-04 09:33:14,886 | WARNING | ticketflow | Cache read for response key after-cooldown unavailable: Redis unavailable
+2026-12-04 09:33:14,895 | WARNING | ticketflow | Rate-limit cache unavailable: Redis unavailable
+2026-12-04 09:33:14,897 | WARNING | ticketflow | Rate-limit cache unavailable: Redis unavailable
+2026-12-04 09:36:20,805 | INFO | django.utils.autoreload | Watching for file changes with StatReloader
+2026-12-04 09:55:14,886 | INFO | django.utils.autoreload | Watching for file changes with StatReloader
+2026-12-04 09:57:52,379 | WARNING | django.request | Bad Request: /api/organizer/events/create/
+2026-12-04 10:01:07,967 | WARNING | django.request | Bad Request: /api/organizer/events/create/

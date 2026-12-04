@@ -86,14 +86,14 @@ class Migration(migrations.Migration):
             model_name='sessionbookingitem',
             index=models.Index(
                 fields=['booking', 'created_at'],
-                name='sessionbookingitem_booking_created_idx',
+                name='sbi_booking_created_idx',
             ),
         ),
         migrations.AddIndex(
             model_name='sessionbookingitem',
             index=models.Index(
                 fields=['session_seat', 'booking'],
-                name='sessionbookingitem_seat_booking_idx',
+                name='sbi_seat_booking_idx',
             ),
         ),
     ]

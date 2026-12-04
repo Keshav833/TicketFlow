@@ -93,7 +93,7 @@ class PaymentReconciliationAttemptSerializer(serializers.ModelSerializer):
 # Returns booking details with nested items
 class BookingSerializer(serializers.ModelSerializer):
     items = BookingItemSerializer(many=True, read_only=True)
-    session_items = SessionBookingItemSerializer(many=True, read_only=True)
+    # session_items = SessionBookingItemSerializer(many=True, read_only=True)
     hold_expires_at = serializers.SerializerMethodField()
     cancellation = BookingCancellationSerializer(read_only=True)
     refunds = RefundSerializer(many=True, read_only=True)
@@ -127,7 +127,7 @@ class BookingSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
             "items",
-            "session_items",
+            # "session_items",
             "hold_expires_at",
             "cancellation",
             "refunds",
