@@ -1,4 +1,4 @@
-asgiref==3.12.1
+﻿asgiref==3.12.1
 certifi==2026.10.19
 charset-normalizer==3.5.2
 colorama==0.4.6
@@ -29,3 +29,5 @@ sqlparse==0.6.0
 tzdata==2026.5
 urllib3==2.8.0
 reportlab==4.0.7
+gunicorn==21.2.0
+gunicorn==21.2.0

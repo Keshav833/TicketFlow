@@ -43786,3 +43786,6 @@ Traceback (most recent call last):
   File "/usr/local/lib/python3.14/site-packages/django/http/request.py", line 210, in get_host
     raise DisallowedHost(msg)
 django.core.exceptions.DisallowedHost: Invalid HTTP_HOST header: 'bulk-dweller-sediment.ngrok-free.dev'. You may need to add 'bulk-dweller-sediment.ngrok-free.dev' to ALLOWED_HOSTS.
+2026-12-06 16:29:02,879 | INFO | django.utils.autoreload | Watching for file changes with StatReloader
+2026-12-06 16:41:12,755 | INFO | django.utils.autoreload | Watching for file changes with StatReloader
+2026-12-06 16:41:23,909 | INFO | django.utils.autoreload | Watching for file changes with StatReloader
