@@ -29,9 +29,6 @@ COPY --chown=app:app . .
 # Make start.sh executable
 RUN chmod +x start.sh
 
-# Collect static files during build with a dummy SECRET_KEY
-RUN SECRET_KEY=dummy-build-key python manage.py collectstatic --noinput || true
-
 USER app
 
 EXPOSE 8000

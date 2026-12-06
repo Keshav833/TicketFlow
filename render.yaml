@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: ticketflow
+    runtime: docker
+    plan: free
+    
+    # Health check
+    healthCheckPath: /api/health/
+    
+    # Environment variables (set these in Render dashboard instead)
+    # envVars:
+    #   - key: DJANGO_DEBUG
+    #     value: "false"
+    
+    # Build configuration
+    dockerfilePath: ./Dockerfile
+    
+    # Note: Dockerfile CMD will be used automatically
+    # Ensure start.sh is executable and DATABASE_URL is set in environment variables
