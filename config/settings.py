@@ -15,6 +15,7 @@ import os
 import sys
 from urllib.parse import urlsplit, urlunsplit
 
+import dj_database_url
 from dotenv import load_dotenv
 
 from pathlib import Path
@@ -41,13 +42,13 @@ def _env_bool(name, default):
     return value.lower() in {"1", "true", "yes", "on"}
 
 
-DEBUG = _env_bool("DJANGO_DEBUG", True)
+DEBUG = _env_bool("DJANGO_DEBUG", False)
 THROTTLE_ENABLED = _env_bool("THROTTLE_ENABLED", True)
 ALLOWED_HOSTS = [
     host.strip()
     for host in os.getenv(
         "DJANGO_ALLOWED_HOSTS",
-        "localhost,127.0.0.1" if DEBUG else "",
+        "localhost,127.0.0.1,.onrender.com" if DEBUG else ".onrender.com",
     ).split(",")
     if host.strip()
 ]
@@ -85,6 +86,7 @@ TIME_ZONE = "Asia/Kolkata"
 # Redis connection details are shared, while each feature uses a separate DB.
 REDIS_URL = os.getenv("REDIS_URL", "redis://127.0.0.1:6379/1")
 _redis_parts = urlsplit(REDIS_URL)
+_is_redis_tls = REDIS_URL.startswith("rediss://")
 
 
 def _redis_database_url(database):
@@ -103,6 +105,15 @@ CELERY_RESULT_BACKEND = os.getenv(
     "CELERY_RESULT_BACKEND",
     _redis_database_url(2),
 )
+
+# TLS/SSL support for Upstash Redis (rediss://)
+if _is_redis_tls:
+    CELERY_BROKER_USE_SSL = {
+        "ssl_cert_reqs": "none",
+    }
+    CELERY_REDIS_BACKEND_USE_SSL = {
+        "ssl_cert_reqs": "none",
+    }
 
 IS_RUNNING_TESTS = "pytest" in sys.argv[0] or "test" in sys.argv
 CELERY_TASK_ALWAYS_EAGER = (
@@ -139,6 +150,7 @@ CACHES = {
             ),
             "socket_timeout": float(os.getenv("REDIS_CACHE_TIMEOUT", "0.2")),
             "max_connections": int(os.getenv("REDIS_CACHE_MAX_CONNECTIONS", "100")),
+            **({"ssl_cert_reqs": None} if _is_redis_tls else {}),
         },
     },
 }
@@ -283,17 +295,28 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": os.getenv("DB_NAME"),
-        "USER": os.getenv("DB_USER"),
-        "PASSWORD": os.getenv("DB_PASSWORD"),
-        "HOST": os.getenv("DB_HOST"),
-        "PORT": os.getenv("DB_PORT", "5432"),
-        "CONN_MAX_AGE": int(os.getenv("CONN_MAX_AGE", "60")),
+if os.getenv("DATABASE_URL"):
+    DATABASES = {
+        "default": dj_database_url.config(
+            default=os.getenv("DATABASE_URL"),
+            conn_max_age=600,
+            conn_health_checks=True,
+            ssl_require=True,
+        )
     }
-}
+else:
+    # Fallback to local PostgreSQL for development
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": os.getenv("DB_NAME", "ticketflow"),
+            "USER": os.getenv("DB_USER", "postgres"),
+            "PASSWORD": os.getenv("DB_PASSWORD", ""),
+            "HOST": os.getenv("DB_HOST", "localhost"),
+            "PORT": os.getenv("DB_PORT", "5432"),
+            "CONN_MAX_AGE": int(os.getenv("CONN_MAX_AGE", "60")),
+        }
+    }
 
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
