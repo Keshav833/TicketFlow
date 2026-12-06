@@ -48,7 +48,7 @@ ALLOWED_HOSTS = [
     host.strip()
     for host in os.getenv(
         "DJANGO_ALLOWED_HOSTS",
-        "localhost,127.0.0.1,.onrender.com" if DEBUG else ".onrender.com",
+        "localhost,127.0.0.1,ticketflow-lxlh.onrender.com" if DEBUG else "ticketflow-lxlh.onrender.com",
     ).split(",")
     if host.strip()
 ]
@@ -168,6 +168,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
 
+    'corsheaders',
     'rest_framework',
     "rest_framework_simplejwt.token_blacklist",
     "django_filters",
@@ -184,6 +185,7 @@ AUTH_USER_MODEL = "users.User"
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -448,3 +450,29 @@ LOGGING = {
 TICKETFLOW_CANCELLATION_CUTOFF_HOURS = int(
     os.getenv("TICKETFLOW_CANCELLATION_CUTOFF_HOURS", "2")
 )
+
+# CORS Configuration for Vercel Frontend
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:5173",  # Vite dev server
+    "http://localhost:3000",  # Alt dev server
+    "https://*.vercel.app",  # Vercel preview deployments
+]
+
+# Allow origins from environment variable for production
+_cors_origins_env = os.getenv("CORS_ALLOWED_ORIGINS", "").strip()
+if _cors_origins_env:
+    CORS_ALLOWED_ORIGINS.extend([origin.strip() for origin in _cors_origins_env.split(",")])
+
+# CORS settings
+CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_HEADERS = [
+    "accept",
+    "accept-encoding",
+    "authorization",
+    "content-type",
+    "dnt",
+    "origin",
+    "user-agent",
+    "x-csrftoken",
+    "x-requested-with",
+]
