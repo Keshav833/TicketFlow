@@ -1,0 +1,130 @@
+name: ticketflow
+
+# Shared settings for web, celery_worker and celery_beat
+x-app: &app
+  build:
+    context: .
+    dockerfile: Dockerfile.production
+  image: ticketflow-app:prod
+  restart: unless-stopped
+  env_file: .env.production
+  environment:
+    DB_HOST: db
+    DB_PORT: "5432"
+    REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
+    CELERY_BROKER_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+    CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD}@redis:6379/2
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  volumes:
+    - logs_data:/app/logs
+    - media_data:/app/media
+  networks:
+    - ticketflow
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - ticketflow
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # volatile-lru: only evicts keys that have a TTL (cache entries),
+    # so queued Celery tasks are never thrown away under memory pressure.
+    command:
+      - redis-server
+      - --requirepass
+      - ${REDIS_PASSWORD}
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - volatile-lru
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - ticketflow
+
+  web:
+    <<: *app
+    ports:
+      - "127.0.0.1:8000:8000"   # loopback only; handy for testing, not public
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 3)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  celery_worker:
+    <<: *app
+    command: ["celery", "-A", "config", "worker", "-l", "info", "-c", "2"]
+
+  celery_beat:
+    <<: *app
+    command: ["celery", "-A", "config", "beat", "-l", "info", "-s", "/tmp/celerybeat-schedule"]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      CADDY_EMAIL: ${CADDY_EMAIL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - media_data:/srv/media:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - ticketflow
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  ticketflow:
+
+volumes:
+  postgres_data:
+  redis_data:
+  media_data:
+  logs_data:
+  caddy_data:
+  caddy_config:

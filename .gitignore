@@ -1,20 +1,441 @@
+# ============================================================================
+# PYTHON & DJANGO
+# ============================================================================
+
+# Virtual environments
 venv/
+env/
+ENV/
+.venv
+*.venv
+
+# Python cache
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+*.eggs/
+dist/
+build/
 
-.env
-
+# Django
+*.log
+local_settings.py
+/staticfiles/
+/static/collected/
 db.sqlite3
+db.sqlite3-journal
 
+# Testing
 .pytest_cache/
 .coverage
+.coverage.*
 htmlcov/
+.tox/
+.hypothesis/
+*.cover
+.pytest_cache
+
+# Celery
+celerybeat-schedule
+celerybeat.pid
+
+# ============================================================================
+# FRONTEND & NODE
+# ============================================================================
+
+# Node modules
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Build outputs
+frontend/dist/
+frontend/build/
+
+# Environment files
+.env.local
+.env.*.local
+
+# IDE artifacts
+.vite-temp/
+*.swp
+*.swo
+
+# ============================================================================
+# ENVIRONMENT & SECRETS
+# ============================================================================
+
+# Environment variables (DO NOT COMMIT CREDENTIALS)
+.env
+.env.local
+.env.*.local
+.env.production.local
+
+# Secrets and credentials
+*.key
+*.pem
+*.pfx
+*.jks
+**/secrets/
+**/.secrets/
+
+# ============================================================================
+# IDE & EDITOR
+# ============================================================================
+
+# VS Code
+.vscode/
+*.code-workspace
+.vscode-settings.json
+
+# PyCharm / IntelliJ
+.idea/
+*.iml
+*.iws
+*.ipr
+.DS_Store
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Vim
+*.swp
+*.swo
+*~
+.vim/
+
+# Emacs
+*~
+\#*\#
+.\#*
+
+# Nano
+.nano_history
+
+# ============================================================================
+# OS & SYSTEM
+# ============================================================================
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Windows
+Thumbs.db
+thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+.ENV
+
+# Linux
+.directory
+.Trash-*
+
+# ============================================================================
+# DOCKER
+# ============================================================================
+
+# Docker volumes
+postgres_data/
+redis_data/
+media_data/
+celerybeat_data/
+
+# Docker build cache
+.docker/
+docker.env
+
+# ============================================================================
+# LOGS & TEMPORARY FILES
+# ============================================================================
+
+# Log files
+*.log
+logs/
+*.log.*
+debug.log
+error.log
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+.tmp/
+
+# OS temp files
+.DS_Store
+Thumbs.db
+*.temp
+
+# ============================================================================
+# MEDIA & UPLOADS
+# ============================================================================
+
+# User uploaded files
+/media/
+/media_data/
+/uploads/
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.webp
+*.pdf
+uploads/
+
+# Generated files
+/tickets/
+/pdfs/
+*.pdf
+
+# ============================================================================
+# TEST & LOAD TEST ARTIFACTS
+# ============================================================================
+
+# Test coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+coverage.xml
+*.cover
+
+# Load test results
+/loadtest-results/
+*.csv
+load-test-*.json
+
+# Test databases
+test_db.sqlite3
+test_db.sqlite3-journal
+
+# ============================================================================
+# CELERY & BACKGROUND JOBS
+# ============================================================================
+
+# Celery beat schedule
+celerybeat-schedule
+celerybeat.pid
+
+# Task queue
+*.rdb
+
+# ============================================================================
+# PYTHON SPECIFIC
+# ============================================================================
+
+# Pip
+pip-log.txt
+pip-delete-this-directory.txt
+.Python
+downloads/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+
+# Poetry
+poetry.lock
+pyproject.lock
+
+# Pipenv
+Pipfile.lock
+.pipenv/
+
+# PDM
+.pdm.toml
+.pdm-python
+.pdm-build/
+
+# setuptools
+setup.py
+setup.cfg
+
+# MANIFEST files
+MANIFEST
+*.egg
+
+# ============================================================================
+# VSCODE SPECIFIC
+# ============================================================================
+
+.vscode/
+.vscode/settings.json
+.vscode/extensions/
+.vscode/launch.json
+.vscode/tasks.json
+
+# ============================================================================
+# INTELLIJ / PYCHARM SPECIFIC
+# ============================================================================
 
 .idea/
-.vscode/
+*.iml
+*.iws
+*.ipr
+.gradle/
+out/
 
+# ============================================================================
+# CI/CD & GITHUB
+# ============================================================================
+
+# GitHub Actions
+.github/workflows/*.log
+.github/actions/*/node_modules/
+
+# GitLab CI
+.gitlab-ci.yml.local
+
+# Jenkins
+.jenkins/
+
+# ============================================================================
+# BUILD & DISTRIBUTION
+# ============================================================================
+
+# Build directories
+build/
+dist/
+eggs/
+*.egg-info/
+*.whl
+*.tar.gz
+*.zip
+
+# Frontend builds
+frontend/dist/
+frontend/build/
+.next/
+out/
+
+# ============================================================================
+# DATABASE & BACKUPS
+# ============================================================================
+
+# SQLite
+*.sqlite
+*.sqlite3
+*.db
+
+# Backups
+*.bak
+*.backup
+*.sql
+*.sql.zip
+
+# Database dumps
+dump.sql
+*.pgdump
+
+# ============================================================================
+# CACHE FILES
+# ============================================================================
+
+# Python cache
+.cache/
+.pytest_cache/
+.mypy_cache/
+.pylint.d/
+*.pytype
+
+# Node cache
+.npm/
+.node_cache/
+
+# Redis
+dump.rdb
+appendonly.aof
+
+# ============================================================================
+# VSCODE WORKSPACE SETTINGS
+# ============================================================================
+
+workspace.code-workspace
+*.code-workspace
+
+# ============================================================================
+# MISCELLANEOUS
+# ============================================================================
+
+# Project files that might appear on GitHub desktop
 .DS_Store
-test.js
+.AppleDouble
+.LSOverride
 
-/media/
-/loadtest-results/
+# Thumbnails
+._*
+
+# Files that might appear in the root of a volume
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+
+# Directories potentially created on remote AFP share
+.AppleDB
+.AppleDesktop
+Network Trash Folder
+Temporary Items
+.aird
+
+# ============================================================================
+# DEVELOPMENT TOOLS
+# ============================================================================
+
+# Local development
+.local/
+.venv/
+venv/
+ENV/
+.env
+
+# Docker development
+.docker/
+docker-compose.override.yml.local
+
+# Testing
+.coverage/
+.pytest_cache/
+htmlcov/
+
+# ============================================================================
+# DO NOT IGNORE (Whitelist)
+# ============================================================================
+
+# Keep these files/folders tracked in git
+!.gitkeep
+!.env.example
+!.github/
+!.kiro/
+!docker-compose.yml
+!Dockerfile
+!requirements.txt
+!pytest.ini
+!setup.cfg
+!.gitignore
+.env.production
+staticfiles/
