@@ -19,3 +19,4 @@ loadtest
 *.md
 docker-compose*.yml
 Dockerfile*
+frontend/
