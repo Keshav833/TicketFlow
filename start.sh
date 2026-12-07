@@ -1,21 +1,33 @@
+
 #!/usr/bin/env bash
+
 set -o errexit
 
 echo "Starting TicketFlow..."
 
-# Run database migrations if DATABASE_URL is set
-if [ -n "$DATABASE_URL" ]; then
-  echo "Running database migrations..."
-  python manage.py migrate --noinput
-else
-  echo "Warning: DATABASE_URL not set, skipping migrations"
+# Check database configuration
+echo "Checking database configuration..."
+
+if [ -z "$DATABASE_URL" ]; then
+    echo "ERROR: DATABASE_URL is missing!"
+    exit 1
 fi
+
+echo "DATABASE_URL is configured."
+
+# Run database migrations
+echo "Running database migrations..."
+python manage.py migrate --noinput
+
+# Verify applied bookings migrations
+echo "Checking applied bookings migrations..."
+python manage.py showmigrations bookings
 
 # Collect static files
 echo "Collecting static files..."
 python manage.py collectstatic --noinput
 
-# Start Celery worker in the background with low memory settings
+# Start Celery worker in the background
 echo "Starting Celery worker..."
 celery -A config worker \
   --loglevel=info \
