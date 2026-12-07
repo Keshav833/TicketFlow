@@ -416,11 +416,43 @@ ENV/
 # Docker development
 .docker/
 docker-compose.override.yml.local
+docker-compose.override.yml
 
 # Testing
 .coverage/
 .pytest_cache/
 htmlcov/
+
+# ============================================================================
+# TEMPORARY & DOCUMENTATION FILES (NOT FOR REPO)
+# ============================================================================
+
+# Temporary documentation files
+BOOKING_CONFIRMATION_FLOW.md
+COMPLETION_SUMMARY.txt
+CURRENT_STATUS.md
+DEPLOYMENT_GUIDE.md
+DEPLOYMENT_INDEX.md
+DEPLOYMENT_SUMMARY.txt
+EMAIL_CODE_REFERENCE.md
+FINAL_REPORT.md
+GITIGNORE_ADDED.md
+GITIGNORE_SUMMARY.txt
+POST_DEPLOYMENT_CHECKLIST.md
+PRODUCTION_READY_SUMMARY.md
+PUSH_AND_DEPLOY.md
+QUICK_FIX_CHECKLIST.md
+QUICK_START.md
+RENDER_DEPLOYMENT_FIX.md
+WHY_IT_FAILED.md
+
+# Temporary test files
+check_qr_status.py
+test_qr_pdf.py
+
+# Local Kiro specs and temporary files
+.kiro/specs/
+.ua/
 
 # ============================================================================
 # DO NOT IGNORE (Whitelist)
@@ -430,7 +462,8 @@ htmlcov/
 !.gitkeep
 !.env.example
 !.github/
-!.kiro/
+!.kiro/hooks/
+!.kiro/steering/
 !docker-compose.yml
 !Dockerfile
 !requirements.txt

@@ -103,7 +103,7 @@ def _redis_database_url(database):
 CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", _redis_database_url(0))
 CELERY_RESULT_BACKEND = os.getenv(
     "CELERY_RESULT_BACKEND",
-    _redis_database_url(2),
+    _redis_database_url(0),
 )
 
 # TLS/SSL support for Upstash Redis (rediss://)
