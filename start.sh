@@ -15,13 +15,28 @@ fi
 
 echo "DATABASE_URL is configured."
 
-# Run database migrations
-echo "Running database migrations..."
-python manage.py migrate --noinput
 
-# Verify applied bookings migrations
-echo "Checking applied bookings migrations..."
-python manage.py showmigrations bookings
+# Database migration diagnostics
+echo "=================================="
+echo "CHECKING DATABASE MIGRATIONS"
+echo "=================================="
+
+echo "Step 1: Current bookings migration status"
+python manage.py showmigrations bookings --verbosity 2
+
+echo "Step 2: Checking pending migrations"
+python manage.py migrate --plan
+
+echo "Step 3: Applying migrations"
+python manage.py migrate --noinput --verbosity 2
+
+echo "Step 4: Verifying migrations after application"
+python manage.py showmigrations bookings --verbosity 2
+
+echo "=================================="
+echo "DATABASE MIGRATION CHECK COMPLETED"
+echo "=================================="
+
 
 # Collect static files
 echo "Collecting static files..."
