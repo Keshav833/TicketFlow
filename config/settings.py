@@ -456,6 +456,7 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",  # Vite dev server
     "http://localhost:3000",  # Alt dev server
     "https://*.vercel.app",  # Vercel preview deployments
+    "https://ticket-flow-lac.vercel.app",  # Production frontend
 ]
 
 # Allow origins from environment variable for production
