@@ -41,10 +41,13 @@ services:
       REDIS_URL: redis://redis:6379
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/1
-    command:
-      - sh
-      - -c
-      - python manage.py migrate --noinput && exec python manage.py runserver 0.0.0.0:8000 --noreload
+    command: >
+      gunicorn config.wsgi:application
+      --bind 0.0.0.0:8000
+      --workers 2
+      --timeout 60
+      --access-logfile -
+      --error-logfile -
     ports:
       - "8000:8000"
     volumes:
@@ -56,19 +59,11 @@ services:
       redis:
         condition: service_healthy
     healthcheck:
-      test:
-        - CMD
-        - python
-        - -c
-        - >-
-          import os; os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings');
-          import django; django.setup(); from django.db import connection;
-          connection.ensure_connection(); import urllib.request;
-          urllib.request.urlopen('http://127.0.0.1:8000/admin/login/', timeout=3).close()
-      interval: 15s
-      timeout: 5s
-      retries: 10
-      start_period: 30s
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/admin/login/', timeout=10)"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 40s
     restart: unless-stopped
 
   worker:
