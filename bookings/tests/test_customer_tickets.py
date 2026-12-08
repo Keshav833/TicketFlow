@@ -10,9 +10,16 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from bookings.models import Booking, BookingItem, Payment, Ticket
+from bookings.models import (
+    Booking,
+    BookingItem,
+    Payment,
+    SessionBookingItem,
+    SessionSeat,
+    Ticket,
+)
 from bookings.ticket_services import generate_ticket_qr
-from events.models import Event, EventSeat, Seat, TicketTier, Venue
+from events.models import Event, EventSeat, EventSession, EventStaff, Seat, TicketTier, Venue, VenueSpace
 
 
 User = get_user_model()
@@ -113,6 +120,70 @@ class CustomerTicketAPITests(TestCase):
             ticket.refresh_from_db()
         return booking, ticket
 
+    def make_session_ticket(
+        self,
+        *,
+        user=None,
+        with_qr=True,
+        booking_status=Booking.Status.CONFIRMED,
+        payment_status=Payment.Status.SUCCEEDED,
+    ):
+        user = self.owner if user is None else user
+        space = VenueSpace.objects.create(
+            venue=self.venue,
+            name=f"Hall {self.seat_number + 1}",
+            capacity=50,
+        )
+        self.seat_number += 1
+        seat = Seat.objects.create(
+            venue=self.venue,
+            space=space,
+            row="S",
+            number=self.seat_number,
+        )
+        session = EventSession.objects.create(
+            event=self.event,
+            space=space,
+            starts_at=self.event.starts_at,
+            ends_at=self.event.ends_at,
+        )
+        session_seat = SessionSeat.objects.create(
+            session=session,
+            seat=seat,
+            tier=self.tier,
+            status=SessionSeat.Status.SOLD,
+            price=Decimal("750.00"),
+        )
+        booking = Booking.objects.create(
+            user=user,
+            status=booking_status,
+            total_amount=Decimal("750.00"),
+        )
+        item = SessionBookingItem.objects.create(
+            booking=booking,
+            session_seat=session_seat,
+            price=Decimal("750.00"),
+            price_snapshot=Decimal("750.00"),
+        )
+        Payment.objects.create(
+            booking=booking,
+            provider="razorpay",
+            provider_order_id=f"order_s_{booking.id}",
+            provider_payment_id=f"pay_s_{booking.id}",
+            idempotency_key=f"booking_{booking.id}_razorpay_session",
+            status=payment_status,
+            amount=Decimal("750.00"),
+        )
+        ticket = Ticket.objects.create(
+            session_booking_item=item,
+            ticket_number=f"TKT-S{item.id}-{booking.id}",
+            status=Ticket.Status.ISSUED,
+        )
+        if with_qr:
+            generate_ticket_qr(ticket)
+            ticket.refresh_from_db()
+        return booking, ticket
+
     def test_authenticated_customer_lists_only_confirmed_paid_tickets(self):
         _, visible = self.make_ticket(with_qr=True)
         self.make_ticket(
@@ -201,13 +272,34 @@ class CustomerTicketAPITests(TestCase):
         self.assertEqual(response.content, stored)
         self.assertTrue(response.content.startswith(b"\x89PNG"))
 
-    def test_missing_qr_file_is_rejected(self):
+    def test_missing_qr_file_is_rebuilt_from_existing_token(self):
         _, ticket = self.make_ticket()
+        token = ticket.verification_token
+        ticket_count = Ticket.objects.count()
 
         response = self.client.get(reverse("customer-ticket-qr", args=[ticket.id]))
 
-        self.assertEqual(response.status_code, 404)
-        self.assertIn("QR image", response.data["message"])
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "image/png")
+        self.assertTrue(response.content.startswith(b"\x89PNG"))
+        ticket.refresh_from_db()
+        self.assertEqual(ticket.verification_token, token)
+        self.assertEqual(Ticket.objects.count(), ticket_count)
+        self.assertTrue(bool(ticket.qr_code))
+
+    def test_stale_qr_path_without_file_is_rebuilt(self):
+        _, ticket = self.make_ticket(with_qr=True)
+        token = ticket.verification_token
+        ticket.qr_code.delete(save=False)
+        ticket.qr_code = "tickets/qr_codes/missing-on-disk.png"
+        ticket.save(update_fields=["qr_code"])
+
+        response = self.client.get(reverse("customer-ticket-qr", args=[ticket.id]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.content.startswith(b"\x89PNG"))
+        ticket.refresh_from_db()
+        self.assertEqual(ticket.verification_token, token)
 
     def test_unsafe_qr_path_is_rejected(self):
         _, ticket = self.make_ticket()
@@ -369,3 +461,61 @@ class CustomerTicketAPITests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["count"], 2)
         self.assertLessEqual(len(queries), 3)
+
+    def test_session_ticket_exposes_booking_id_and_qr(self):
+        booking, ticket = self.make_session_ticket(with_qr=True)
+
+        detail = self.client.get(reverse("customer-ticket-detail", args=[ticket.id]))
+        qr = self.client.get(reverse("customer-ticket-qr", args=[ticket.id]))
+        listing = self.client.get(reverse("customer-ticket-list"))
+
+        self.assertEqual(detail.status_code, 200)
+        self.assertEqual(detail.data["booking_id"], booking.id)
+        self.assertEqual(detail.data["event_name"], self.event.name)
+        self.assertEqual(detail.data["seat_row"], "S")
+        self.assertTrue(detail.data["qr_available"])
+        self.assertIn(f"/api/tickets/{ticket.id}/qr/", detail.data["qr_code_url"])
+        self.assertEqual(qr.status_code, 200)
+        self.assertEqual(qr["Content-Type"], "image/png")
+        self.assertEqual(listing.data["results"][0]["booking_id"], booking.id)
+
+    def test_admin_can_retrieve_customer_qr_other_user_cannot(self):
+        _, ticket = self.make_ticket(with_qr=True)
+        admin = User.objects.create_user(
+            username="ticket_admin",
+            password="test-password-123",
+            role=User.Role.ADMIN,
+        )
+        staff = User.objects.create_user(
+            username="ticket_staff",
+            password="test-password-123",
+            role=User.Role.STAFF,
+        )
+        admin_client = APIClient()
+        admin_client.force_authenticate(user=admin)
+        staff_client = APIClient()
+        staff_client.force_authenticate(user=staff)
+
+        self.assertEqual(
+            admin_client.get(reverse("customer-ticket-qr", args=[ticket.id])).status_code,
+            200,
+        )
+        self.assertEqual(
+            staff_client.get(reverse("customer-ticket-qr", args=[ticket.id])).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.other_client.get(reverse("customer-ticket-qr", args=[ticket.id])).status_code,
+            404,
+        )
+
+        EventStaff.objects.create(
+            event=self.event,
+            user=staff,
+            email=staff.email,
+            status=EventStaff.Status.ACTIVE,
+        )
+        self.assertEqual(
+            staff_client.get(reverse("customer-ticket-qr", args=[ticket.id])).status_code,
+            200,
+        )

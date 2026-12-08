@@ -27,6 +27,7 @@ from .ticket_services import (
     check_in_ticket,
     customer_visible_tickets,
     read_stored_qr,
+    tickets_for_file_access,
 )
 from .models import Booking, Payment, Ticket
 
@@ -57,6 +58,10 @@ class BookingListView(generics.ListAPIView):
             .prefetch_related(
                 "items__event_seat__seat",
                 "items__event_seat__event",
+                "session_items__session_seat__session__event",
+                "session_items__session_seat__seat",
+                "session_holds__session_seat__session__event",
+                "session_holds__session_seat__seat",
                 "holds",
                 "refunds",
             )
@@ -76,6 +81,10 @@ class BookingDetailView(generics.RetrieveAPIView):
             .prefetch_related(
                 "items__event_seat__seat",
                 "items__event_seat__event",
+                "session_items__session_seat__session__event",
+                "session_items__session_seat__seat",
+                "session_holds__session_seat__session__event",
+                "session_holds__session_seat__seat",
                 "holds",
                 "refunds",
             )
@@ -312,6 +321,11 @@ class CustomerTicketDetailView(CustomerTicketAccessMixin, generics.RetrieveAPIVi
 
 
 class CustomerTicketFileView(CustomerTicketAccessMixin, generics.GenericAPIView):
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return Ticket.objects.none()
+        return tickets_for_file_access(self.request.user)
+
     def get_ticket(self):
         return self.get_object()
 

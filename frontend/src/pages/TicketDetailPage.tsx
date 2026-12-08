@@ -14,11 +14,12 @@ import { getApiErrorMessage } from '../api/client'
 import { ErrorState, LoadingState } from '../components/Feedback'
 import type { CustomerTicket } from '../types'
 import { formatDate, formatINR, formatTime } from '../utils/format'
+import { parsePositiveInt } from '../utils/ids'
 import { TicketStatusBadge } from './TicketPages'
 
 export function TicketDetailPage() {
   const { ticketId = '' } = useParams()
-  const id = Number(ticketId)
+  const id = parsePositiveInt(ticketId) ?? Number.NaN
   const [ticket, setTicket] = useState<CustomerTicket | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -42,7 +43,7 @@ export function TicketDetailPage() {
       .ticket(id)
       .then(({ data }) => {
         setTicket(data)
-        if (data.qr_available) {
+        if (data.qr_available || data.qr_code_available) {
           setQrLoading(true)
           setQrError(false)
           api
@@ -213,7 +214,7 @@ export function TicketDetailPage() {
                   <Maximize2 size={14} /> Enlarge QR
                 </button>
               </div>
-            ) : qrError || !ticket.qr_available ? (
+            ) : qrError || !(ticket.qr_available || ticket.qr_code_available) ? (
               <div className="pass-qr-fallback">
                 <QrCode size={48} className="qr-fallback-icon" />
                 <p>QR image unavailable</p>
@@ -248,9 +249,13 @@ export function TicketDetailPage() {
         <button type="button" className="button button-secondary" onClick={handlePrint}>
           <Printer size={16} /> Print ticket
         </button>
-        <Link to={`/my-bookings/${ticket.booking_id}`} className="button button-secondary">
-          View booking details
-        </Link>
+        {parsePositiveInt(ticket.booking_id) ? (
+          <Link to={`/my-bookings/${ticket.booking_id}`} className="button button-secondary">
+            View booking details
+          </Link>
+        ) : (
+          <p className="form-error" role="alert">Booking ID missing</p>
+        )}
       </div>
 
       {/* QR Modal for enlarged gate check-in view */}

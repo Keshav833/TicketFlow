@@ -392,6 +392,53 @@ describe('TicketFlow pages', () => {
     expect(api.bookings).toHaveBeenCalledWith({ params: { page: 1 } })
   })
 
+  it('navigates booking cards using id or booking_id and never uses undefined', async () => {
+    vi.mocked(api.bookings).mockResolvedValue({
+      data: {
+        count: 2,
+        next: null,
+        previous: null,
+        results: [
+          { ...sampleBooking(), id: 9, booking_id: 9, status: 'confirmed' },
+          { ...sampleBooking(), id: undefined as never, booking_id: 11, status: 'confirmed' },
+        ],
+      },
+    } as never)
+    renderRouter(<BookingHistoryPage />, '/my-bookings')
+    const links = await screen.findAllByRole('link', { name: /view details/i })
+    expect(links[0]).toHaveAttribute('href', '/my-bookings/9')
+    expect(links[1]).toHaveAttribute('href', '/my-bookings/11')
+    expect(links.some((link) => link.getAttribute('href')?.includes('undefined'))).toBe(false)
+  })
+
+  it('does not request booking details when the route id is missing', async () => {
+    render(
+      <AuthProvider>
+        <MemoryRouter initialEntries={['/my-bookings/undefined']}>
+          <Routes>
+            <Route path="/my-bookings/:bookingId" element={<BookingDetailsPage />} />
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>,
+    )
+    expect(await screen.findByText(/booking id is missing or invalid/i)).toBeInTheDocument()
+    expect(api.booking).not.toHaveBeenCalled()
+  })
+
+  it('shows a booking-id error when the list payload has no id', async () => {
+    vi.mocked(api.bookings).mockResolvedValue({
+      data: {
+        count: 1,
+        next: null,
+        previous: null,
+        results: [{ ...sampleBooking(), id: undefined as never, booking_id: undefined, status: 'confirmed' }],
+      },
+    } as never)
+    renderRouter(<BookingHistoryPage />, '/my-bookings')
+    expect(await screen.findByText('Booking ID missing')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /view details/i })).not.toBeInTheDocument()
+  })
+
   it('shows protected routes behind sign-in when the session is missing', async () => {
     renderRouter(
       <AuthProvider><App /></AuthProvider>,

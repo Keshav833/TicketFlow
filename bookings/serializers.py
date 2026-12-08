@@ -96,6 +96,7 @@ class BookingSerializer(serializers.ModelSerializer):
     hold_expires_at = serializers.SerializerMethodField()
     cancellation = BookingCancellationSerializer(read_only=True)
     refunds = RefundSerializer(many=True, read_only=True)
+    booking_id = serializers.IntegerField(source="id", read_only=True)
 
     def get_items(self, booking):
         legacy_items = list(booking.items.all())
@@ -172,6 +173,7 @@ class BookingSerializer(serializers.ModelSerializer):
         model = Booking
         fields = [
             "id",
+            "booking_id",
             "status",
             "total_amount",
             "created_at",
@@ -329,6 +331,32 @@ class CustomerTicketSerializer(serializers.ModelSerializer):
     def get_qr_code_available(self, ticket) -> bool:
         """Check if QR code is available for this ticket."""
         return bool(ticket.qr_code)
+
+    def to_representation(self, ticket):
+        data = super().to_representation(ticket)
+        if data.get("booking_id") is not None:
+            return data
+        from bookings.ticket_services import ticket_display_context
+
+        context = ticket_display_context(ticket)
+        if not context:
+            return data
+
+        data["booking_id"] = context["booking_id"]
+        data["booking_status"] = context["booking_status"]
+        price_field = serializers.DecimalField(max_digits=10, decimal_places=2)
+        data["price"] = price_field.to_representation(context["price"])
+        data["event_id"] = context["event_id"]
+        data["event_name"] = context["event_name"]
+        dt_field = serializers.DateTimeField()
+        data["event_starts_at"] = dt_field.to_representation(context["event_starts_at"])
+        data["event_ends_at"] = dt_field.to_representation(context["event_ends_at"])
+        data["venue_name"] = context["venue_name"]
+        data["venue_city"] = context["venue_city"]
+        data["seat_row"] = context["seat_row"]
+        data["seat_number"] = context["seat_number"]
+        data["tier_name"] = context["tier_name"]
+        return data
 
 
 

@@ -3,7 +3,7 @@ import logging
 logger = logging.getLogger(__name__)
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Q
 import qrcode
 from io import BytesIO
 from django.core.files import File
@@ -103,10 +103,27 @@ def generate_tickets(booking_id):
     return tickets
 
 
+def _qr_file_exists(ticket):
+    stored = ticket.qr_code
+    if not stored or not stored.name:
+        return False
+    try:
+        return stored.storage.exists(stored.name)
+    except Exception:
+        return False
+
+
 def generate_ticket_qr(ticket):
-    # Avoid regenerating an existing QR code.
-    if ticket.qr_code:
+    """Create the stored QR PNG from the existing verification token.
+
+    Does not mint a new ticket or verification token. If the ImageField
+    points at a missing file, the image is rewritten from the same token.
+    """
+    if _qr_file_exists(ticket):
         return ticket
+
+    if ticket.qr_code:
+        ticket.qr_code.delete(save=False)
 
     qr_data = str(ticket.verification_token)
 
@@ -511,6 +528,65 @@ CUSTOMER_FILE_STATUSES = {
 }
 QR_STORAGE_PREFIX = "tickets/qr_codes/"
 
+TICKET_SELECT_RELATED = (
+    "booking_item__booking",
+    "booking_item__event_seat__event__venue",
+    "booking_item__event_seat__seat",
+    "booking_item__event_seat__ticket_tier",
+    "session_booking_item__booking",
+    "session_booking_item__session_seat__session__event__venue",
+    "session_booking_item__session_seat__seat",
+    "session_booking_item__session_seat__tier",
+)
+
+
+def ticket_display_context(ticket):
+    """Event/booking fields for either legacy or session-based tickets."""
+    if ticket.booking_item_id:
+        item = ticket.booking_item
+        event_seat = item.event_seat
+        event = event_seat.event
+        seat = event_seat.seat
+        venue = event.venue
+        return {
+            "booking_id": item.booking_id,
+            "booking_status": item.booking.status,
+            "price": item.price,
+            "event_id": event.id,
+            "event_name": event.name,
+            "event_starts_at": event.starts_at,
+            "event_ends_at": event.ends_at,
+            "venue_name": venue.name,
+            "venue_city": venue.city,
+            "seat_row": seat.row,
+            "seat_number": seat.number,
+            "tier_name": event_seat.ticket_tier.name,
+        }
+
+    if ticket.session_booking_item_id:
+        item = ticket.session_booking_item
+        session_seat = item.session_seat
+        event = session_seat.session.event
+        seat = session_seat.seat
+        venue = event.venue
+        price = item.price
+        return {
+            "booking_id": item.booking_id,
+            "booking_status": item.booking.status,
+            "price": price,
+            "event_id": event.id,
+            "event_name": event.name,
+            "event_starts_at": event.starts_at,
+            "event_ends_at": event.ends_at,
+            "venue_name": venue.name,
+            "venue_city": venue.city,
+            "seat_row": seat.row,
+            "seat_number": seat.number,
+            "tier_name": session_seat.tier.name,
+        }
+
+    return None
+
 
 def customer_visible_tickets(user):
     """Tickets the authenticated customer is allowed to see.
@@ -523,8 +599,6 @@ def customer_visible_tickets(user):
     """
     if not getattr(user, "is_authenticated", False):
         return Ticket.objects.none()
-
-    from django.db.models import Q
 
     succeeded_payment = Payment.objects.filter(
         Q(booking_id=OuterRef("booking_item__booking_id"))
@@ -543,14 +617,52 @@ def customer_visible_tickets(user):
             )
         )
         .filter(Exists(succeeded_payment))
-        .select_related(
-            "booking_item__booking",
-            "booking_item__event_seat__event__venue",
-            "booking_item__event_seat__seat",
-            "booking_item__event_seat__ticket_tier",
-        )
+        .select_related(*TICKET_SELECT_RELATED)
         .order_by("-issued_at", "-id")
     )
+
+
+def tickets_for_file_access(user):
+    """Tickets whose QR/PDF files the user may retrieve.
+
+    Owners see their confirmed paid tickets. Admins may retrieve any
+    ticket file. Assigned gate staff may retrieve files for tickets on
+    events they are actively assigned to. Other customers still get 404.
+    """
+    if not getattr(user, "is_authenticated", False):
+        return Ticket.objects.none()
+
+    from django.contrib.auth import get_user_model
+    from django.utils import timezone as dj_timezone
+
+    User = get_user_model()
+    role = getattr(user, "role", None)
+    if role == User.Role.ADMIN:
+        return Ticket.objects.select_related(*TICKET_SELECT_RELATED)
+
+    owner_qs = customer_visible_tickets(user)
+    if role != User.Role.STAFF:
+        return owner_qs
+
+    from events.models import EventStaff
+
+    assigned_event_ids = EventStaff.objects.filter(
+        user=user,
+        status=EventStaff.Status.ACTIVE,
+    ).filter(
+        Q(expires_at__isnull=True) | Q(expires_at__gt=dj_timezone.now())
+    ).values("event_id")
+
+    staff_qs = Ticket.objects.filter(
+        Q(booking_item__event_seat__event_id__in=assigned_event_ids)
+        | Q(
+            session_booking_item__session_seat__session__event_id__in=assigned_event_ids
+        )
+    )
+
+    return Ticket.objects.filter(
+        Q(pk__in=owner_qs.values("pk")) | Q(pk__in=staff_qs.values("pk"))
+    ).select_related(*TICKET_SELECT_RELATED)
 
 
 def ensure_customer_file_access(ticket):
@@ -571,13 +683,22 @@ def stored_qr_name_is_safe(name):
     return safe_name.startswith(QR_STORAGE_PREFIX) and safe_name != QR_STORAGE_PREFIX
 
 
-def open_stored_qr(ticket):
+def open_stored_qr(ticket, *, restore_missing=False):
     """Open the QR file already stored for this ticket.
 
-    Does not generate a replacement image when the file is missing.
+    When restore_missing is True and the stored file is gone (or was never
+    written), rebuild the PNG from the existing verification token. This
+    does not create a new ticket or a new token.
     """
     ensure_customer_file_access(ticket)
     stored = ticket.qr_code
+    if stored and stored.name and not stored_qr_name_is_safe(stored.name):
+        raise TicketFileUnavailable("QR image is not available.")
+
+    if restore_missing and not _qr_file_exists(ticket):
+        generate_ticket_qr(ticket)
+        stored = ticket.qr_code
+
     if not stored or not stored_qr_name_is_safe(stored.name):
         raise TicketFileUnavailable("QR image is not available.")
 
@@ -589,7 +710,7 @@ def open_stored_qr(ticket):
 
 
 def read_stored_qr(ticket):
-    image = open_stored_qr(ticket)
+    image = open_stored_qr(ticket, restore_missing=True)
     try:
         return image.read()
     finally:

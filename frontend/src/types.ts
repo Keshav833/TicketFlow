@@ -91,6 +91,7 @@ export interface Refund {
 
 export interface Booking {
   id: number
+  booking_id?: number
   status: BookingStatus
   total_amount: string
   created_at: string
@@ -122,6 +123,8 @@ export interface CustomerTicket {
   seat_number: number
   tier_name: string
   qr_available: boolean
+  qr_code_available?: boolean
+  qr_code_url?: string | null
 }
 
 export interface Paginated<T> {

@@ -77,7 +77,7 @@ def booking_setup(db):
 # and asserts that user_a receives a 200 OK response containing exactly their own bookings.
 @pytest.mark.django_db
 def test_user_can_list_own_bookings(booking_setup):
-    user_a, _, _ = booking_setup
+    user_a, _, booking = booking_setup
     client = APIClient()
     client.force_authenticate(user=user_a)
 
@@ -86,6 +86,13 @@ def test_user_can_list_own_bookings(booking_setup):
     assert response.status_code == 200
     assert response.data["count"] == 1
     assert len(response.data["results"][0]["items"]) == 1
+    assert response.data["results"][0]["id"] == booking.id
+    assert response.data["results"][0]["booking_id"] == booking.id
+
+    detail = client.get(f"/api/bookings/{response.data['results'][0]['id']}/")
+    assert detail.status_code == 200
+    assert detail.data["id"] == booking.id
+    assert detail.data["booking_id"] == booking.id
 
 
 # •  It logs in as user_b and attempts to directly request a specific,

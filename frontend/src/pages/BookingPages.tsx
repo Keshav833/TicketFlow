@@ -7,6 +7,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { EmptyState, ErrorState, LoadingState } from '../components/Feedback'
 import type { Booking, EventRecord } from '../types'
 import { formatCountdown, formatDate, formatINR, formatTime } from '../utils/format'
+import { parsePositiveInt, resolveBookingId } from '../utils/ids'
 
 function BookingStatus({ status }: { status: Booking['status'] }) {
   const labels: Record<Booking['status'], string> = {
@@ -403,14 +404,15 @@ export function BookingHistoryPage() {
       ) : (
         <>
           <div className="booking-list">
-            {bookings.map((booking) => {
+            {bookings.map((booking, index) => {
               const firstItem = booking.items[0]
+              const bookingId = resolveBookingId(booking)
               return (
-                <article className="booking-history-card" key={booking.id}>
+                <article className="booking-history-card" key={bookingId ?? `booking-${index}`}>
                   <div className="booking-history-main">
                     <span className="booking-ticket-icon"><TicketCheck size={20} /></span>
                     <div>
-                      <p className="eyebrow">BOOKING TF-{booking.id}</p>
+                      <p className="eyebrow">BOOKING TF-{bookingId ?? '—'}</p>
                       <h2>{firstItem?.event_name || 'Event booking'}</h2>
                       <p>{booking.items.length} {booking.items.length === 1 ? 'seat' : 'seats'} · {booking.items.map((item) => `${item.seat_row}${item.seat_number}`).join(', ')}</p>
                     </div>
@@ -418,7 +420,11 @@ export function BookingHistoryPage() {
                   <div className="booking-history-meta">
                     <BookingStatus status={booking.status} />
                     <strong>{formatINR(booking.total_amount)}</strong>
-                    <Link className="text-link" to={`/my-bookings/${booking.id}`}>View details <ArrowRight size={15} /></Link>
+                    {bookingId ? (
+                      <Link className="text-link" to={`/my-bookings/${bookingId}`}>View details <ArrowRight size={15} /></Link>
+                    ) : (
+                      <span className="form-error" role="alert">Booking ID missing</span>
+                    )}
                   </div>
                 </article>
               )
@@ -439,7 +445,7 @@ export function BookingHistoryPage() {
 
 export function BookingDetailsPage() {
   const { bookingId = '' } = useParams()
-  const id = Number(bookingId)
+  const id = parsePositiveInt(bookingId)
   const [booking, setBooking] = useState<Booking | null>(null)
   const [event, setEvent] = useState<EventRecord | null>(null)
   const [loading, setLoading] = useState(true)
@@ -448,6 +454,12 @@ export function BookingDetailsPage() {
   const [cancelling, setCancelling] = useState(false)
 
   useEffect(() => {
+    if (id === null) {
+      setError('This booking could not be found. The booking ID is missing or invalid.')
+      setLoading(false)
+      setBooking(null)
+      return
+    }
     setLoading(true)
     setError('')
     api.booking(id)
@@ -470,7 +482,12 @@ export function BookingDetailsPage() {
     setCancelling(true)
     setError('')
     try {
-      const { data } = await api.cancelBooking(booking.id)
+      const cancelId = resolveBookingId(booking)
+      if (cancelId === null) {
+        setError('This booking could not be found. The booking ID is missing or invalid.')
+        return
+      }
+      const { data } = await api.cancelBooking(cancelId)
       setBooking(data)
     } catch (cause) {
       setError(getApiErrorMessage(cause))
