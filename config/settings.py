@@ -107,10 +107,12 @@ CELERY_RESULT_BACKEND = os.getenv(
 )
 
 # TLS/SSL support for Upstash Redis (rediss://)
-if _is_redis_tls:
+# Only apply SSL options when the URL is TLS-encrypted
+if CELERY_BROKER_URL.startswith("rediss://"):
     CELERY_BROKER_USE_SSL = {
         "ssl_cert_reqs": "none",
     }
+if CELERY_RESULT_BACKEND.startswith("rediss://"):
     CELERY_REDIS_BACKEND_USE_SSL = {
         "ssl_cert_reqs": "none",
     }
@@ -121,6 +123,11 @@ CELERY_TASK_ALWAYS_EAGER = (
     or IS_RUNNING_TESTS
 )
 CELERY_TASK_EAGER_PROPAGATES = True
+
+# For tests, bypass Redis entirely to avoid connection issues
+if "test" in sys.argv or "pytest" in sys.modules:
+    CELERY_TASK_ALWAYS_EAGER = True
+    CELERY_RESULT_BACKEND = "cache+memory://"
 
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"

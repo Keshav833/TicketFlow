@@ -576,26 +576,54 @@ def ticket_download_filename(ticket_number):
 
 
 def build_ticket_download(ticket):
-    """Build a downloadable ticket document from stored ticket data."""
+    """Build a downloadable ticket document from stored ticket data.
+    
+    Attempts to generate a professional PDF using ProfessionalTicketPDFGenerator.
+    Falls back to a simple PDF if the professional generator fails (e.g., missing QR code).
+    
+    Args:
+        ticket: Ticket model instance
+        
+    Returns:
+        tuple: (pdf_bytes, filename) where pdf_bytes is the PDF content as bytes
+               and filename is a safe filename for download
+    """
     ensure_customer_file_access(ticket)
-    event_seat = ticket.booking_item.event_seat
-    event = event_seat.event
-    seat = event_seat.seat
-    booking = ticket.booking_item.booking
-    lines = [
-        "TicketFlow Ticket",
-        f"Ticket: {ticket.ticket_number}",
-        f"Status: {ticket.get_status_display()}",
-        f"Booking: {booking.id}",
-        f"Event: {event.name}",
-        f"Starts: {event.starts_at.isoformat()}",
-        f"Ends: {event.ends_at.isoformat()}",
-        f"Venue: {event.venue.name}, {event.venue.city}",
-        f"Seat: {seat.row}{seat.number}",
-        f"Tier: {event_seat.ticket_tier.name}",
-        f"Price: {ticket.booking_item.price}",
-    ]
-    return _simple_pdf(lines), ticket_download_filename(ticket.ticket_number)
+    
+    # Try to use professional PDF generator first
+    try:
+        from bookings.pdf_generator import ProfessionalTicketPDFGenerator
+        
+        generator = ProfessionalTicketPDFGenerator(ticket)
+        pdf_bytes = generator.generate()
+        return pdf_bytes, ticket_download_filename(ticket.ticket_number)
+    except Exception as e:
+        # Log the error and fall back to simple PDF
+        logger.warning(
+            f"Professional PDF generation failed for ticket {ticket.ticket_number}: {str(e)}. "
+            f"Falling back to simple PDF.",
+            exc_info=True
+        )
+        
+        # Fall back to simple PDF with basic ticket information
+        event_seat = ticket.booking_item.event_seat
+        event = event_seat.event
+        seat = event_seat.seat
+        booking = ticket.booking_item.booking
+        lines = [
+            "TicketFlow Ticket",
+            f"Ticket: {ticket.ticket_number}",
+            f"Status: {ticket.get_status_display()}",
+            f"Booking: {booking.id}",
+            f"Event: {event.name}",
+            f"Starts: {event.starts_at.isoformat()}",
+            f"Ends: {event.ends_at.isoformat()}",
+            f"Venue: {event.venue.name}, {event.venue.city}",
+            f"Seat: {seat.row}{seat.number}",
+            f"Tier: {event_seat.ticket_tier.name}",
+            f"Price: {ticket.booking_item.price}",
+        ]
+        return _simple_pdf(lines), ticket_download_filename(ticket.ticket_number)
 
 
 def _pdf_escape(value):

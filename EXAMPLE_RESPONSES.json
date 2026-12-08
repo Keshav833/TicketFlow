@@ -1,0 +1,266 @@
+{
+  "example_1_ticket_without_qr": {
+    "description": "GET /api/customer/tickets/1/ - Ticket without QR code generated",
+    "status_code": 200,
+    "response": {
+      "id": 1,
+      "ticket_number": "TKT-1-1",
+      "status": "issued",
+      "issued_at": "2024-01-15T10:30:00.123456Z",
+      "used_at": null,
+      "booking_id": 1,
+      "booking_status": "confirmed",
+      "price": "750.00",
+      "event_id": 1,
+      "event_name": "Test Event",
+      "event_starts_at": "2024-01-20T10:00:00.000000Z",
+      "event_ends_at": "2024-01-20T12:00:00.000000Z",
+      "venue_name": "Test Venue",
+      "venue_city": "Mumbai",
+      "seat_row": "A",
+      "seat_number": 1,
+      "tier_name": "Standard",
+      "qr_available": false,
+      "qr_code_url": null,
+      "qr_code_available": false
+    },
+    "field_verification": {
+      "qr_available": "✓ boolean (false)",
+      "qr_code_url": "✓ null (no QR generated yet)",
+      "qr_code_available": "✓ boolean (false)",
+      "all_existing_fields": "✓ present and unchanged"
+    }
+  },
+  "example_2_ticket_with_qr": {
+    "description": "GET /api/customer/tickets/1/ - Ticket with QR code generated",
+    "status_code": 200,
+    "response": {
+      "id": 1,
+      "ticket_number": "TKT-1-1",
+      "status": "issued",
+      "issued_at": "2024-01-15T10:30:00.123456Z",
+      "used_at": null,
+      "booking_id": 1,
+      "booking_status": "confirmed",
+      "price": "750.00",
+      "event_id": 1,
+      "event_name": "Test Event",
+      "event_starts_at": "2024-01-20T10:00:00.000000Z",
+      "event_ends_at": "2024-01-20T12:00:00.000000Z",
+      "venue_name": "Test Venue",
+      "venue_city": "Mumbai",
+      "seat_row": "A",
+      "seat_number": 1,
+      "tier_name": "Standard",
+      "qr_available": true,
+      "qr_code_url": "http://localhost:8000/api/customer/tickets/1/qr/",
+      "qr_code_available": true
+    },
+    "field_verification": {
+      "qr_available": "✓ boolean (true)",
+      "qr_code_url": "✓ absolute URL (starts with http://)",
+      "qr_code_available": "✓ boolean (true)",
+      "all_existing_fields": "✓ present and unchanged"
+    }
+  },
+  "example_3_ticket_list": {
+    "description": "GET /api/customer/tickets/ - List of customer tickets",
+    "status_code": 200,
+    "response": {
+      "count": 2,
+      "next": null,
+      "previous": null,
+      "results": [
+        {
+          "id": 1,
+          "ticket_number": "TKT-1-1",
+          "status": "issued",
+          "issued_at": "2024-01-15T10:30:00.123456Z",
+          "used_at": null,
+          "booking_id": 1,
+          "booking_status": "confirmed",
+          "price": "750.00",
+          "event_id": 1,
+          "event_name": "Test Event",
+          "event_starts_at": "2024-01-20T10:00:00.000000Z",
+          "event_ends_at": "2024-01-20T12:00:00.000000Z",
+          "venue_name": "Test Venue",
+          "venue_city": "Mumbai",
+          "seat_row": "A",
+          "seat_number": 1,
+          "tier_name": "Standard",
+          "qr_available": false,
+          "qr_code_url": null,
+          "qr_code_available": false
+        },
+        {
+          "id": 2,
+          "ticket_number": "TKT-2-1",
+          "status": "issued",
+          "issued_at": "2024-01-15T11:45:00.654321Z",
+          "used_at": null,
+          "booking_id": 2,
+          "booking_status": "confirmed",
+          "price": "1000.00",
+          "event_id": 2,
+          "event_name": "Another Event",
+          "event_starts_at": "2024-01-25T14:00:00.000000Z",
+          "event_ends_at": "2024-01-25T16:00:00.000000Z",
+          "venue_name": "Another Venue",
+          "venue_city": "Delhi",
+          "seat_row": "B",
+          "seat_number": 5,
+          "tier_name": "Premium",
+          "qr_available": true,
+          "qr_code_url": "http://localhost:8000/api/customer/tickets/2/qr/",
+          "qr_code_available": true
+        }
+      ]
+    },
+    "notes": "Both tickets shown with QR fields - some with QR generated, some without"
+  },
+  "example_4_qr_endpoint": {
+    "description": "GET /api/customer/tickets/1/qr/ - Download QR code image",
+    "status_code": 200,
+    "headers": {
+      "Content-Type": "image/png",
+      "Content-Length": 2847
+    },
+    "body": "binary PNG image data",
+    "notes": "Returns 404 if QR code not generated"
+  },
+  "example_5_unauthorized": {
+    "description": "GET /api/customer/tickets/ - Without authentication",
+    "status_code": 401,
+    "response": {
+      "detail": "Authentication credentials were not provided."
+    }
+  },
+  "example_6_forbidden": {
+    "description": "GET /api/customer/tickets/999/ - Ticket from another user",
+    "status_code": 404,
+    "response": {
+      "detail": "Not found."
+    }
+  },
+  "field_descriptions": {
+    "qr_available": {
+      "type": "boolean",
+      "description": "Whether ticket has a QR code stored in database",
+      "values": {
+        "true": "QR code exists in ticket.qr_code field",
+        "false": "No QR code stored (not yet generated)"
+      }
+    },
+    "qr_code_url": {
+      "type": "string | null",
+      "description": "Absolute URL to retrieve the QR code image",
+      "format": "http://localhost:8000/api/customer/tickets/{ticket_id}/qr/",
+      "values": {
+        "URL": "When qr_available is true",
+        "null": "When qr_available is false"
+      }
+    },
+    "qr_code_available": {
+      "type": "boolean",
+      "description": "Whether QR code is available for retrieval",
+      "values": {
+        "true": "QR code exists and can be retrieved",
+        "false": "No QR code available"
+      }
+    }
+  },
+  "consistency_rules": {
+    "rule_1": {
+      "description": "All three QR fields should be consistent",
+      "valid_combinations": [
+        {
+          "qr_available": false,
+          "qr_code_url": null,
+          "qr_code_available": false,
+          "meaning": "No QR code generated"
+        },
+        {
+          "qr_available": true,
+          "qr_code_url": "http://...",
+          "qr_code_available": true,
+          "meaning": "QR code generated and available"
+        }
+      ],
+      "invalid_combinations": [
+        {
+          "qr_available": true,
+          "qr_code_url": null,
+          "qr_code_available": false,
+          "reason": "Inconsistent: qr_available is true but URL is null"
+        },
+        {
+          "qr_available": false,
+          "qr_code_url": "http://...",
+          "qr_code_available": false,
+          "reason": "Inconsistent: qr_available is false but URL is provided"
+        }
+      ]
+    }
+  },
+  "testing_scenarios": {
+    "scenario_1_no_qr": {
+      "title": "Ticket without QR code",
+      "steps": [
+        "Create booking and ticket via Django shell or setup script",
+        "Do NOT generate QR code",
+        "Call GET /api/customer/tickets/{id}/",
+        "Verify response matches example_1_ticket_without_qr"
+      ]
+    },
+    "scenario_2_with_qr": {
+      "title": "Ticket with QR code",
+      "steps": [
+        "Create booking and ticket (see scenario 1)",
+        "Generate QR code using: generate_ticket_qr(ticket)",
+        "Call GET /api/customer/tickets/{id}/",
+        "Verify response matches example_2_ticket_with_qr"
+      ]
+    },
+    "scenario_3_mixed_list": {
+      "title": "List with mixed QR states",
+      "steps": [
+        "Create multiple tickets",
+        "Generate QR for some, not others",
+        "Call GET /api/customer/tickets/",
+        "Verify example_3_ticket_list format",
+        "Verify each ticket's QR fields are consistent"
+      ]
+    },
+    "scenario_4_qr_download": {
+      "title": "Download QR code image",
+      "steps": [
+        "Create ticket with QR code (see scenario 2)",
+        "Call GET /api/customer/tickets/{id}/qr/",
+        "Verify response matches example_4_qr_endpoint",
+        "Verify content-type is image/png",
+        "Verify image can be saved and viewed"
+      ]
+    }
+  },
+  "curl_commands": {
+    "list_tickets": "curl -H 'Authorization: Token YOUR_TOKEN' http://localhost:8000/api/customer/tickets/ | jq",
+    "get_detail": "curl -H 'Authorization: Token YOUR_TOKEN' http://localhost:8000/api/customer/tickets/1/ | jq",
+    "get_qr_image": "curl -H 'Authorization: Token YOUR_TOKEN' -o ticket.png http://localhost:8000/api/customer/tickets/1/qr/",
+    "without_auth": "curl http://localhost:8000/api/customer/tickets/ # Expect 401"
+  },
+  "python_examples": {
+    "get_ticket": {
+      "code": [
+        "import requests",
+        "token = 'YOUR_TOKEN'",
+        "headers = {'Authorization': f'Token {token}'}",
+        "response = requests.get('http://localhost:8000/api/customer/tickets/1/', headers=headers)",
+        "ticket_data = response.json()",
+        "print(f\"QR Available: {ticket_data['qr_available']}\")",
+        "print(f\"QR URL: {ticket_data['qr_code_url']}\")",
+        "print(f\"QR Available: {ticket_data['qr_code_available']}\")"
+      ]
+    }
+  }
+}

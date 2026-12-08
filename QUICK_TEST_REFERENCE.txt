@@ -1,0 +1,175 @@
+================================================================================
+                    QUICK QR CODE API TEST REFERENCE
+================================================================================
+
+FASTEST WAY TO TEST (5 minutes):
+================================================================================
+
+1. Start Docker:
+   docker-compose up -d
+
+2. Run setup (Linux/macOS):
+   bash test_qr_setup.sh
+   
+   Or on Windows:
+   test_qr_setup.bat
+
+3. Run test:
+   export API_TOKEN='token_from_step_2'
+   python test_qr_api.py 1
+
+4. Check output for:
+   ✓ qr_available: false
+   ✓ qr_code_url: null
+   ✓ qr_code_available: false
+   ✓ All existing fields present
+
+
+WHAT GETS TESTED:
+================================================================================
+
+Endpoint: GET /api/customer/tickets/{ticket_id}/
+
+New Fields to Check:
+  • qr_available (boolean)
+  • qr_code_url (string or null)
+  • qr_code_available (boolean)
+
+Existing Fields (verify unchanged):
+  • id, ticket_number, status, issued_at, used_at
+  • booking_id, booking_status, price
+  • event_id, event_name, event_starts_at, event_ends_at
+  • venue_name, venue_city
+  • seat_row, seat_number, tier_name
+
+
+EXPECTED RESPONSES:
+================================================================================
+
+WITHOUT QR CODE:
+{
+  ...existing fields...
+  "qr_available": false,
+  "qr_code_url": null,
+  "qr_code_available": false
+}
+
+WITH QR CODE:
+{
+  ...existing fields...
+  "qr_available": true,
+  "qr_code_url": "http://localhost:8000/api/customer/tickets/1/qr/",
+  "qr_code_available": true
+}
+
+
+QUICK COMMANDS:
+================================================================================
+
+Get API Token:
+  TOKEN=$(docker-compose exec -T web python manage.py shell << 'EOF'
+from rest_framework.authtoken.models import Token
+from django.contrib.auth import get_user_model
+User = get_user_model()
+user = User.objects.get(username='testuser')
+token, _ = Token.objects.get_or_create(user=user)
+print(token.key)
+EOF
+  )
+  echo $TOKEN
+
+Test with cURL:
+  curl -H "Authorization: Token $TOKEN" \
+       http://localhost:8000/api/customer/tickets/1/ | jq
+
+Test with Python:
+  export API_TOKEN='your_token'
+  python test_qr_api.py 1
+
+Test with Browser:
+  http://localhost:8000/api/customer/tickets/
+  (login with: testuser / testpass123)
+
+
+GENERATE QR CODE (optional):
+================================================================================
+
+docker-compose exec web python manage.py shell
+>>> from bookings.models import Ticket
+>>> from bookings.ticket_services import generate_ticket_qr
+>>> ticket = Ticket.objects.get(id=1)
+>>> generate_ticket_qr(ticket)
+>>> exit()
+
+Then re-run test to verify:
+  • qr_available: true
+  • qr_code_url: (not null)
+  • qr_code_available: true
+
+
+TEST FILES:
+================================================================================
+
+test_qr_api.py              - Automated Python test script
+test_qr_setup.sh/.bat       - Automated setup script
+CURL_EXAMPLES.sh            - cURL command examples
+API_TEST_QR_FIELDS.md       - Detailed manual testing guide
+QR_API_TEST_README.md       - Complete reference documentation
+TEST_SUMMARY.md             - Overview and checklist
+QUICK_TEST_REFERENCE.txt    - This file
+
+
+TROUBLESHOOTING:
+================================================================================
+
+401 Unauthorized
+  → Run setup script to get API token
+  → Check token is passed in Authorization header
+
+404 Not Found
+  → Verify ticket ID exists
+  → Verify ticket belongs to logged-in user
+
+Docker containers not responding
+  → docker-compose ps          (check status)
+  → docker-compose logs web    (check logs)
+  → docker-compose restart     (restart)
+
+No QR code (fields are null/false)
+  → This is expected!
+  → Generate QR code (see above)
+  → Re-run test to verify fields change to true
+
+
+VERIFICATION CHECKLIST:
+================================================================================
+
+After running test, verify:
+  [ ] Response status 200
+  [ ] qr_available is boolean
+  [ ] qr_code_url is null or starts with "http"
+  [ ] qr_code_available is boolean
+  [ ] All existing fields present
+  [ ] Fields consistent without QR (null/false)
+  [ ] Fields consistent with QR (true/url)
+
+
+COMPLETE WORKFLOW:
+================================================================================
+
+1. docker-compose up -d
+2. bash test_qr_setup.sh
+3. export API_TOKEN='from_setup_output'
+4. python test_qr_api.py 1
+5. Review output for ✓ PASS on all tests
+6. (Optional) Generate QR code and re-test
+
+
+FOR MORE DETAILS:
+================================================================================
+
+See: QR_API_TEST_README.md (comprehensive guide)
+See: API_TEST_QR_FIELDS.md (manual testing steps)
+See: CURL_EXAMPLES.sh (command examples)
+
+================================================================================
