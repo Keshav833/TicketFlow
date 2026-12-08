@@ -483,6 +483,13 @@ def verify_razorpay_payment(
 
         create_booking_fulfillment_outbox(booking)
 
+        def _generate_tickets_on_commit(b_id=booking.id):
+            from bookings.ticket_services import generate_tickets
+            with transaction.atomic():
+                generate_tickets(b_id)
+
+        transaction.on_commit(_generate_tickets_on_commit)
+
         logger.info(
             "Payment successful and booking %s confirmed. "
             "Payment ID: %s",

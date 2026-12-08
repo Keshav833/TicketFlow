@@ -203,29 +203,74 @@ def reserve_confirmed_seats(*, booking):
         .select_related("event_seat")
         .order_by("event_seat_id")
     )
-    if not items:
+    if items:
+        seat_ids = [item.event_seat_id for item in items]
+        locked_seats = list(
+            EventSeat.objects.select_for_update()
+            .filter(id__in=seat_ids)
+            .order_by("id")
+        )
+        if len(locked_seats) != len(seat_ids):
+            raise ValidationError("One or more booking seats no longer exist.")
+
+        items_by_seat = {item.event_seat_id: item for item in items}
+        for seat in locked_seats:
+            item = items_by_seat[seat.id]
+            allocation, created = ConfirmedSeat.objects.get_or_create(
+                event_seat=seat,
+                defaults={"booking_item": item},
+            )
+            if not created and allocation.booking_item_id != item.id:
+                raise ValidationError(
+                    "One or more seats have already been confirmed."
+                )
+        return
+
+    # Session-based booking confirmation
+    from bookings.models import SessionBookingItem, SessionHold, SessionSeat
+
+    session_holds = list(
+        SessionHold.objects.select_for_update()
+        .filter(booking=booking, status=SessionHold.Status.ACTIVE)
+        .select_related("session_seat", "session_seat__tier")
+        .order_by("session_seat_id")
+    )
+    if not session_holds:
         raise ValidationError("Booking has no seats to confirm.")
 
-    seat_ids = [item.event_seat_id for item in items]
-    locked_seats = list(
-        EventSeat.objects.select_for_update()
-        .filter(id__in=seat_ids)
+    now = timezone.now()
+    if any(sh.expires_at <= now for sh in session_holds):
+        raise ValidationError("Booking hold expired. Please create a new booking.")
+
+    ss_ids = [sh.session_seat_id for sh in session_holds]
+    locked_ss = list(
+        SessionSeat.objects.select_for_update()
+        .filter(id__in=ss_ids)
+        .select_related("tier")
         .order_by("id")
     )
-    if len(locked_seats) != len(seat_ids):
+    if len(locked_ss) != len(ss_ids):
         raise ValidationError("One or more booking seats no longer exist.")
 
-    items_by_seat = {item.event_seat_id: item for item in items}
-    for seat in locked_seats:
-        item = items_by_seat[seat.id]
-        allocation, created = ConfirmedSeat.objects.get_or_create(
-            event_seat=seat,
-            defaults={"booking_item": item},
+    for ss in locked_ss:
+        if ss.status == SessionSeat.Status.SOLD:
+            raise ValidationError("One or more seats have already been confirmed.")
+        ss.status = SessionSeat.Status.SOLD
+        ss.save(update_fields=["status"])
+        price = ss.price if ss.price is not None else ss.tier.price
+        SessionBookingItem.objects.get_or_create(
+            booking=booking,
+            session_seat=ss,
+            defaults={
+                "quantity": 1,
+                "price": price,
+                "price_snapshot": price,
+            },
         )
-        if not created and allocation.booking_item_id != item.id:
-            raise ValidationError(
-                "One or more seats have already been confirmed."
-            )
+
+    SessionHold.objects.filter(id__in=[sh.id for sh in session_holds]).update(
+        status=SessionHold.Status.CONVERTED
+    )
 
 @transaction.atomic
 def create_seat_hold(*, user, event_id, event_seat_ids):
@@ -439,58 +484,97 @@ def start_booking_payment(*, user, booking_id):
         else:
             now = timezone.now()
 
-            holds = list(
-                Hold.objects
+            session_holds = list(
+                SessionHold.objects
                 .select_for_update()
                 .filter(booking=booking)
                 .order_by("id")
             )
 
-            booking_seat_ids = set(
-                booking.items.values_list(
-                    "event_seat_id",
-                    flat=True,
+            if session_holds:
+                all_active = all(
+                    sh.status == SessionHold.Status.ACTIVE and sh.expires_at > now
+                    for sh in session_holds
                 )
-            )
+                if not all_active:
+                    expired_sh_ids = [
+                        sh.id for sh in session_holds
+                        if sh.status == SessionHold.Status.ACTIVE and sh.expires_at <= now
+                    ]
+                    if expired_sh_ids:
+                        SessionHold.objects.filter(id__in=expired_sh_ids).update(
+                            status=SessionHold.Status.EXPIRED
+                        )
+                        SessionSeat.objects.filter(
+                            id__in=[sh.session_seat_id for sh in session_holds if sh.id in expired_sh_ids],
+                            status=SessionSeat.Status.HELD,
+                        ).update(status=SessionSeat.Status.AVAILABLE)
 
-            valid_seat_ids = {
-                hold.event_seat_id
-                for hold in holds
-                if (
-                    hold.status == Hold.Status.ACTIVE
-                    and hold.expires_at > now
-                )
-            }
-
-            if (
-                not booking_seat_ids
-                or valid_seat_ids != booking_seat_ids
-            ):
-                Hold.objects.filter(
-                    booking=booking,
-                    status=Hold.Status.ACTIVE,
-                    expires_at__lte=now,
-                ).update(status=Hold.Status.EXPIRED)
-                for event_id in booking.items.values_list(
-                    "event_seat__event_id",
-                    flat=True,
-                ).distinct():
-                    invalidate_seat_availability(event_id)
-
-                transition_booking(
-                    booking=booking,
-                    new_status=Booking.Status.EXPIRED,
-                )
-
-                error_message = (
-                    "Booking hold expired. Please create a new booking."
-                )
-
+                    transition_booking(
+                        booking=booking,
+                        new_status=Booking.Status.EXPIRED,
+                    )
+                    error_message = (
+                        "Booking hold expired. Please create a new booking."
+                    )
+                else:
+                    transition_booking(
+                        booking=booking,
+                        new_status=Booking.Status.PAYMENT_PENDING,
+                    )
             else:
-                transition_booking(
-                    booking=booking,
-                    new_status=Booking.Status.PAYMENT_PENDING,
+                holds = list(
+                    Hold.objects
+                    .select_for_update()
+                    .filter(booking=booking)
+                    .order_by("id")
                 )
+
+                booking_seat_ids = set(
+                    booking.items.values_list(
+                        "event_seat_id",
+                        flat=True,
+                    )
+                )
+
+                valid_seat_ids = {
+                    hold.event_seat_id
+                    for hold in holds
+                    if (
+                        hold.status == Hold.Status.ACTIVE
+                        and hold.expires_at > now
+                    )
+                }
+
+                if (
+                    not booking_seat_ids
+                    or valid_seat_ids != booking_seat_ids
+                ):
+                    Hold.objects.filter(
+                        booking=booking,
+                        status=Hold.Status.ACTIVE,
+                        expires_at__lte=now,
+                    ).update(status=Hold.Status.EXPIRED)
+                    for event_id in booking.items.values_list(
+                        "event_seat__event_id",
+                        flat=True,
+                    ).distinct():
+                        invalidate_seat_availability(event_id)
+
+                    transition_booking(
+                        booking=booking,
+                        new_status=Booking.Status.EXPIRED,
+                    )
+
+                    error_message = (
+                        "Booking hold expired. Please create a new booking."
+                    )
+
+                else:
+                    transition_booking(
+                        booking=booking,
+                        new_status=Booking.Status.PAYMENT_PENDING,
+                    )
 
     # The transaction has committed before raising the error.
     if error_message:
@@ -500,6 +584,10 @@ def start_booking_payment(*, user, booking_id):
 
 
 
+from django.db import transaction
+
+
+@transaction.atomic
 def create_session_seat_hold(*, user, session_id, session_seat_ids):
     """
     Create a 10-minute hold on session seats for a specific event session.

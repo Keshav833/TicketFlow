@@ -1,8 +1,11 @@
 from django_filters.rest_framework import DjangoFilterBackend
 from django.conf import settings
+from django.shortcuts import get_object_or_404
+from django.db import transaction
 from django.db.models import Exists, OuterRef, Prefetch
 from django.db.models.deletion import ProtectedError
 from rest_framework import filters, viewsets, status
+from rest_framework.views import APIView
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -21,7 +24,7 @@ from .models import (
 )
 from rest_framework import generics
 from .filters import BoundedEventSearchFilter, EventFilter
-from bookings.models import Booking, BookingItem, Hold
+from bookings.models import Booking, BookingItem, Hold, SessionSeat
 from drf_spectacular.utils import extend_schema
 import hashlib
 import secrets
@@ -180,6 +183,12 @@ class VenueViewSet(viewsets.ModelViewSet):
             venue=venue
         ).order_by("row", "number")
 
+        space_id = self.request.query_params.get("space")
+        if space_id:
+            seats = seats.filter(space_id=space_id)
+            serializer = SeatSerializer(seats, many=True)
+            return Response(serializer.data)
+
         page = self.paginate_queryset(seats)
 
         if page is not None:
@@ -260,6 +269,59 @@ class EventSeatListView(generics.ListAPIView):
 
         response = super().list(request, *args, **kwargs)
         if response.status_code == 200:
+            # Fallback to SessionSeat inventory for session-based events
+            results = response.data.get("results", response.data) if isinstance(response.data, dict) else response.data
+            session_id = request.query_params.get("session_id")
+            if session_id or not results:
+                event_id = self.kwargs["event_id"]
+                ss_qs = SessionSeat.objects.filter(
+                    session__event_id=event_id,
+                    session__event__status=Event.Status.PUBLISHED,
+                ).exclude(
+                    session__status=EventSession.Status.CANCELLED,
+                ).select_related("session", "seat", "tier").order_by("seat__row", "seat__number")
+
+                if session_id:
+                    ss_qs = ss_qs.filter(session_id=session_id)
+                else:
+                    first_session_id = (
+                        EventSession.objects.filter(
+                            event_id=event_id,
+                            event__status=Event.Status.PUBLISHED,
+                        )
+                        .exclude(status=EventSession.Status.CANCELLED)
+                        .order_by("starts_at", "id")
+                        .values_list("id", flat=True)
+                        .first()
+                    )
+                    if first_session_id:
+                        ss_qs = ss_qs.filter(session_id=first_session_id)
+                    else:
+                        ss_qs = ss_qs.none()
+
+                if ss_qs.exists():
+                    page = self.paginate_queryset(ss_qs)
+                    items = page if page is not None else ss_qs
+                    serialized = [
+                        {
+                            "id": ss.id,
+                            "seat_row": ss.seat.row,
+                            "seat_number": ss.seat.number,
+                            "ticket_tier_name": ss.tier.name,
+                            "category": ss.seat.category,
+                            "price": str(ss.price if ss.price is not None else ss.tier.price),
+                            "availability_status": ss.status,
+                            "event": event_id,
+                            "ticket_tier": ss.tier_id,
+                            "session_id": ss.session_id,
+                        }
+                        for ss in items
+                    ]
+                    if page is not None:
+                        response = self.get_paginated_response(serialized)
+                    else:
+                        response = Response(serialized)
+
             set_cached_response(
                 key,
                 version_key,
@@ -377,6 +439,237 @@ class OrganizerEventCreateView(generics.CreateAPIView):
         return self.request.META.get('REMOTE_ADDR')
 
 
+def _get_owned_venue(user, venue_id):
+    venue = get_object_or_404(Venue, pk=venue_id)
+    if user.is_superuser or user.is_staff or user.role == User.Role.ADMIN:
+        return venue
+    try:
+        organizer = user.organizer_profile
+    except Organizer.DoesNotExist:
+        raise PermissionDenied("You must have an organizer profile to manage venues.")
+    if venue.organizer_id != organizer.id:
+        raise PermissionDenied("You do not have permission to manage this venue.")
+    return venue
+
+
+class OrganizerVenueCreateView(generics.ListCreateAPIView):
+    """List organizer's own venues or create a new venue owned by the organizer."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+    serializer_class = VenueSerializer
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.is_superuser or user.is_staff or user.role == User.Role.ADMIN:
+            return Venue.objects.all().order_by("id")
+        try:
+            organizer = user.organizer_profile
+        except Organizer.DoesNotExist:
+            return Venue.objects.none()
+        return Venue.objects.filter(organizer=organizer).order_by("id")
+
+    def perform_create(self, serializer):
+        try:
+            organizer = self.request.user.organizer_profile
+        except Organizer.DoesNotExist:
+            raise PermissionDenied("You must have an organizer profile to create venues.")
+        serializer.save(organizer=organizer)
+
+
+class OrganizerVenueUpdateView(generics.UpdateAPIView):
+    """Allow organizers to update their own venue details."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+    serializer_class = VenueSerializer
+    queryset = Venue.objects.all()
+    lookup_url_kwarg = 'venue_id'
+
+    def get_object(self):
+        return _get_owned_venue(self.request.user, self.kwargs[self.lookup_url_kwarg])
+
+
+class OrganizerVenueSpaceCreateView(APIView):
+    """Allow organizers to add a space to their own venue."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def post(self, request, venue_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        data = dict(request.data)
+        data['venue'] = venue.id
+        serializer = VenueSpaceSerializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        space = serializer.save()
+        return Response(VenueSpaceSerializer(space).data, status=status.HTTP_201_CREATED)
+
+
+class OrganizerVenueSpaceUpdateView(APIView):
+    """Allow organizers to update a space on their own venue."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def patch(self, request, venue_id, space_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        space = get_object_or_404(VenueSpace, pk=space_id, venue=venue)
+        serializer = VenueSpaceSerializer(space, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class OrganizerSpaceGenerateSeatsView(APIView):
+    """Automatically generate physical Seat records for a reserved-seating VenueSpace."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def post(self, request, venue_id, space_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        space = get_object_or_404(VenueSpace, pk=space_id, venue=venue)
+
+        try:
+            rows = int(request.data.get('rows', 0))
+            seats_per_row = int(request.data.get('seats_per_row', 0))
+            start_number = int(request.data.get('start_number', 1))
+        except (TypeError, ValueError):
+            raise ValidationError({'detail': 'rows, seats_per_row, and start_number must be integers.'})
+
+        start_row = str(request.data.get('start_row', 'A')).strip().upper() or 'A'
+        raw_category = request.data.get('category')
+        category = str(raw_category).strip() if raw_category is not None else ''
+        if not category:
+            category = 'Standard'
+        if rows < 1 or rows > 50:
+            raise ValidationError({'rows': 'Rows must be between 1 and 50.'})
+        if seats_per_row < 1 or seats_per_row > 100:
+            raise ValidationError({'seats_per_row': 'Seats per row must be between 1 and 100.'})
+        if start_number < 1:
+            raise ValidationError({'start_number': 'Starting seat number must be at least 1.'})
+        if len(start_row) != 1 or not ('A' <= start_row <= 'Z'):
+            raise ValidationError({'start_row': 'Starting row must be a single letter A-Z.'})
+
+        total_requested = rows * seats_per_row
+        existing_space_count = space.seats.count()
+        if existing_space_count + total_requested > space.capacity:
+            raise ValidationError({
+                'detail': f'Generating {total_requested} seats would exceed space capacity ({space.capacity}). Current seats: {existing_space_count}.'
+            })
+
+        existing_venue_seats = set(
+            Seat.objects.filter(venue=venue).values_list('row', 'number')
+        )
+
+        seats_to_create = []
+        base_ord = ord(start_row)
+        for r in range(rows):
+            row_idx = base_ord - ord('A') + r
+            if row_idx < 26:
+                row_label = chr(ord('A') + row_idx)
+            else:
+                first = chr(ord('A') + (row_idx // 26) - 1)
+                second = chr(ord('A') + (row_idx % 26))
+                row_label = f'{first}{second}'
+
+            for s in range(seats_per_row):
+                seat_num = start_number + s
+                if (row_label, seat_num) not in existing_venue_seats:
+                    seats_to_create.append(
+                        Seat(
+                            venue=venue,
+                            space=space,
+                            row=row_label,
+                            number=seat_num,
+                            category=category,
+                        )
+                    )
+                    existing_venue_seats.add((row_label, seat_num))
+
+        with transaction.atomic():
+            Seat.objects.bulk_create(seats_to_create)
+
+        return Response(
+            {
+                'created_count': len(seats_to_create),
+                'total_space_seats': space.seats.count(),
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class OrganizerSpaceBulkAssignCategoryView(APIView):
+    """Assign a permanent venue-level category to selected physical seats in a space."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def patch(self, request, venue_id, space_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        space = get_object_or_404(VenueSpace, pk=space_id, venue=venue)
+
+        seat_ids = request.data.get('seat_ids')
+        category = str(request.data.get('category', '')).strip()
+        if not isinstance(seat_ids, list) or not seat_ids:
+            raise ValidationError({'seat_ids': 'Provide a non-empty list of seat IDs.'})
+        if not category:
+            raise ValidationError({'category': 'Category name cannot be blank.'})
+
+        updated = Seat.objects.filter(id__in=seat_ids, space=space).update(category=category)
+        return Response({'updated_count': updated, 'category': category}, status=status.HTTP_200_OK)
+
+
+class OrganizerVenueSpaceAvailabilityView(APIView):
+    """Check availability of all active spaces in a venue for a given [starts_at, ends_at) interval."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def get(self, request):
+        venue_id = request.query_params.get('venue_id')
+        starts_at_raw = request.query_params.get('starts_at')
+        ends_at_raw = request.query_params.get('ends_at')
+
+        if not venue_id or not starts_at_raw or not ends_at_raw:
+            raise ValidationError({'detail': 'venue_id, starts_at, and ends_at are required.'})
+
+        from django.utils.dateparse import parse_datetime
+        starts_at = parse_datetime(starts_at_raw)
+        ends_at = parse_datetime(ends_at_raw)
+        if not starts_at or not ends_at:
+            raise ValidationError({'detail': 'Invalid ISO datetime format for starts_at or ends_at.'})
+        if timezone.is_naive(starts_at):
+            starts_at = timezone.make_aware(starts_at)
+        if timezone.is_naive(ends_at):
+            ends_at = timezone.make_aware(ends_at)
+        if ends_at <= starts_at:
+            raise ValidationError({'ends_at': 'ends_at must be after starts_at.'})
+
+        spaces = VenueSpace.objects.filter(venue_id=venue_id, is_active=True).order_by('name')
+        conflicting_sessions = (
+            EventSession.objects.filter(
+                space__venue_id=venue_id,
+                starts_at__lt=ends_at,
+                ends_at__gt=starts_at,
+            )
+            .exclude(status=EventSession.Status.CANCELLED)
+            .exclude(event__status=Event.Status.CANCELLED)
+            .select_related('event')
+        )
+
+        conflicts_by_space = {}
+        for sess in conflicting_sessions:
+            conflicts_by_space.setdefault(sess.space_id, []).append({
+                'session_id': sess.id,
+                'event_id': sess.event_id,
+                'event_name': sess.event.name,
+                'starts_at': sess.starts_at.isoformat(),
+                'ends_at': sess.ends_at.isoformat(),
+                'status': sess.status,
+            })
+
+        result = []
+        for sp in spaces:
+            sp_conflicts = conflicts_by_space.get(sp.id, [])
+            result.append({
+                'id': sp.id,
+                'name': sp.name,
+                'capacity': sp.capacity,
+                'is_available': len(sp_conflicts) == 0,
+                'conflicts': sp_conflicts,
+            })
+
+        return Response(result, status=status.HTTP_200_OK)
+
+
 @extend_schema(
     request=EventCreateUpdateSerializer,
     responses={200: EventDetailSerializer},
@@ -419,6 +712,237 @@ class OrganizerEventUpdateView(generics.UpdateAPIView):
         return self.request.META.get('REMOTE_ADDR')
 
 
+def _get_owned_venue(user, venue_id):
+    venue = get_object_or_404(Venue, pk=venue_id)
+    if user.is_superuser or user.is_staff or user.role == User.Role.ADMIN:
+        return venue
+    try:
+        organizer = user.organizer_profile
+    except Organizer.DoesNotExist:
+        raise PermissionDenied("You must have an organizer profile to manage venues.")
+    if venue.organizer_id != organizer.id:
+        raise PermissionDenied("You do not have permission to manage this venue.")
+    return venue
+
+
+class OrganizerVenueCreateView(generics.ListCreateAPIView):
+    """List organizer's own venues or create a new venue owned by the organizer."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+    serializer_class = VenueSerializer
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.is_superuser or user.is_staff or user.role == User.Role.ADMIN:
+            return Venue.objects.all().order_by("id")
+        try:
+            organizer = user.organizer_profile
+        except Organizer.DoesNotExist:
+            return Venue.objects.none()
+        return Venue.objects.filter(organizer=organizer).order_by("id")
+
+    def perform_create(self, serializer):
+        try:
+            organizer = self.request.user.organizer_profile
+        except Organizer.DoesNotExist:
+            raise PermissionDenied("You must have an organizer profile to create venues.")
+        serializer.save(organizer=organizer)
+
+
+class OrganizerVenueUpdateView(generics.UpdateAPIView):
+    """Allow organizers to update their own venue details."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+    serializer_class = VenueSerializer
+    queryset = Venue.objects.all()
+    lookup_url_kwarg = 'venue_id'
+
+    def get_object(self):
+        return _get_owned_venue(self.request.user, self.kwargs[self.lookup_url_kwarg])
+
+
+class OrganizerVenueSpaceCreateView(APIView):
+    """Allow organizers to add a space to their own venue."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def post(self, request, venue_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        data = dict(request.data)
+        data['venue'] = venue.id
+        serializer = VenueSpaceSerializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        space = serializer.save()
+        return Response(VenueSpaceSerializer(space).data, status=status.HTTP_201_CREATED)
+
+
+class OrganizerVenueSpaceUpdateView(APIView):
+    """Allow organizers to update a space on their own venue."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def patch(self, request, venue_id, space_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        space = get_object_or_404(VenueSpace, pk=space_id, venue=venue)
+        serializer = VenueSpaceSerializer(space, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class OrganizerSpaceGenerateSeatsView(APIView):
+    """Automatically generate physical Seat records for a reserved-seating VenueSpace."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def post(self, request, venue_id, space_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        space = get_object_or_404(VenueSpace, pk=space_id, venue=venue)
+
+        try:
+            rows = int(request.data.get('rows', 0))
+            seats_per_row = int(request.data.get('seats_per_row', 0))
+            start_number = int(request.data.get('start_number', 1))
+        except (TypeError, ValueError):
+            raise ValidationError({'detail': 'rows, seats_per_row, and start_number must be integers.'})
+
+        start_row = str(request.data.get('start_row', 'A')).strip().upper() or 'A'
+        raw_category = request.data.get('category')
+        category = str(raw_category).strip() if raw_category is not None else ''
+        if not category:
+            category = 'Standard'
+        if rows < 1 or rows > 50:
+            raise ValidationError({'rows': 'Rows must be between 1 and 50.'})
+        if seats_per_row < 1 or seats_per_row > 100:
+            raise ValidationError({'seats_per_row': 'Seats per row must be between 1 and 100.'})
+        if start_number < 1:
+            raise ValidationError({'start_number': 'Starting seat number must be at least 1.'})
+        if len(start_row) != 1 or not ('A' <= start_row <= 'Z'):
+            raise ValidationError({'start_row': 'Starting row must be a single letter A-Z.'})
+
+        total_requested = rows * seats_per_row
+        existing_space_count = space.seats.count()
+        if existing_space_count + total_requested > space.capacity:
+            raise ValidationError({
+                'detail': f'Generating {total_requested} seats would exceed space capacity ({space.capacity}). Current seats: {existing_space_count}.'
+            })
+
+        existing_venue_seats = set(
+            Seat.objects.filter(venue=venue).values_list('row', 'number')
+        )
+
+        seats_to_create = []
+        base_ord = ord(start_row)
+        for r in range(rows):
+            row_idx = base_ord - ord('A') + r
+            if row_idx < 26:
+                row_label = chr(ord('A') + row_idx)
+            else:
+                first = chr(ord('A') + (row_idx // 26) - 1)
+                second = chr(ord('A') + (row_idx % 26))
+                row_label = f'{first}{second}'
+
+            for s in range(seats_per_row):
+                seat_num = start_number + s
+                if (row_label, seat_num) not in existing_venue_seats:
+                    seats_to_create.append(
+                        Seat(
+                            venue=venue,
+                            space=space,
+                            row=row_label,
+                            number=seat_num,
+                            category=category,
+                        )
+                    )
+                    existing_venue_seats.add((row_label, seat_num))
+
+        with transaction.atomic():
+            Seat.objects.bulk_create(seats_to_create)
+
+        return Response(
+            {
+                'created_count': len(seats_to_create),
+                'total_space_seats': space.seats.count(),
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class OrganizerSpaceBulkAssignCategoryView(APIView):
+    """Assign a permanent venue-level category to selected physical seats in a space."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def patch(self, request, venue_id, space_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        space = get_object_or_404(VenueSpace, pk=space_id, venue=venue)
+
+        seat_ids = request.data.get('seat_ids')
+        category = str(request.data.get('category', '')).strip()
+        if not isinstance(seat_ids, list) or not seat_ids:
+            raise ValidationError({'seat_ids': 'Provide a non-empty list of seat IDs.'})
+        if not category:
+            raise ValidationError({'category': 'Category name cannot be blank.'})
+
+        updated = Seat.objects.filter(id__in=seat_ids, space=space).update(category=category)
+        return Response({'updated_count': updated, 'category': category}, status=status.HTTP_200_OK)
+
+
+class OrganizerVenueSpaceAvailabilityView(APIView):
+    """Check availability of all active spaces in a venue for a given [starts_at, ends_at) interval."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def get(self, request):
+        venue_id = request.query_params.get('venue_id')
+        starts_at_raw = request.query_params.get('starts_at')
+        ends_at_raw = request.query_params.get('ends_at')
+
+        if not venue_id or not starts_at_raw or not ends_at_raw:
+            raise ValidationError({'detail': 'venue_id, starts_at, and ends_at are required.'})
+
+        from django.utils.dateparse import parse_datetime
+        starts_at = parse_datetime(starts_at_raw)
+        ends_at = parse_datetime(ends_at_raw)
+        if not starts_at or not ends_at:
+            raise ValidationError({'detail': 'Invalid ISO datetime format for starts_at or ends_at.'})
+        if timezone.is_naive(starts_at):
+            starts_at = timezone.make_aware(starts_at)
+        if timezone.is_naive(ends_at):
+            ends_at = timezone.make_aware(ends_at)
+        if ends_at <= starts_at:
+            raise ValidationError({'ends_at': 'ends_at must be after starts_at.'})
+
+        spaces = VenueSpace.objects.filter(venue_id=venue_id, is_active=True).order_by('name')
+        conflicting_sessions = (
+            EventSession.objects.filter(
+                space__venue_id=venue_id,
+                starts_at__lt=ends_at,
+                ends_at__gt=starts_at,
+            )
+            .exclude(status=EventSession.Status.CANCELLED)
+            .exclude(event__status=Event.Status.CANCELLED)
+            .select_related('event')
+        )
+
+        conflicts_by_space = {}
+        for sess in conflicting_sessions:
+            conflicts_by_space.setdefault(sess.space_id, []).append({
+                'session_id': sess.id,
+                'event_id': sess.event_id,
+                'event_name': sess.event.name,
+                'starts_at': sess.starts_at.isoformat(),
+                'ends_at': sess.ends_at.isoformat(),
+                'status': sess.status,
+            })
+
+        result = []
+        for sp in spaces:
+            sp_conflicts = conflicts_by_space.get(sp.id, [])
+            result.append({
+                'id': sp.id,
+                'name': sp.name,
+                'capacity': sp.capacity,
+                'is_available': len(sp_conflicts) == 0,
+                'conflicts': sp_conflicts,
+            })
+
+        return Response(result, status=status.HTTP_200_OK)
+
+
 @extend_schema(
     responses={204: None},
     description="Delete/cancel an event. Only organizer or admin can cancel.",
@@ -456,6 +980,237 @@ class OrganizerEventDeleteView(generics.DestroyAPIView):
         if x_forwarded_for:
             return x_forwarded_for.split(',')[0].strip()
         return self.request.META.get('REMOTE_ADDR')
+
+
+def _get_owned_venue(user, venue_id):
+    venue = get_object_or_404(Venue, pk=venue_id)
+    if user.is_superuser or user.is_staff or user.role == User.Role.ADMIN:
+        return venue
+    try:
+        organizer = user.organizer_profile
+    except Organizer.DoesNotExist:
+        raise PermissionDenied("You must have an organizer profile to manage venues.")
+    if venue.organizer_id != organizer.id:
+        raise PermissionDenied("You do not have permission to manage this venue.")
+    return venue
+
+
+class OrganizerVenueCreateView(generics.ListCreateAPIView):
+    """List organizer's own venues or create a new venue owned by the organizer."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+    serializer_class = VenueSerializer
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.is_superuser or user.is_staff or user.role == User.Role.ADMIN:
+            return Venue.objects.all().order_by("id")
+        try:
+            organizer = user.organizer_profile
+        except Organizer.DoesNotExist:
+            return Venue.objects.none()
+        return Venue.objects.filter(organizer=organizer).order_by("id")
+
+    def perform_create(self, serializer):
+        try:
+            organizer = self.request.user.organizer_profile
+        except Organizer.DoesNotExist:
+            raise PermissionDenied("You must have an organizer profile to create venues.")
+        serializer.save(organizer=organizer)
+
+
+class OrganizerVenueUpdateView(generics.UpdateAPIView):
+    """Allow organizers to update their own venue details."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+    serializer_class = VenueSerializer
+    queryset = Venue.objects.all()
+    lookup_url_kwarg = 'venue_id'
+
+    def get_object(self):
+        return _get_owned_venue(self.request.user, self.kwargs[self.lookup_url_kwarg])
+
+
+class OrganizerVenueSpaceCreateView(APIView):
+    """Allow organizers to add a space to their own venue."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def post(self, request, venue_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        data = dict(request.data)
+        data['venue'] = venue.id
+        serializer = VenueSpaceSerializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        space = serializer.save()
+        return Response(VenueSpaceSerializer(space).data, status=status.HTTP_201_CREATED)
+
+
+class OrganizerVenueSpaceUpdateView(APIView):
+    """Allow organizers to update a space on their own venue."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def patch(self, request, venue_id, space_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        space = get_object_or_404(VenueSpace, pk=space_id, venue=venue)
+        serializer = VenueSpaceSerializer(space, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class OrganizerSpaceGenerateSeatsView(APIView):
+    """Automatically generate physical Seat records for a reserved-seating VenueSpace."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def post(self, request, venue_id, space_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        space = get_object_or_404(VenueSpace, pk=space_id, venue=venue)
+
+        try:
+            rows = int(request.data.get('rows', 0))
+            seats_per_row = int(request.data.get('seats_per_row', 0))
+            start_number = int(request.data.get('start_number', 1))
+        except (TypeError, ValueError):
+            raise ValidationError({'detail': 'rows, seats_per_row, and start_number must be integers.'})
+
+        start_row = str(request.data.get('start_row', 'A')).strip().upper() or 'A'
+        raw_category = request.data.get('category')
+        category = str(raw_category).strip() if raw_category is not None else ''
+        if not category:
+            category = 'Standard'
+        if rows < 1 or rows > 50:
+            raise ValidationError({'rows': 'Rows must be between 1 and 50.'})
+        if seats_per_row < 1 or seats_per_row > 100:
+            raise ValidationError({'seats_per_row': 'Seats per row must be between 1 and 100.'})
+        if start_number < 1:
+            raise ValidationError({'start_number': 'Starting seat number must be at least 1.'})
+        if len(start_row) != 1 or not ('A' <= start_row <= 'Z'):
+            raise ValidationError({'start_row': 'Starting row must be a single letter A-Z.'})
+
+        total_requested = rows * seats_per_row
+        existing_space_count = space.seats.count()
+        if existing_space_count + total_requested > space.capacity:
+            raise ValidationError({
+                'detail': f'Generating {total_requested} seats would exceed space capacity ({space.capacity}). Current seats: {existing_space_count}.'
+            })
+
+        existing_venue_seats = set(
+            Seat.objects.filter(venue=venue).values_list('row', 'number')
+        )
+
+        seats_to_create = []
+        base_ord = ord(start_row)
+        for r in range(rows):
+            row_idx = base_ord - ord('A') + r
+            if row_idx < 26:
+                row_label = chr(ord('A') + row_idx)
+            else:
+                first = chr(ord('A') + (row_idx // 26) - 1)
+                second = chr(ord('A') + (row_idx % 26))
+                row_label = f'{first}{second}'
+
+            for s in range(seats_per_row):
+                seat_num = start_number + s
+                if (row_label, seat_num) not in existing_venue_seats:
+                    seats_to_create.append(
+                        Seat(
+                            venue=venue,
+                            space=space,
+                            row=row_label,
+                            number=seat_num,
+                            category=category,
+                        )
+                    )
+                    existing_venue_seats.add((row_label, seat_num))
+
+        with transaction.atomic():
+            Seat.objects.bulk_create(seats_to_create)
+
+        return Response(
+            {
+                'created_count': len(seats_to_create),
+                'total_space_seats': space.seats.count(),
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class OrganizerSpaceBulkAssignCategoryView(APIView):
+    """Assign a permanent venue-level category to selected physical seats in a space."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def patch(self, request, venue_id, space_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        space = get_object_or_404(VenueSpace, pk=space_id, venue=venue)
+
+        seat_ids = request.data.get('seat_ids')
+        category = str(request.data.get('category', '')).strip()
+        if not isinstance(seat_ids, list) or not seat_ids:
+            raise ValidationError({'seat_ids': 'Provide a non-empty list of seat IDs.'})
+        if not category:
+            raise ValidationError({'category': 'Category name cannot be blank.'})
+
+        updated = Seat.objects.filter(id__in=seat_ids, space=space).update(category=category)
+        return Response({'updated_count': updated, 'category': category}, status=status.HTTP_200_OK)
+
+
+class OrganizerVenueSpaceAvailabilityView(APIView):
+    """Check availability of all active spaces in a venue for a given [starts_at, ends_at) interval."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def get(self, request):
+        venue_id = request.query_params.get('venue_id')
+        starts_at_raw = request.query_params.get('starts_at')
+        ends_at_raw = request.query_params.get('ends_at')
+
+        if not venue_id or not starts_at_raw or not ends_at_raw:
+            raise ValidationError({'detail': 'venue_id, starts_at, and ends_at are required.'})
+
+        from django.utils.dateparse import parse_datetime
+        starts_at = parse_datetime(starts_at_raw)
+        ends_at = parse_datetime(ends_at_raw)
+        if not starts_at or not ends_at:
+            raise ValidationError({'detail': 'Invalid ISO datetime format for starts_at or ends_at.'})
+        if timezone.is_naive(starts_at):
+            starts_at = timezone.make_aware(starts_at)
+        if timezone.is_naive(ends_at):
+            ends_at = timezone.make_aware(ends_at)
+        if ends_at <= starts_at:
+            raise ValidationError({'ends_at': 'ends_at must be after starts_at.'})
+
+        spaces = VenueSpace.objects.filter(venue_id=venue_id, is_active=True).order_by('name')
+        conflicting_sessions = (
+            EventSession.objects.filter(
+                space__venue_id=venue_id,
+                starts_at__lt=ends_at,
+                ends_at__gt=starts_at,
+            )
+            .exclude(status=EventSession.Status.CANCELLED)
+            .exclude(event__status=Event.Status.CANCELLED)
+            .select_related('event')
+        )
+
+        conflicts_by_space = {}
+        for sess in conflicting_sessions:
+            conflicts_by_space.setdefault(sess.space_id, []).append({
+                'session_id': sess.id,
+                'event_id': sess.event_id,
+                'event_name': sess.event.name,
+                'starts_at': sess.starts_at.isoformat(),
+                'ends_at': sess.ends_at.isoformat(),
+                'status': sess.status,
+            })
+
+        result = []
+        for sp in spaces:
+            sp_conflicts = conflicts_by_space.get(sp.id, [])
+            result.append({
+                'id': sp.id,
+                'name': sp.name,
+                'capacity': sp.capacity,
+                'is_available': len(sp_conflicts) == 0,
+                'conflicts': sp_conflicts,
+            })
+
+        return Response(result, status=status.HTTP_200_OK)
 
 
 @extend_schema(
@@ -644,6 +1399,237 @@ class OrganizerApplicationCreateView(generics.GenericAPIView):
         return self.request.META.get('REMOTE_ADDR')
 
 
+def _get_owned_venue(user, venue_id):
+    venue = get_object_or_404(Venue, pk=venue_id)
+    if user.is_superuser or user.is_staff or user.role == User.Role.ADMIN:
+        return venue
+    try:
+        organizer = user.organizer_profile
+    except Organizer.DoesNotExist:
+        raise PermissionDenied("You must have an organizer profile to manage venues.")
+    if venue.organizer_id != organizer.id:
+        raise PermissionDenied("You do not have permission to manage this venue.")
+    return venue
+
+
+class OrganizerVenueCreateView(generics.ListCreateAPIView):
+    """List organizer's own venues or create a new venue owned by the organizer."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+    serializer_class = VenueSerializer
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.is_superuser or user.is_staff or user.role == User.Role.ADMIN:
+            return Venue.objects.all().order_by("id")
+        try:
+            organizer = user.organizer_profile
+        except Organizer.DoesNotExist:
+            return Venue.objects.none()
+        return Venue.objects.filter(organizer=organizer).order_by("id")
+
+    def perform_create(self, serializer):
+        try:
+            organizer = self.request.user.organizer_profile
+        except Organizer.DoesNotExist:
+            raise PermissionDenied("You must have an organizer profile to create venues.")
+        serializer.save(organizer=organizer)
+
+
+class OrganizerVenueUpdateView(generics.UpdateAPIView):
+    """Allow organizers to update their own venue details."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+    serializer_class = VenueSerializer
+    queryset = Venue.objects.all()
+    lookup_url_kwarg = 'venue_id'
+
+    def get_object(self):
+        return _get_owned_venue(self.request.user, self.kwargs[self.lookup_url_kwarg])
+
+
+class OrganizerVenueSpaceCreateView(APIView):
+    """Allow organizers to add a space to their own venue."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def post(self, request, venue_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        data = dict(request.data)
+        data['venue'] = venue.id
+        serializer = VenueSpaceSerializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        space = serializer.save()
+        return Response(VenueSpaceSerializer(space).data, status=status.HTTP_201_CREATED)
+
+
+class OrganizerVenueSpaceUpdateView(APIView):
+    """Allow organizers to update a space on their own venue."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def patch(self, request, venue_id, space_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        space = get_object_or_404(VenueSpace, pk=space_id, venue=venue)
+        serializer = VenueSpaceSerializer(space, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class OrganizerSpaceGenerateSeatsView(APIView):
+    """Automatically generate physical Seat records for a reserved-seating VenueSpace."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def post(self, request, venue_id, space_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        space = get_object_or_404(VenueSpace, pk=space_id, venue=venue)
+
+        try:
+            rows = int(request.data.get('rows', 0))
+            seats_per_row = int(request.data.get('seats_per_row', 0))
+            start_number = int(request.data.get('start_number', 1))
+        except (TypeError, ValueError):
+            raise ValidationError({'detail': 'rows, seats_per_row, and start_number must be integers.'})
+
+        start_row = str(request.data.get('start_row', 'A')).strip().upper() or 'A'
+        raw_category = request.data.get('category')
+        category = str(raw_category).strip() if raw_category is not None else ''
+        if not category:
+            category = 'Standard'
+        if rows < 1 or rows > 50:
+            raise ValidationError({'rows': 'Rows must be between 1 and 50.'})
+        if seats_per_row < 1 or seats_per_row > 100:
+            raise ValidationError({'seats_per_row': 'Seats per row must be between 1 and 100.'})
+        if start_number < 1:
+            raise ValidationError({'start_number': 'Starting seat number must be at least 1.'})
+        if len(start_row) != 1 or not ('A' <= start_row <= 'Z'):
+            raise ValidationError({'start_row': 'Starting row must be a single letter A-Z.'})
+
+        total_requested = rows * seats_per_row
+        existing_space_count = space.seats.count()
+        if existing_space_count + total_requested > space.capacity:
+            raise ValidationError({
+                'detail': f'Generating {total_requested} seats would exceed space capacity ({space.capacity}). Current seats: {existing_space_count}.'
+            })
+
+        existing_venue_seats = set(
+            Seat.objects.filter(venue=venue).values_list('row', 'number')
+        )
+
+        seats_to_create = []
+        base_ord = ord(start_row)
+        for r in range(rows):
+            row_idx = base_ord - ord('A') + r
+            if row_idx < 26:
+                row_label = chr(ord('A') + row_idx)
+            else:
+                first = chr(ord('A') + (row_idx // 26) - 1)
+                second = chr(ord('A') + (row_idx % 26))
+                row_label = f'{first}{second}'
+
+            for s in range(seats_per_row):
+                seat_num = start_number + s
+                if (row_label, seat_num) not in existing_venue_seats:
+                    seats_to_create.append(
+                        Seat(
+                            venue=venue,
+                            space=space,
+                            row=row_label,
+                            number=seat_num,
+                            category=category,
+                        )
+                    )
+                    existing_venue_seats.add((row_label, seat_num))
+
+        with transaction.atomic():
+            Seat.objects.bulk_create(seats_to_create)
+
+        return Response(
+            {
+                'created_count': len(seats_to_create),
+                'total_space_seats': space.seats.count(),
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class OrganizerSpaceBulkAssignCategoryView(APIView):
+    """Assign a permanent venue-level category to selected physical seats in a space."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def patch(self, request, venue_id, space_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        space = get_object_or_404(VenueSpace, pk=space_id, venue=venue)
+
+        seat_ids = request.data.get('seat_ids')
+        category = str(request.data.get('category', '')).strip()
+        if not isinstance(seat_ids, list) or not seat_ids:
+            raise ValidationError({'seat_ids': 'Provide a non-empty list of seat IDs.'})
+        if not category:
+            raise ValidationError({'category': 'Category name cannot be blank.'})
+
+        updated = Seat.objects.filter(id__in=seat_ids, space=space).update(category=category)
+        return Response({'updated_count': updated, 'category': category}, status=status.HTTP_200_OK)
+
+
+class OrganizerVenueSpaceAvailabilityView(APIView):
+    """Check availability of all active spaces in a venue for a given [starts_at, ends_at) interval."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def get(self, request):
+        venue_id = request.query_params.get('venue_id')
+        starts_at_raw = request.query_params.get('starts_at')
+        ends_at_raw = request.query_params.get('ends_at')
+
+        if not venue_id or not starts_at_raw or not ends_at_raw:
+            raise ValidationError({'detail': 'venue_id, starts_at, and ends_at are required.'})
+
+        from django.utils.dateparse import parse_datetime
+        starts_at = parse_datetime(starts_at_raw)
+        ends_at = parse_datetime(ends_at_raw)
+        if not starts_at or not ends_at:
+            raise ValidationError({'detail': 'Invalid ISO datetime format for starts_at or ends_at.'})
+        if timezone.is_naive(starts_at):
+            starts_at = timezone.make_aware(starts_at)
+        if timezone.is_naive(ends_at):
+            ends_at = timezone.make_aware(ends_at)
+        if ends_at <= starts_at:
+            raise ValidationError({'ends_at': 'ends_at must be after starts_at.'})
+
+        spaces = VenueSpace.objects.filter(venue_id=venue_id, is_active=True).order_by('name')
+        conflicting_sessions = (
+            EventSession.objects.filter(
+                space__venue_id=venue_id,
+                starts_at__lt=ends_at,
+                ends_at__gt=starts_at,
+            )
+            .exclude(status=EventSession.Status.CANCELLED)
+            .exclude(event__status=Event.Status.CANCELLED)
+            .select_related('event')
+        )
+
+        conflicts_by_space = {}
+        for sess in conflicting_sessions:
+            conflicts_by_space.setdefault(sess.space_id, []).append({
+                'session_id': sess.id,
+                'event_id': sess.event_id,
+                'event_name': sess.event.name,
+                'starts_at': sess.starts_at.isoformat(),
+                'ends_at': sess.ends_at.isoformat(),
+                'status': sess.status,
+            })
+
+        result = []
+        for sp in spaces:
+            sp_conflicts = conflicts_by_space.get(sp.id, [])
+            result.append({
+                'id': sp.id,
+                'name': sp.name,
+                'capacity': sp.capacity,
+                'is_available': len(sp_conflicts) == 0,
+                'conflicts': sp_conflicts,
+            })
+
+        return Response(result, status=status.HTTP_200_OK)
+
+
 @extend_schema(
     responses={200: OrganizerApplicationSerializer(many=True)},
     description="List all organizer applications. Admins only.",
@@ -732,6 +1718,237 @@ class OrganizerApplicationApproveView(generics.GenericAPIView):
         return self.request.META.get('REMOTE_ADDR')
 
 
+def _get_owned_venue(user, venue_id):
+    venue = get_object_or_404(Venue, pk=venue_id)
+    if user.is_superuser or user.is_staff or user.role == User.Role.ADMIN:
+        return venue
+    try:
+        organizer = user.organizer_profile
+    except Organizer.DoesNotExist:
+        raise PermissionDenied("You must have an organizer profile to manage venues.")
+    if venue.organizer_id != organizer.id:
+        raise PermissionDenied("You do not have permission to manage this venue.")
+    return venue
+
+
+class OrganizerVenueCreateView(generics.ListCreateAPIView):
+    """List organizer's own venues or create a new venue owned by the organizer."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+    serializer_class = VenueSerializer
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.is_superuser or user.is_staff or user.role == User.Role.ADMIN:
+            return Venue.objects.all().order_by("id")
+        try:
+            organizer = user.organizer_profile
+        except Organizer.DoesNotExist:
+            return Venue.objects.none()
+        return Venue.objects.filter(organizer=organizer).order_by("id")
+
+    def perform_create(self, serializer):
+        try:
+            organizer = self.request.user.organizer_profile
+        except Organizer.DoesNotExist:
+            raise PermissionDenied("You must have an organizer profile to create venues.")
+        serializer.save(organizer=organizer)
+
+
+class OrganizerVenueUpdateView(generics.UpdateAPIView):
+    """Allow organizers to update their own venue details."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+    serializer_class = VenueSerializer
+    queryset = Venue.objects.all()
+    lookup_url_kwarg = 'venue_id'
+
+    def get_object(self):
+        return _get_owned_venue(self.request.user, self.kwargs[self.lookup_url_kwarg])
+
+
+class OrganizerVenueSpaceCreateView(APIView):
+    """Allow organizers to add a space to their own venue."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def post(self, request, venue_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        data = dict(request.data)
+        data['venue'] = venue.id
+        serializer = VenueSpaceSerializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        space = serializer.save()
+        return Response(VenueSpaceSerializer(space).data, status=status.HTTP_201_CREATED)
+
+
+class OrganizerVenueSpaceUpdateView(APIView):
+    """Allow organizers to update a space on their own venue."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def patch(self, request, venue_id, space_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        space = get_object_or_404(VenueSpace, pk=space_id, venue=venue)
+        serializer = VenueSpaceSerializer(space, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class OrganizerSpaceGenerateSeatsView(APIView):
+    """Automatically generate physical Seat records for a reserved-seating VenueSpace."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def post(self, request, venue_id, space_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        space = get_object_or_404(VenueSpace, pk=space_id, venue=venue)
+
+        try:
+            rows = int(request.data.get('rows', 0))
+            seats_per_row = int(request.data.get('seats_per_row', 0))
+            start_number = int(request.data.get('start_number', 1))
+        except (TypeError, ValueError):
+            raise ValidationError({'detail': 'rows, seats_per_row, and start_number must be integers.'})
+
+        start_row = str(request.data.get('start_row', 'A')).strip().upper() or 'A'
+        raw_category = request.data.get('category')
+        category = str(raw_category).strip() if raw_category is not None else ''
+        if not category:
+            category = 'Standard'
+        if rows < 1 or rows > 50:
+            raise ValidationError({'rows': 'Rows must be between 1 and 50.'})
+        if seats_per_row < 1 or seats_per_row > 100:
+            raise ValidationError({'seats_per_row': 'Seats per row must be between 1 and 100.'})
+        if start_number < 1:
+            raise ValidationError({'start_number': 'Starting seat number must be at least 1.'})
+        if len(start_row) != 1 or not ('A' <= start_row <= 'Z'):
+            raise ValidationError({'start_row': 'Starting row must be a single letter A-Z.'})
+
+        total_requested = rows * seats_per_row
+        existing_space_count = space.seats.count()
+        if existing_space_count + total_requested > space.capacity:
+            raise ValidationError({
+                'detail': f'Generating {total_requested} seats would exceed space capacity ({space.capacity}). Current seats: {existing_space_count}.'
+            })
+
+        existing_venue_seats = set(
+            Seat.objects.filter(venue=venue).values_list('row', 'number')
+        )
+
+        seats_to_create = []
+        base_ord = ord(start_row)
+        for r in range(rows):
+            row_idx = base_ord - ord('A') + r
+            if row_idx < 26:
+                row_label = chr(ord('A') + row_idx)
+            else:
+                first = chr(ord('A') + (row_idx // 26) - 1)
+                second = chr(ord('A') + (row_idx % 26))
+                row_label = f'{first}{second}'
+
+            for s in range(seats_per_row):
+                seat_num = start_number + s
+                if (row_label, seat_num) not in existing_venue_seats:
+                    seats_to_create.append(
+                        Seat(
+                            venue=venue,
+                            space=space,
+                            row=row_label,
+                            number=seat_num,
+                            category=category,
+                        )
+                    )
+                    existing_venue_seats.add((row_label, seat_num))
+
+        with transaction.atomic():
+            Seat.objects.bulk_create(seats_to_create)
+
+        return Response(
+            {
+                'created_count': len(seats_to_create),
+                'total_space_seats': space.seats.count(),
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class OrganizerSpaceBulkAssignCategoryView(APIView):
+    """Assign a permanent venue-level category to selected physical seats in a space."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def patch(self, request, venue_id, space_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        space = get_object_or_404(VenueSpace, pk=space_id, venue=venue)
+
+        seat_ids = request.data.get('seat_ids')
+        category = str(request.data.get('category', '')).strip()
+        if not isinstance(seat_ids, list) or not seat_ids:
+            raise ValidationError({'seat_ids': 'Provide a non-empty list of seat IDs.'})
+        if not category:
+            raise ValidationError({'category': 'Category name cannot be blank.'})
+
+        updated = Seat.objects.filter(id__in=seat_ids, space=space).update(category=category)
+        return Response({'updated_count': updated, 'category': category}, status=status.HTTP_200_OK)
+
+
+class OrganizerVenueSpaceAvailabilityView(APIView):
+    """Check availability of all active spaces in a venue for a given [starts_at, ends_at) interval."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def get(self, request):
+        venue_id = request.query_params.get('venue_id')
+        starts_at_raw = request.query_params.get('starts_at')
+        ends_at_raw = request.query_params.get('ends_at')
+
+        if not venue_id or not starts_at_raw or not ends_at_raw:
+            raise ValidationError({'detail': 'venue_id, starts_at, and ends_at are required.'})
+
+        from django.utils.dateparse import parse_datetime
+        starts_at = parse_datetime(starts_at_raw)
+        ends_at = parse_datetime(ends_at_raw)
+        if not starts_at or not ends_at:
+            raise ValidationError({'detail': 'Invalid ISO datetime format for starts_at or ends_at.'})
+        if timezone.is_naive(starts_at):
+            starts_at = timezone.make_aware(starts_at)
+        if timezone.is_naive(ends_at):
+            ends_at = timezone.make_aware(ends_at)
+        if ends_at <= starts_at:
+            raise ValidationError({'ends_at': 'ends_at must be after starts_at.'})
+
+        spaces = VenueSpace.objects.filter(venue_id=venue_id, is_active=True).order_by('name')
+        conflicting_sessions = (
+            EventSession.objects.filter(
+                space__venue_id=venue_id,
+                starts_at__lt=ends_at,
+                ends_at__gt=starts_at,
+            )
+            .exclude(status=EventSession.Status.CANCELLED)
+            .exclude(event__status=Event.Status.CANCELLED)
+            .select_related('event')
+        )
+
+        conflicts_by_space = {}
+        for sess in conflicting_sessions:
+            conflicts_by_space.setdefault(sess.space_id, []).append({
+                'session_id': sess.id,
+                'event_id': sess.event_id,
+                'event_name': sess.event.name,
+                'starts_at': sess.starts_at.isoformat(),
+                'ends_at': sess.ends_at.isoformat(),
+                'status': sess.status,
+            })
+
+        result = []
+        for sp in spaces:
+            sp_conflicts = conflicts_by_space.get(sp.id, [])
+            result.append({
+                'id': sp.id,
+                'name': sp.name,
+                'capacity': sp.capacity,
+                'is_available': len(sp_conflicts) == 0,
+                'conflicts': sp_conflicts,
+            })
+
+        return Response(result, status=status.HTTP_200_OK)
+
+
 @extend_schema(
     request=OrganizerApplicationRejectSerializer,
     responses={200: OrganizerApplicationSerializer},
@@ -786,6 +2003,237 @@ class OrganizerApplicationRejectView(generics.GenericAPIView):
         if x_forwarded_for:
             return x_forwarded_for.split(',')[0].strip()
         return self.request.META.get('REMOTE_ADDR')
+
+
+def _get_owned_venue(user, venue_id):
+    venue = get_object_or_404(Venue, pk=venue_id)
+    if user.is_superuser or user.is_staff or user.role == User.Role.ADMIN:
+        return venue
+    try:
+        organizer = user.organizer_profile
+    except Organizer.DoesNotExist:
+        raise PermissionDenied("You must have an organizer profile to manage venues.")
+    if venue.organizer_id != organizer.id:
+        raise PermissionDenied("You do not have permission to manage this venue.")
+    return venue
+
+
+class OrganizerVenueCreateView(generics.ListCreateAPIView):
+    """List organizer's own venues or create a new venue owned by the organizer."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+    serializer_class = VenueSerializer
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.is_superuser or user.is_staff or user.role == User.Role.ADMIN:
+            return Venue.objects.all().order_by("id")
+        try:
+            organizer = user.organizer_profile
+        except Organizer.DoesNotExist:
+            return Venue.objects.none()
+        return Venue.objects.filter(organizer=organizer).order_by("id")
+
+    def perform_create(self, serializer):
+        try:
+            organizer = self.request.user.organizer_profile
+        except Organizer.DoesNotExist:
+            raise PermissionDenied("You must have an organizer profile to create venues.")
+        serializer.save(organizer=organizer)
+
+
+class OrganizerVenueUpdateView(generics.UpdateAPIView):
+    """Allow organizers to update their own venue details."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+    serializer_class = VenueSerializer
+    queryset = Venue.objects.all()
+    lookup_url_kwarg = 'venue_id'
+
+    def get_object(self):
+        return _get_owned_venue(self.request.user, self.kwargs[self.lookup_url_kwarg])
+
+
+class OrganizerVenueSpaceCreateView(APIView):
+    """Allow organizers to add a space to their own venue."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def post(self, request, venue_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        data = dict(request.data)
+        data['venue'] = venue.id
+        serializer = VenueSpaceSerializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        space = serializer.save()
+        return Response(VenueSpaceSerializer(space).data, status=status.HTTP_201_CREATED)
+
+
+class OrganizerVenueSpaceUpdateView(APIView):
+    """Allow organizers to update a space on their own venue."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def patch(self, request, venue_id, space_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        space = get_object_or_404(VenueSpace, pk=space_id, venue=venue)
+        serializer = VenueSpaceSerializer(space, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class OrganizerSpaceGenerateSeatsView(APIView):
+    """Automatically generate physical Seat records for a reserved-seating VenueSpace."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def post(self, request, venue_id, space_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        space = get_object_or_404(VenueSpace, pk=space_id, venue=venue)
+
+        try:
+            rows = int(request.data.get('rows', 0))
+            seats_per_row = int(request.data.get('seats_per_row', 0))
+            start_number = int(request.data.get('start_number', 1))
+        except (TypeError, ValueError):
+            raise ValidationError({'detail': 'rows, seats_per_row, and start_number must be integers.'})
+
+        start_row = str(request.data.get('start_row', 'A')).strip().upper() or 'A'
+        raw_category = request.data.get('category')
+        category = str(raw_category).strip() if raw_category is not None else ''
+        if not category:
+            category = 'Standard'
+        if rows < 1 or rows > 50:
+            raise ValidationError({'rows': 'Rows must be between 1 and 50.'})
+        if seats_per_row < 1 or seats_per_row > 100:
+            raise ValidationError({'seats_per_row': 'Seats per row must be between 1 and 100.'})
+        if start_number < 1:
+            raise ValidationError({'start_number': 'Starting seat number must be at least 1.'})
+        if len(start_row) != 1 or not ('A' <= start_row <= 'Z'):
+            raise ValidationError({'start_row': 'Starting row must be a single letter A-Z.'})
+
+        total_requested = rows * seats_per_row
+        existing_space_count = space.seats.count()
+        if existing_space_count + total_requested > space.capacity:
+            raise ValidationError({
+                'detail': f'Generating {total_requested} seats would exceed space capacity ({space.capacity}). Current seats: {existing_space_count}.'
+            })
+
+        existing_venue_seats = set(
+            Seat.objects.filter(venue=venue).values_list('row', 'number')
+        )
+
+        seats_to_create = []
+        base_ord = ord(start_row)
+        for r in range(rows):
+            row_idx = base_ord - ord('A') + r
+            if row_idx < 26:
+                row_label = chr(ord('A') + row_idx)
+            else:
+                first = chr(ord('A') + (row_idx // 26) - 1)
+                second = chr(ord('A') + (row_idx % 26))
+                row_label = f'{first}{second}'
+
+            for s in range(seats_per_row):
+                seat_num = start_number + s
+                if (row_label, seat_num) not in existing_venue_seats:
+                    seats_to_create.append(
+                        Seat(
+                            venue=venue,
+                            space=space,
+                            row=row_label,
+                            number=seat_num,
+                            category=category,
+                        )
+                    )
+                    existing_venue_seats.add((row_label, seat_num))
+
+        with transaction.atomic():
+            Seat.objects.bulk_create(seats_to_create)
+
+        return Response(
+            {
+                'created_count': len(seats_to_create),
+                'total_space_seats': space.seats.count(),
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class OrganizerSpaceBulkAssignCategoryView(APIView):
+    """Assign a permanent venue-level category to selected physical seats in a space."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def patch(self, request, venue_id, space_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        space = get_object_or_404(VenueSpace, pk=space_id, venue=venue)
+
+        seat_ids = request.data.get('seat_ids')
+        category = str(request.data.get('category', '')).strip()
+        if not isinstance(seat_ids, list) or not seat_ids:
+            raise ValidationError({'seat_ids': 'Provide a non-empty list of seat IDs.'})
+        if not category:
+            raise ValidationError({'category': 'Category name cannot be blank.'})
+
+        updated = Seat.objects.filter(id__in=seat_ids, space=space).update(category=category)
+        return Response({'updated_count': updated, 'category': category}, status=status.HTTP_200_OK)
+
+
+class OrganizerVenueSpaceAvailabilityView(APIView):
+    """Check availability of all active spaces in a venue for a given [starts_at, ends_at) interval."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def get(self, request):
+        venue_id = request.query_params.get('venue_id')
+        starts_at_raw = request.query_params.get('starts_at')
+        ends_at_raw = request.query_params.get('ends_at')
+
+        if not venue_id or not starts_at_raw or not ends_at_raw:
+            raise ValidationError({'detail': 'venue_id, starts_at, and ends_at are required.'})
+
+        from django.utils.dateparse import parse_datetime
+        starts_at = parse_datetime(starts_at_raw)
+        ends_at = parse_datetime(ends_at_raw)
+        if not starts_at or not ends_at:
+            raise ValidationError({'detail': 'Invalid ISO datetime format for starts_at or ends_at.'})
+        if timezone.is_naive(starts_at):
+            starts_at = timezone.make_aware(starts_at)
+        if timezone.is_naive(ends_at):
+            ends_at = timezone.make_aware(ends_at)
+        if ends_at <= starts_at:
+            raise ValidationError({'ends_at': 'ends_at must be after starts_at.'})
+
+        spaces = VenueSpace.objects.filter(venue_id=venue_id, is_active=True).order_by('name')
+        conflicting_sessions = (
+            EventSession.objects.filter(
+                space__venue_id=venue_id,
+                starts_at__lt=ends_at,
+                ends_at__gt=starts_at,
+            )
+            .exclude(status=EventSession.Status.CANCELLED)
+            .exclude(event__status=Event.Status.CANCELLED)
+            .select_related('event')
+        )
+
+        conflicts_by_space = {}
+        for sess in conflicting_sessions:
+            conflicts_by_space.setdefault(sess.space_id, []).append({
+                'session_id': sess.id,
+                'event_id': sess.event_id,
+                'event_name': sess.event.name,
+                'starts_at': sess.starts_at.isoformat(),
+                'ends_at': sess.ends_at.isoformat(),
+                'status': sess.status,
+            })
+
+        result = []
+        for sp in spaces:
+            sp_conflicts = conflicts_by_space.get(sp.id, [])
+            result.append({
+                'id': sp.id,
+                'name': sp.name,
+                'capacity': sp.capacity,
+                'is_available': len(sp_conflicts) == 0,
+                'conflicts': sp_conflicts,
+            })
+
+        return Response(result, status=status.HTTP_200_OK)
 
 
 def _hash_invite_token(token):
@@ -900,6 +2348,237 @@ class EventStaffInviteView(generics.CreateAPIView):
         return self.request.META.get('REMOTE_ADDR')
 
 
+def _get_owned_venue(user, venue_id):
+    venue = get_object_or_404(Venue, pk=venue_id)
+    if user.is_superuser or user.is_staff or user.role == User.Role.ADMIN:
+        return venue
+    try:
+        organizer = user.organizer_profile
+    except Organizer.DoesNotExist:
+        raise PermissionDenied("You must have an organizer profile to manage venues.")
+    if venue.organizer_id != organizer.id:
+        raise PermissionDenied("You do not have permission to manage this venue.")
+    return venue
+
+
+class OrganizerVenueCreateView(generics.ListCreateAPIView):
+    """List organizer's own venues or create a new venue owned by the organizer."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+    serializer_class = VenueSerializer
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.is_superuser or user.is_staff or user.role == User.Role.ADMIN:
+            return Venue.objects.all().order_by("id")
+        try:
+            organizer = user.organizer_profile
+        except Organizer.DoesNotExist:
+            return Venue.objects.none()
+        return Venue.objects.filter(organizer=organizer).order_by("id")
+
+    def perform_create(self, serializer):
+        try:
+            organizer = self.request.user.organizer_profile
+        except Organizer.DoesNotExist:
+            raise PermissionDenied("You must have an organizer profile to create venues.")
+        serializer.save(organizer=organizer)
+
+
+class OrganizerVenueUpdateView(generics.UpdateAPIView):
+    """Allow organizers to update their own venue details."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+    serializer_class = VenueSerializer
+    queryset = Venue.objects.all()
+    lookup_url_kwarg = 'venue_id'
+
+    def get_object(self):
+        return _get_owned_venue(self.request.user, self.kwargs[self.lookup_url_kwarg])
+
+
+class OrganizerVenueSpaceCreateView(APIView):
+    """Allow organizers to add a space to their own venue."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def post(self, request, venue_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        data = dict(request.data)
+        data['venue'] = venue.id
+        serializer = VenueSpaceSerializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        space = serializer.save()
+        return Response(VenueSpaceSerializer(space).data, status=status.HTTP_201_CREATED)
+
+
+class OrganizerVenueSpaceUpdateView(APIView):
+    """Allow organizers to update a space on their own venue."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def patch(self, request, venue_id, space_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        space = get_object_or_404(VenueSpace, pk=space_id, venue=venue)
+        serializer = VenueSpaceSerializer(space, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class OrganizerSpaceGenerateSeatsView(APIView):
+    """Automatically generate physical Seat records for a reserved-seating VenueSpace."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def post(self, request, venue_id, space_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        space = get_object_or_404(VenueSpace, pk=space_id, venue=venue)
+
+        try:
+            rows = int(request.data.get('rows', 0))
+            seats_per_row = int(request.data.get('seats_per_row', 0))
+            start_number = int(request.data.get('start_number', 1))
+        except (TypeError, ValueError):
+            raise ValidationError({'detail': 'rows, seats_per_row, and start_number must be integers.'})
+
+        start_row = str(request.data.get('start_row', 'A')).strip().upper() or 'A'
+        raw_category = request.data.get('category')
+        category = str(raw_category).strip() if raw_category is not None else ''
+        if not category:
+            category = 'Standard'
+        if rows < 1 or rows > 50:
+            raise ValidationError({'rows': 'Rows must be between 1 and 50.'})
+        if seats_per_row < 1 or seats_per_row > 100:
+            raise ValidationError({'seats_per_row': 'Seats per row must be between 1 and 100.'})
+        if start_number < 1:
+            raise ValidationError({'start_number': 'Starting seat number must be at least 1.'})
+        if len(start_row) != 1 or not ('A' <= start_row <= 'Z'):
+            raise ValidationError({'start_row': 'Starting row must be a single letter A-Z.'})
+
+        total_requested = rows * seats_per_row
+        existing_space_count = space.seats.count()
+        if existing_space_count + total_requested > space.capacity:
+            raise ValidationError({
+                'detail': f'Generating {total_requested} seats would exceed space capacity ({space.capacity}). Current seats: {existing_space_count}.'
+            })
+
+        existing_venue_seats = set(
+            Seat.objects.filter(venue=venue).values_list('row', 'number')
+        )
+
+        seats_to_create = []
+        base_ord = ord(start_row)
+        for r in range(rows):
+            row_idx = base_ord - ord('A') + r
+            if row_idx < 26:
+                row_label = chr(ord('A') + row_idx)
+            else:
+                first = chr(ord('A') + (row_idx // 26) - 1)
+                second = chr(ord('A') + (row_idx % 26))
+                row_label = f'{first}{second}'
+
+            for s in range(seats_per_row):
+                seat_num = start_number + s
+                if (row_label, seat_num) not in existing_venue_seats:
+                    seats_to_create.append(
+                        Seat(
+                            venue=venue,
+                            space=space,
+                            row=row_label,
+                            number=seat_num,
+                            category=category,
+                        )
+                    )
+                    existing_venue_seats.add((row_label, seat_num))
+
+        with transaction.atomic():
+            Seat.objects.bulk_create(seats_to_create)
+
+        return Response(
+            {
+                'created_count': len(seats_to_create),
+                'total_space_seats': space.seats.count(),
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class OrganizerSpaceBulkAssignCategoryView(APIView):
+    """Assign a permanent venue-level category to selected physical seats in a space."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def patch(self, request, venue_id, space_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        space = get_object_or_404(VenueSpace, pk=space_id, venue=venue)
+
+        seat_ids = request.data.get('seat_ids')
+        category = str(request.data.get('category', '')).strip()
+        if not isinstance(seat_ids, list) or not seat_ids:
+            raise ValidationError({'seat_ids': 'Provide a non-empty list of seat IDs.'})
+        if not category:
+            raise ValidationError({'category': 'Category name cannot be blank.'})
+
+        updated = Seat.objects.filter(id__in=seat_ids, space=space).update(category=category)
+        return Response({'updated_count': updated, 'category': category}, status=status.HTTP_200_OK)
+
+
+class OrganizerVenueSpaceAvailabilityView(APIView):
+    """Check availability of all active spaces in a venue for a given [starts_at, ends_at) interval."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def get(self, request):
+        venue_id = request.query_params.get('venue_id')
+        starts_at_raw = request.query_params.get('starts_at')
+        ends_at_raw = request.query_params.get('ends_at')
+
+        if not venue_id or not starts_at_raw or not ends_at_raw:
+            raise ValidationError({'detail': 'venue_id, starts_at, and ends_at are required.'})
+
+        from django.utils.dateparse import parse_datetime
+        starts_at = parse_datetime(starts_at_raw)
+        ends_at = parse_datetime(ends_at_raw)
+        if not starts_at or not ends_at:
+            raise ValidationError({'detail': 'Invalid ISO datetime format for starts_at or ends_at.'})
+        if timezone.is_naive(starts_at):
+            starts_at = timezone.make_aware(starts_at)
+        if timezone.is_naive(ends_at):
+            ends_at = timezone.make_aware(ends_at)
+        if ends_at <= starts_at:
+            raise ValidationError({'ends_at': 'ends_at must be after starts_at.'})
+
+        spaces = VenueSpace.objects.filter(venue_id=venue_id, is_active=True).order_by('name')
+        conflicting_sessions = (
+            EventSession.objects.filter(
+                space__venue_id=venue_id,
+                starts_at__lt=ends_at,
+                ends_at__gt=starts_at,
+            )
+            .exclude(status=EventSession.Status.CANCELLED)
+            .exclude(event__status=Event.Status.CANCELLED)
+            .select_related('event')
+        )
+
+        conflicts_by_space = {}
+        for sess in conflicting_sessions:
+            conflicts_by_space.setdefault(sess.space_id, []).append({
+                'session_id': sess.id,
+                'event_id': sess.event_id,
+                'event_name': sess.event.name,
+                'starts_at': sess.starts_at.isoformat(),
+                'ends_at': sess.ends_at.isoformat(),
+                'status': sess.status,
+            })
+
+        result = []
+        for sp in spaces:
+            sp_conflicts = conflicts_by_space.get(sp.id, [])
+            result.append({
+                'id': sp.id,
+                'name': sp.name,
+                'capacity': sp.capacity,
+                'is_available': len(sp_conflicts) == 0,
+                'conflicts': sp_conflicts,
+            })
+
+        return Response(result, status=status.HTTP_200_OK)
+
+
 @extend_schema(
     responses={200: EventStaffSerializer},
     description="Accept a staff invite using an invite token.",
@@ -976,6 +2655,237 @@ class EventStaffAcceptInviteView(generics.GenericAPIView):
         if x_forwarded_for:
             return x_forwarded_for.split(',')[0].strip()
         return self.request.META.get('REMOTE_ADDR')
+
+
+def _get_owned_venue(user, venue_id):
+    venue = get_object_or_404(Venue, pk=venue_id)
+    if user.is_superuser or user.is_staff or user.role == User.Role.ADMIN:
+        return venue
+    try:
+        organizer = user.organizer_profile
+    except Organizer.DoesNotExist:
+        raise PermissionDenied("You must have an organizer profile to manage venues.")
+    if venue.organizer_id != organizer.id:
+        raise PermissionDenied("You do not have permission to manage this venue.")
+    return venue
+
+
+class OrganizerVenueCreateView(generics.ListCreateAPIView):
+    """List organizer's own venues or create a new venue owned by the organizer."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+    serializer_class = VenueSerializer
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.is_superuser or user.is_staff or user.role == User.Role.ADMIN:
+            return Venue.objects.all().order_by("id")
+        try:
+            organizer = user.organizer_profile
+        except Organizer.DoesNotExist:
+            return Venue.objects.none()
+        return Venue.objects.filter(organizer=organizer).order_by("id")
+
+    def perform_create(self, serializer):
+        try:
+            organizer = self.request.user.organizer_profile
+        except Organizer.DoesNotExist:
+            raise PermissionDenied("You must have an organizer profile to create venues.")
+        serializer.save(organizer=organizer)
+
+
+class OrganizerVenueUpdateView(generics.UpdateAPIView):
+    """Allow organizers to update their own venue details."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+    serializer_class = VenueSerializer
+    queryset = Venue.objects.all()
+    lookup_url_kwarg = 'venue_id'
+
+    def get_object(self):
+        return _get_owned_venue(self.request.user, self.kwargs[self.lookup_url_kwarg])
+
+
+class OrganizerVenueSpaceCreateView(APIView):
+    """Allow organizers to add a space to their own venue."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def post(self, request, venue_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        data = dict(request.data)
+        data['venue'] = venue.id
+        serializer = VenueSpaceSerializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        space = serializer.save()
+        return Response(VenueSpaceSerializer(space).data, status=status.HTTP_201_CREATED)
+
+
+class OrganizerVenueSpaceUpdateView(APIView):
+    """Allow organizers to update a space on their own venue."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def patch(self, request, venue_id, space_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        space = get_object_or_404(VenueSpace, pk=space_id, venue=venue)
+        serializer = VenueSpaceSerializer(space, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class OrganizerSpaceGenerateSeatsView(APIView):
+    """Automatically generate physical Seat records for a reserved-seating VenueSpace."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def post(self, request, venue_id, space_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        space = get_object_or_404(VenueSpace, pk=space_id, venue=venue)
+
+        try:
+            rows = int(request.data.get('rows', 0))
+            seats_per_row = int(request.data.get('seats_per_row', 0))
+            start_number = int(request.data.get('start_number', 1))
+        except (TypeError, ValueError):
+            raise ValidationError({'detail': 'rows, seats_per_row, and start_number must be integers.'})
+
+        start_row = str(request.data.get('start_row', 'A')).strip().upper() or 'A'
+        raw_category = request.data.get('category')
+        category = str(raw_category).strip() if raw_category is not None else ''
+        if not category:
+            category = 'Standard'
+        if rows < 1 or rows > 50:
+            raise ValidationError({'rows': 'Rows must be between 1 and 50.'})
+        if seats_per_row < 1 or seats_per_row > 100:
+            raise ValidationError({'seats_per_row': 'Seats per row must be between 1 and 100.'})
+        if start_number < 1:
+            raise ValidationError({'start_number': 'Starting seat number must be at least 1.'})
+        if len(start_row) != 1 or not ('A' <= start_row <= 'Z'):
+            raise ValidationError({'start_row': 'Starting row must be a single letter A-Z.'})
+
+        total_requested = rows * seats_per_row
+        existing_space_count = space.seats.count()
+        if existing_space_count + total_requested > space.capacity:
+            raise ValidationError({
+                'detail': f'Generating {total_requested} seats would exceed space capacity ({space.capacity}). Current seats: {existing_space_count}.'
+            })
+
+        existing_venue_seats = set(
+            Seat.objects.filter(venue=venue).values_list('row', 'number')
+        )
+
+        seats_to_create = []
+        base_ord = ord(start_row)
+        for r in range(rows):
+            row_idx = base_ord - ord('A') + r
+            if row_idx < 26:
+                row_label = chr(ord('A') + row_idx)
+            else:
+                first = chr(ord('A') + (row_idx // 26) - 1)
+                second = chr(ord('A') + (row_idx % 26))
+                row_label = f'{first}{second}'
+
+            for s in range(seats_per_row):
+                seat_num = start_number + s
+                if (row_label, seat_num) not in existing_venue_seats:
+                    seats_to_create.append(
+                        Seat(
+                            venue=venue,
+                            space=space,
+                            row=row_label,
+                            number=seat_num,
+                            category=category,
+                        )
+                    )
+                    existing_venue_seats.add((row_label, seat_num))
+
+        with transaction.atomic():
+            Seat.objects.bulk_create(seats_to_create)
+
+        return Response(
+            {
+                'created_count': len(seats_to_create),
+                'total_space_seats': space.seats.count(),
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class OrganizerSpaceBulkAssignCategoryView(APIView):
+    """Assign a permanent venue-level category to selected physical seats in a space."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def patch(self, request, venue_id, space_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        space = get_object_or_404(VenueSpace, pk=space_id, venue=venue)
+
+        seat_ids = request.data.get('seat_ids')
+        category = str(request.data.get('category', '')).strip()
+        if not isinstance(seat_ids, list) or not seat_ids:
+            raise ValidationError({'seat_ids': 'Provide a non-empty list of seat IDs.'})
+        if not category:
+            raise ValidationError({'category': 'Category name cannot be blank.'})
+
+        updated = Seat.objects.filter(id__in=seat_ids, space=space).update(category=category)
+        return Response({'updated_count': updated, 'category': category}, status=status.HTTP_200_OK)
+
+
+class OrganizerVenueSpaceAvailabilityView(APIView):
+    """Check availability of all active spaces in a venue for a given [starts_at, ends_at) interval."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def get(self, request):
+        venue_id = request.query_params.get('venue_id')
+        starts_at_raw = request.query_params.get('starts_at')
+        ends_at_raw = request.query_params.get('ends_at')
+
+        if not venue_id or not starts_at_raw or not ends_at_raw:
+            raise ValidationError({'detail': 'venue_id, starts_at, and ends_at are required.'})
+
+        from django.utils.dateparse import parse_datetime
+        starts_at = parse_datetime(starts_at_raw)
+        ends_at = parse_datetime(ends_at_raw)
+        if not starts_at or not ends_at:
+            raise ValidationError({'detail': 'Invalid ISO datetime format for starts_at or ends_at.'})
+        if timezone.is_naive(starts_at):
+            starts_at = timezone.make_aware(starts_at)
+        if timezone.is_naive(ends_at):
+            ends_at = timezone.make_aware(ends_at)
+        if ends_at <= starts_at:
+            raise ValidationError({'ends_at': 'ends_at must be after starts_at.'})
+
+        spaces = VenueSpace.objects.filter(venue_id=venue_id, is_active=True).order_by('name')
+        conflicting_sessions = (
+            EventSession.objects.filter(
+                space__venue_id=venue_id,
+                starts_at__lt=ends_at,
+                ends_at__gt=starts_at,
+            )
+            .exclude(status=EventSession.Status.CANCELLED)
+            .exclude(event__status=Event.Status.CANCELLED)
+            .select_related('event')
+        )
+
+        conflicts_by_space = {}
+        for sess in conflicting_sessions:
+            conflicts_by_space.setdefault(sess.space_id, []).append({
+                'session_id': sess.id,
+                'event_id': sess.event_id,
+                'event_name': sess.event.name,
+                'starts_at': sess.starts_at.isoformat(),
+                'ends_at': sess.ends_at.isoformat(),
+                'status': sess.status,
+            })
+
+        result = []
+        for sp in spaces:
+            sp_conflicts = conflicts_by_space.get(sp.id, [])
+            result.append({
+                'id': sp.id,
+                'name': sp.name,
+                'capacity': sp.capacity,
+                'is_available': len(sp_conflicts) == 0,
+                'conflicts': sp_conflicts,
+            })
+
+        return Response(result, status=status.HTTP_200_OK)
 
 
 @extend_schema(
@@ -1068,3 +2978,234 @@ class EventStaffRevokeView(generics.GenericAPIView):
         if x_forwarded_for:
             return x_forwarded_for.split(',')[0].strip()
         return self.request.META.get('REMOTE_ADDR')
+
+
+def _get_owned_venue(user, venue_id):
+    venue = get_object_or_404(Venue, pk=venue_id)
+    if user.is_superuser or user.is_staff or user.role == User.Role.ADMIN:
+        return venue
+    try:
+        organizer = user.organizer_profile
+    except Organizer.DoesNotExist:
+        raise PermissionDenied("You must have an organizer profile to manage venues.")
+    if venue.organizer_id != organizer.id:
+        raise PermissionDenied("You do not have permission to manage this venue.")
+    return venue
+
+
+class OrganizerVenueCreateView(generics.ListCreateAPIView):
+    """List organizer's own venues or create a new venue owned by the organizer."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+    serializer_class = VenueSerializer
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.is_superuser or user.is_staff or user.role == User.Role.ADMIN:
+            return Venue.objects.all().order_by("id")
+        try:
+            organizer = user.organizer_profile
+        except Organizer.DoesNotExist:
+            return Venue.objects.none()
+        return Venue.objects.filter(organizer=organizer).order_by("id")
+
+    def perform_create(self, serializer):
+        try:
+            organizer = self.request.user.organizer_profile
+        except Organizer.DoesNotExist:
+            raise PermissionDenied("You must have an organizer profile to create venues.")
+        serializer.save(organizer=organizer)
+
+
+class OrganizerVenueUpdateView(generics.UpdateAPIView):
+    """Allow organizers to update their own venue details."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+    serializer_class = VenueSerializer
+    queryset = Venue.objects.all()
+    lookup_url_kwarg = 'venue_id'
+
+    def get_object(self):
+        return _get_owned_venue(self.request.user, self.kwargs[self.lookup_url_kwarg])
+
+
+class OrganizerVenueSpaceCreateView(APIView):
+    """Allow organizers to add a space to their own venue."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def post(self, request, venue_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        data = dict(request.data)
+        data['venue'] = venue.id
+        serializer = VenueSpaceSerializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        space = serializer.save()
+        return Response(VenueSpaceSerializer(space).data, status=status.HTTP_201_CREATED)
+
+
+class OrganizerVenueSpaceUpdateView(APIView):
+    """Allow organizers to update a space on their own venue."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def patch(self, request, venue_id, space_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        space = get_object_or_404(VenueSpace, pk=space_id, venue=venue)
+        serializer = VenueSpaceSerializer(space, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class OrganizerSpaceGenerateSeatsView(APIView):
+    """Automatically generate physical Seat records for a reserved-seating VenueSpace."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def post(self, request, venue_id, space_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        space = get_object_or_404(VenueSpace, pk=space_id, venue=venue)
+
+        try:
+            rows = int(request.data.get('rows', 0))
+            seats_per_row = int(request.data.get('seats_per_row', 0))
+            start_number = int(request.data.get('start_number', 1))
+        except (TypeError, ValueError):
+            raise ValidationError({'detail': 'rows, seats_per_row, and start_number must be integers.'})
+
+        start_row = str(request.data.get('start_row', 'A')).strip().upper() or 'A'
+        raw_category = request.data.get('category')
+        category = str(raw_category).strip() if raw_category is not None else ''
+        if not category:
+            category = 'Standard'
+        if rows < 1 or rows > 50:
+            raise ValidationError({'rows': 'Rows must be between 1 and 50.'})
+        if seats_per_row < 1 or seats_per_row > 100:
+            raise ValidationError({'seats_per_row': 'Seats per row must be between 1 and 100.'})
+        if start_number < 1:
+            raise ValidationError({'start_number': 'Starting seat number must be at least 1.'})
+        if len(start_row) != 1 or not ('A' <= start_row <= 'Z'):
+            raise ValidationError({'start_row': 'Starting row must be a single letter A-Z.'})
+
+        total_requested = rows * seats_per_row
+        existing_space_count = space.seats.count()
+        if existing_space_count + total_requested > space.capacity:
+            raise ValidationError({
+                'detail': f'Generating {total_requested} seats would exceed space capacity ({space.capacity}). Current seats: {existing_space_count}.'
+            })
+
+        existing_venue_seats = set(
+            Seat.objects.filter(venue=venue).values_list('row', 'number')
+        )
+
+        seats_to_create = []
+        base_ord = ord(start_row)
+        for r in range(rows):
+            row_idx = base_ord - ord('A') + r
+            if row_idx < 26:
+                row_label = chr(ord('A') + row_idx)
+            else:
+                first = chr(ord('A') + (row_idx // 26) - 1)
+                second = chr(ord('A') + (row_idx % 26))
+                row_label = f'{first}{second}'
+
+            for s in range(seats_per_row):
+                seat_num = start_number + s
+                if (row_label, seat_num) not in existing_venue_seats:
+                    seats_to_create.append(
+                        Seat(
+                            venue=venue,
+                            space=space,
+                            row=row_label,
+                            number=seat_num,
+                            category=category,
+                        )
+                    )
+                    existing_venue_seats.add((row_label, seat_num))
+
+        with transaction.atomic():
+            Seat.objects.bulk_create(seats_to_create)
+
+        return Response(
+            {
+                'created_count': len(seats_to_create),
+                'total_space_seats': space.seats.count(),
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class OrganizerSpaceBulkAssignCategoryView(APIView):
+    """Assign a permanent venue-level category to selected physical seats in a space."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def patch(self, request, venue_id, space_id):
+        venue = _get_owned_venue(request.user, venue_id)
+        space = get_object_or_404(VenueSpace, pk=space_id, venue=venue)
+
+        seat_ids = request.data.get('seat_ids')
+        category = str(request.data.get('category', '')).strip()
+        if not isinstance(seat_ids, list) or not seat_ids:
+            raise ValidationError({'seat_ids': 'Provide a non-empty list of seat IDs.'})
+        if not category:
+            raise ValidationError({'category': 'Category name cannot be blank.'})
+
+        updated = Seat.objects.filter(id__in=seat_ids, space=space).update(category=category)
+        return Response({'updated_count': updated, 'category': category}, status=status.HTTP_200_OK)
+
+
+class OrganizerVenueSpaceAvailabilityView(APIView):
+    """Check availability of all active spaces in a venue for a given [starts_at, ends_at) interval."""
+    permission_classes = [IsAuthenticated, IsOrganizerRole]
+
+    def get(self, request):
+        venue_id = request.query_params.get('venue_id')
+        starts_at_raw = request.query_params.get('starts_at')
+        ends_at_raw = request.query_params.get('ends_at')
+
+        if not venue_id or not starts_at_raw or not ends_at_raw:
+            raise ValidationError({'detail': 'venue_id, starts_at, and ends_at are required.'})
+
+        from django.utils.dateparse import parse_datetime
+        starts_at = parse_datetime(starts_at_raw)
+        ends_at = parse_datetime(ends_at_raw)
+        if not starts_at or not ends_at:
+            raise ValidationError({'detail': 'Invalid ISO datetime format for starts_at or ends_at.'})
+        if timezone.is_naive(starts_at):
+            starts_at = timezone.make_aware(starts_at)
+        if timezone.is_naive(ends_at):
+            ends_at = timezone.make_aware(ends_at)
+        if ends_at <= starts_at:
+            raise ValidationError({'ends_at': 'ends_at must be after starts_at.'})
+
+        spaces = VenueSpace.objects.filter(venue_id=venue_id, is_active=True).order_by('name')
+        conflicting_sessions = (
+            EventSession.objects.filter(
+                space__venue_id=venue_id,
+                starts_at__lt=ends_at,
+                ends_at__gt=starts_at,
+            )
+            .exclude(status=EventSession.Status.CANCELLED)
+            .exclude(event__status=Event.Status.CANCELLED)
+            .select_related('event')
+        )
+
+        conflicts_by_space = {}
+        for sess in conflicting_sessions:
+            conflicts_by_space.setdefault(sess.space_id, []).append({
+                'session_id': sess.id,
+                'event_id': sess.event_id,
+                'event_name': sess.event.name,
+                'starts_at': sess.starts_at.isoformat(),
+                'ends_at': sess.ends_at.isoformat(),
+                'status': sess.status,
+            })
+
+        result = []
+        for sp in spaces:
+            sp_conflicts = conflicts_by_space.get(sp.id, [])
+            result.append({
+                'id': sp.id,
+                'name': sp.name,
+                'capacity': sp.capacity,
+                'is_available': len(sp_conflicts) == 0,
+                'conflicts': sp_conflicts,
+            })
+
+        return Response(result, status=status.HTTP_200_OK)

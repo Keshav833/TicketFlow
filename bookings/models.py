@@ -458,6 +458,16 @@ class Ticket(models.Model):
         BookingItem,
         on_delete=models.PROTECT,
         related_name="ticket",
+        null=True,
+        blank=True,
+    )
+
+    session_booking_item = models.OneToOneField(
+        "bookings.SessionBookingItem",
+        on_delete=models.PROTECT,
+        related_name="ticket",
+        null=True,
+        blank=True,
     )
 
     ticket_number = models.CharField(
@@ -714,14 +724,14 @@ class SessionHold(models.Model):
 class SessionBookingItem(models.Model):
     """
     Represents a confirmed seat in a booking for a specific session.
-    
+
     When a hold is converted to a confirmed booking (payment verified),
     a SessionBookingItem is created to record the confirmed seat.
-    
+
     Unlike Hold (temporary), BookingItem (confirmed) is permanent until
     the booking is cancelled or refunded.
     """
-    
+
     # The session seat being booked
     session_seat = models.ForeignKey(
         SessionSeat,
@@ -729,7 +739,7 @@ class SessionBookingItem(models.Model):
         related_name='booking_items',
         help_text='The confirmed session seat',
     )
-    
+
     # The booking containing this item
     booking = models.ForeignKey(
         Booking,
@@ -737,24 +747,48 @@ class SessionBookingItem(models.Model):
         related_name='session_items',
         help_text='The booking containing this confirmed seat',
     )
-    
-    # Price paid (snapshot at time of booking)
+
+    # Optional category allocation for category-based seating
+    category_allocation = models.ForeignKey(
+        'events.CategoryAllocation',
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='confirmed_booking_items',
+        help_text='Optional category allocation for this confirmed seat',
+    )
+
+    # Quantity of seats in this session seat (e.g., 2 adjacent seats)
+    quantity = models.PositiveIntegerField(
+        default=1,
+        help_text='Number of seats represented by this item (1+)',
+    )
+
+    # Price paid per seat (snapshot at time of booking)
     price = models.DecimalField(
         max_digits=10,
         decimal_places=2,
-        help_text='Price paid for this seat (snapshot from SessionSeat.price or tier.price)',
+        help_text='Price paid per seat (snapshot from SessionSeat.price or tier.price)',
     )
-    
+
+    # Price snapshot for the total item (quantity * per-seat price)
+    price_snapshot = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=0,
+        help_text='Total price snapshot for the quantity of seats',
+    )
+
     # Timestamps
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-    
+
     class Meta:
         db_table = 'bookings_sessionbookingitem'
         verbose_name = 'Session Booking Item'
         verbose_name_plural = 'Session Booking Items'
         ordering = ['created_at']
-        
+
         # Enforce: one seat per booking per session
         constraints = [
             models.UniqueConstraint(
@@ -763,12 +797,13 @@ class SessionBookingItem(models.Model):
                 violation_error_message='Seat already confirmed in this booking',
             ),
         ]
-        
+
         # Indexes for queries
         indexes = [
             models.Index(fields=['booking', 'created_at'], name='sbi_booking_created_idx'),
             models.Index(fields=['session_seat', 'booking'], name='sbi_seat_booking_idx'),
+            models.Index(fields=['category_allocation'], name='sbi_category_allocation_idx'),
         ]
-    
+
     def __str__(self):
         return f"SessionBookingItem #{self.pk} - {self.session_seat} in Booking #{self.booking_id}"

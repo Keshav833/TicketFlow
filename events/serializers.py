@@ -1,8 +1,4 @@
-﻿"""
-Serializers for event management, including organizer-specific operations.
-"""
-
-from rest_framework import serializers
+﻿from rest_framework import serializers
 from .models import (
     Event,
     EventSeat,
@@ -15,15 +11,23 @@ from .models import (
     Venue,
     VenueSpace,
 )
+from decimal import Decimal
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
+from bookings.models import SessionSeat
+
 
 User = get_user_model()
 
 
 class VenueSerializer(serializers.ModelSerializer):
+    seat_count = serializers.IntegerField(source='seats.count', read_only=True)
+    space_count = serializers.IntegerField(source='spaces.count', read_only=True)
+
     class Meta:
         model = Venue
-        fields = ['id', 'name', 'address', 'city']
+        fields = ['id', 'name', 'address', 'city', 'seat_count', 'space_count']
 
 
 class VenueSpaceSerializer(serializers.ModelSerializer):
@@ -36,7 +40,7 @@ class SeatSerializer(serializers.ModelSerializer):
     """Serializer for individual seats in a venue"""
     class Meta:
         model = Seat
-        fields = ['id', 'venue', 'row', 'number']
+        fields = ['id', 'venue', 'space', 'row', 'number', 'category']
 
 
 class TicketTierSerializer(serializers.ModelSerializer):
@@ -117,7 +121,11 @@ class EventListSerializer(serializers.ModelSerializer):
     venue_id = serializers.IntegerField(read_only=True)
     venue_name = serializers.CharField(source='venue.name', read_only=True)
     venue_city = serializers.CharField(source='venue.city', read_only=True)
-    organizer_name = serializers.CharField(source='organizer.organization_name', read_only=True)
+    organizer_name = serializers.CharField(
+        source='organizer.organization_name',
+        read_only=True,
+        allow_null=True,
+    )
 
     class Meta:
         model = Event
@@ -159,8 +167,54 @@ class EventPublicDetailSerializer(EventListSerializer):
         fields = [*EventListSerializer.Meta.fields, 'sessions']
 
 
+class NestedTicketTierInputSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=100)
+    price = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=Decimal("0.00"))
+    seat_ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1),
+        allow_empty=False,
+    )
+
+    def validate_name(self, value):
+        cleaned = value.strip()
+        if not cleaned:
+            raise serializers.ValidationError("Ticket tier name cannot be blank.")
+        return cleaned
+
+
+class NestedSessionInputSerializer(serializers.Serializer):
+    space_id = serializers.IntegerField(min_value=1)
+    starts_at = serializers.DateTimeField()
+    ends_at = serializers.DateTimeField()
+    seating_mode = serializers.ChoiceField(
+        choices=EventSession.SeatingMode.choices,
+        default=EventSession.SeatingMode.RESERVED,
+    )
+    ticket_tiers = NestedTicketTierInputSerializer(many=True, allow_empty=False)
+
+    def validate(self, data):
+        if data["ends_at"] <= data["starts_at"]:
+            raise serializers.ValidationError({
+                "ends_at": "Session end time must be after session start time."
+            })
+        if data["seating_mode"] != EventSession.SeatingMode.RESERVED:
+            raise serializers.ValidationError({
+                "seating_mode": "General admission is not supported yet. Please use reserved seating."
+            })
+        return data
+
+
 class EventCreateUpdateSerializer(serializers.ModelSerializer):
-    """For creating and updating events - organizer focused with autocomplete venue support"""
+    """For creating and updating events with nested sessions, ticket tiers, and reserved seats."""
+
+    sessions = NestedSessionInputSerializer(many=True, required=False, write_only=True)
+    starts_at = serializers.DateTimeField(required=False)
+    ends_at = serializers.DateTimeField(required=False)
+    status = serializers.ChoiceField(
+        choices=[Event.Status.DRAFT, Event.Status.PUBLISHED],
+        required=False,
+        default=Event.Status.DRAFT,
+    )
 
     class Meta:
         model = Event
@@ -169,71 +223,214 @@ class EventCreateUpdateSerializer(serializers.ModelSerializer):
             'description',
             'starts_at',
             'ends_at',
+            'status',
+            'sessions',
         ]
 
     def to_internal_value(self, data):
         """Extract venue fields before validation"""
-        # Make a mutable copy and extract venue fields
         data = dict(data)
         self._venue_id = data.pop('venue_id', None)
         self._venue_name = data.pop('venue_name', None)
         self._venue_address = data.pop('venue_address', '')
         self._venue_city = data.pop('venue_city', '')
-        
+
         return super().to_internal_value(data)
 
     def validate(self, data):
-        # Ensure either venue_id or venue_name is provided
-        if not self._venue_id and not self._venue_name:
+        is_create = self.instance is None
+
+        # Ensure either venue_id or venue_name is provided on create
+        if is_create and not self._venue_id and not self._venue_name:
             raise serializers.ValidationError({
                 'venue': 'Either venue_id or venue_name must be provided.'
             })
-        
-        # If venue_id is provided, verify it exists
+
+        venue = None
         if self._venue_id:
             try:
-                Venue.objects.get(id=self._venue_id)
+                venue = Venue.objects.get(id=self._venue_id)
             except Venue.DoesNotExist:
                 raise serializers.ValidationError({
                     'venue_id': 'Venue does not exist.'
                 })
-        
-        # Validate dates
-        ends_at = data.get('ends_at')
-        starts_at = data.get('starts_at')
+
+        # Validate event dates
+        ends_at = data.get('ends_at', getattr(self.instance, 'ends_at', None))
+        starts_at = data.get('starts_at', getattr(self.instance, 'starts_at', None))
         if ends_at and starts_at and ends_at <= starts_at:
             raise serializers.ValidationError({
                 'ends_at': 'Event end time must be after start time.'
             })
-        
+
+        sessions = data.get('sessions')
+        if is_create:
+            if not sessions:
+                raise serializers.ValidationError({
+                    'sessions': 'At least one session with reserved seats is required.'
+                })
+            if not starts_at:
+                starts_at = min(s['starts_at'] for s in sessions)
+                data['starts_at'] = starts_at
+            if not ends_at:
+                ends_at = max(s['ends_at'] for s in sessions)
+                data['ends_at'] = ends_at
+            if ends_at <= starts_at:
+                raise serializers.ValidationError({
+                    'ends_at': 'Event end time must be after start time.'
+                })
+            if venue is None:
+                raise serializers.ValidationError({
+                    'venue_id': 'Please select an existing venue with configured spaces and seats.'
+                })
+            self._validate_sessions(sessions, venue, starts_at, ends_at)
+
         return data
 
-    def create(self, validated_data):
-        # Handle venue creation or lookup using stored venue fields
-        if self._venue_id:
-            # Use existing venue
-            venue = Venue.objects.get(id=self._venue_id)
-        else:
-            # Create or get venue by name
-            venue, created = Venue.objects.get_or_create(
-                name=self._venue_name,
-                defaults={
-                    'address': self._venue_address or 'Address not provided',
-                    'city': self._venue_city or 'City not provided',
-                }
+    def _validate_sessions(self, sessions, venue, event_starts_at, event_ends_at):
+        """Validate all sessions, spaces, overlaps, ticket tiers, and physical seats."""
+        space_ids = {s['space_id'] for s in sessions}
+        spaces_by_id = {
+            sp.id: sp
+            for sp in VenueSpace.objects.filter(id__in=space_ids, venue=venue)
+        }
+
+        # Track in-payload sessions per space to detect overlaps within the same request
+        payload_intervals_by_space = {}
+
+        for idx, session_data in enumerate(sessions):
+            space_id = session_data['space_id']
+            space = spaces_by_id.get(space_id)
+            if not space:
+                raise serializers.ValidationError({
+                    'sessions': f'Session {idx + 1}: Venue space {space_id} does not belong to the selected venue.'
+                })
+            if not space.is_active:
+                raise serializers.ValidationError({
+                    'sessions': f'Session {idx + 1}: Venue space "{space.name}" is not active.'
+                })
+
+            s_start = session_data['starts_at']
+            s_end = session_data['ends_at']
+
+            if event_starts_at and s_start < event_starts_at:
+                raise serializers.ValidationError({
+                    'sessions': f'Session {idx + 1}: Session start time cannot be before event start time.'
+                })
+            if event_ends_at and s_end > event_ends_at:
+                raise serializers.ValidationError({
+                    'sessions': f'Session {idx + 1}: Session end time cannot be after event end time.'
+                })
+
+            # Check overlap with other sessions in the same payload
+            for prev_start, prev_end in payload_intervals_by_space.get(space_id, []):
+                if prev_start < s_end and prev_end > s_start:
+                    raise serializers.ValidationError({
+                        'sessions': f'Session {idx + 1}: Overlaps with another session in space "{space.name}".'
+                    })
+            payload_intervals_by_space.setdefault(space_id, []).append((s_start, s_end))
+
+            # Check overlap with existing non-cancelled sessions in DB
+            if EventSession.objects.filter(
+                space_id=space_id,
+                starts_at__lt=s_end,
+                ends_at__gt=s_start,
+            ).exclude(status=EventSession.Status.CANCELLED).exists():
+                raise serializers.ValidationError({
+                    'sessions': f'Session {idx + 1}: Space "{space.name}" already has an overlapping session.'
+                })
+
+            # Verify space has physical seats configured
+            space_seat_ids = set(
+                Seat.objects.filter(space_id=space_id, venue=venue).values_list('id', flat=True)
             )
-        
-        # Create event with the venue
+            if not space_seat_ids:
+                raise serializers.ValidationError({
+                    'sessions': f'Session {idx + 1}: Venue space "{space.name}" has no physical seats configured. Please configure a seat layout first.'
+                })
+
+            # Validate ticket tiers and seat_ids within this session
+            seen_seat_ids = set()
+            for tier_idx, tier_data in enumerate(session_data['ticket_tiers']):
+                tier_seat_ids = tier_data['seat_ids']
+                if len(tier_seat_ids) != len(set(tier_seat_ids)):
+                    raise serializers.ValidationError({
+                        'sessions': f'Session {idx + 1}, Tier "{tier_data["name"]}": Duplicate seat IDs in tier.'
+                    })
+
+                for seat_id in tier_seat_ids:
+                    if seat_id not in space_seat_ids:
+                        raise serializers.ValidationError({
+                            'sessions': f'Session {idx + 1}, Tier "{tier_data["name"]}": Seat ID {seat_id} does not exist in space "{space.name}".'
+                        })
+                    if seat_id in seen_seat_ids:
+                        raise serializers.ValidationError({
+                            'sessions': f'Session {idx + 1}: Seat ID {seat_id} is assigned to multiple tiers.'
+                        })
+                    seen_seat_ids.add(seat_id)
+
+            if not seen_seat_ids:
+                raise serializers.ValidationError({
+                    'sessions': f'Session {idx + 1}: At least one seat must be allocated.'
+                })
+
+    def create(self, validated_data):
+        """Atomically create event, sessions, ticket tiers, and SessionSeat inventory."""
+        sessions_data = validated_data.pop('sessions', [])
+        venue = Venue.objects.get(id=self._venue_id)
         validated_data['venue'] = venue
-        return super().create(validated_data)
+
+        with transaction.atomic():
+            event = super().create(validated_data)
+
+            tier_cache = {}
+            for session_data in sessions_data:
+                try:
+                    event_session = EventSession.objects.create(
+                        event=event,
+                        space_id=session_data['space_id'],
+                        starts_at=session_data['starts_at'],
+                        ends_at=session_data['ends_at'],
+                        seating_mode=EventSession.SeatingMode.RESERVED,
+                        status=EventSession.Status.SCHEDULED,
+                    )
+                except DjangoValidationError as exc:
+                    raise serializers.ValidationError(exc.message_dict or exc.messages) from exc
+
+                session_seats_to_create = []
+                for tier_data in session_data['ticket_tiers']:
+                    tier_key = (tier_data['name'], tier_data['price'])
+                    ticket_tier = tier_cache.get(tier_key)
+                    if ticket_tier is None:
+                        ticket_tier = TicketTier.objects.create(
+                            event=event,
+                            name=tier_data['name'],
+                            price=tier_data['price'],
+                        )
+                        tier_cache[tier_key] = ticket_tier
+
+                    for seat_id in tier_data['seat_ids']:
+                        session_seats_to_create.append(
+                            SessionSeat(
+                                session=event_session,
+                                seat_id=seat_id,
+                                tier=ticket_tier,
+                                status=SessionSeat.Status.AVAILABLE,
+                                price=tier_data['price'],
+                            )
+                        )
+
+                SessionSeat.objects.bulk_create(session_seats_to_create)
+
+        return event
 
     def update(self, instance, validated_data):
-        # Handle venue update using stored venue fields
+        validated_data.pop('sessions', None)
         if self._venue_id:
             venue = Venue.objects.get(id=self._venue_id)
             validated_data['venue'] = venue
         elif self._venue_name:
-            venue, created = Venue.objects.get_or_create(
+            venue, _ = Venue.objects.get_or_create(
                 name=self._venue_name,
                 defaults={
                     'address': self._venue_address or 'Address not provided',
@@ -241,57 +438,13 @@ class EventCreateUpdateSerializer(serializers.ModelSerializer):
                 }
             )
             validated_data['venue'] = venue
-        
+
         return super().update(instance, validated_data)
 
 
-class EventStaffSerializer(serializers.ModelSerializer):
-    username = serializers.CharField(source='user.username', read_only=True, allow_null=True)
-    user_email = serializers.EmailField(source='user.email', read_only=True, allow_null=True)
-    invited_by_username = serializers.CharField(source='invited_by.username', read_only=True, allow_null=True)
-
-    class Meta:
-        model = EventStaff
-        fields = [
-            'id',
-            'user',
-            'username',
-            'email',
-            'user_email',
-            'role',
-            'status',
-            'invited_by',
-            'invited_by_username',
-            'expires_at',
-            'accepted_at',
-            'revoked_at',
-            'created_at',
-        ]
-        read_only_fields = [
-            'id', 'username', 'user_email', 'invited_by_username',
-            'status', 'expires_at', 'accepted_at', 'revoked_at', 'created_at'
-        ]
-
-
-class EventStaffInviteSerializer(serializers.Serializer):
-    """Serializer for inviting staff to an event"""
-    email = serializers.EmailField()
-    role = serializers.ChoiceField(
-        choices=EventStaff.Role.choices,
-        default=EventStaff.Role.GATE_STAFF
-    )
-
-    def validate_email(self, value):
-        # Basic email validation beyond the EmailField
-        if not value or '@' not in value:
-            raise serializers.ValidationError("Invalid email address.")
-        return value.lower()
-
-
 class OrganizerApplicationSerializer(serializers.ModelSerializer):
-    """Serializer for organizer applications"""
     username = serializers.CharField(source='user.username', read_only=True)
-    user_email = serializers.EmailField(source='user.email', read_only=True)
+    email = serializers.EmailField(source='user.email', read_only=True)
     reviewed_by_username = serializers.CharField(source='reviewed_by.username', read_only=True, allow_null=True)
 
     class Meta:
@@ -300,7 +453,7 @@ class OrganizerApplicationSerializer(serializers.ModelSerializer):
             'id',
             'user',
             'username',
-            'user_email',
+            'email',
             'organization_name',
             'phone',
             'description',
@@ -312,41 +465,70 @@ class OrganizerApplicationSerializer(serializers.ModelSerializer):
             'created_at',
         ]
         read_only_fields = [
-            'id', 'user', 'username', 'user_email', 'status',
-            'reviewed_by', 'reviewed_by_username', 'review_note',
-            'reviewed_at', 'created_at'
+            'id',
+            'user',
+            'username',
+            'email',
+            'status',
+            'reviewed_by',
+            'reviewed_by_username',
+            'review_note',
+            'reviewed_at',
+            'created_at',
         ]
 
 
 class OrganizerApplicationCreateSerializer(serializers.ModelSerializer):
-    """Serializer for submitting a new organizer application"""
-
     class Meta:
         model = OrganizerApplication
-        fields = [
-            'organization_name',
-            'phone',
-            'description',
-        ]
-
-    def validate_organization_name(self, value):
-        if not value or len(value.strip()) < 3:
-            raise serializers.ValidationError("Organization name must be at least 3 characters.")
-        return value
+        fields = ['organization_name', 'phone', 'description']
 
 
 class OrganizerApplicationApproveSerializer(serializers.Serializer):
-    """Serializer for approving an organizer application"""
-    review_note = serializers.CharField(
-        required=False,
-        allow_blank=True,
-        help_text="Optional notes on the approval"
-    )
+    review_note = serializers.CharField(required=False, allow_blank=True, default='')
 
 
 class OrganizerApplicationRejectSerializer(serializers.Serializer):
-    """Serializer for rejecting an organizer application"""
-    review_note = serializers.CharField(
-        required=True,
-        help_text="Reason for rejection (shown to applicant)"
+    review_note = serializers.CharField(required=True, allow_blank=False)
+
+
+class EventStaffSerializer(serializers.ModelSerializer):
+    username = serializers.CharField(source='user.username', read_only=True, allow_null=True)
+    event_name = serializers.CharField(source='event.name', read_only=True)
+
+    class Meta:
+        model = EventStaff
+        fields = [
+            'id',
+            'event',
+            'event_name',
+            'user',
+            'username',
+            'email',
+            'role',
+            'status',
+            'expires_at',
+            'accepted_at',
+            'revoked_at',
+            'created_at',
+        ]
+        read_only_fields = [
+            'id',
+            'event',
+            'event_name',
+            'user',
+            'username',
+            'status',
+            'expires_at',
+            'accepted_at',
+            'revoked_at',
+            'created_at',
+        ]
+
+
+class EventStaffInviteSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    role = serializers.ChoiceField(
+        choices=EventStaff.Role.choices,
+        default=EventStaff.Role.GATE_STAFF,
     )

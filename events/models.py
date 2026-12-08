@@ -45,11 +45,19 @@ class Organizer(models.Model):
 
 
 class Venue(models.Model):
+    organizer = models.ForeignKey(
+        Organizer,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="venues",
+        help_text="Organizer who owns this venue",
+    )
     name = models.CharField(max_length=200)
     address = models.TextField()
     city = models.CharField(max_length=100)
 
-    def __str(self):
+    def __str__(self):
         return self.name
 
 
@@ -92,6 +100,11 @@ class Seat(models.Model):
 
     row = models.CharField(max_length=10)
     number = models.PositiveIntegerField()
+    category = models.CharField(
+        max_length=50,
+        default="Standard",
+        help_text="Permanent venue-level seat category (e.g., VIP, Standard, Regular)",
+    )
 
     class Meta:
         constraints = [
@@ -319,6 +332,98 @@ class TicketTier(models.Model):
     def __str__(self):
         return f"{self.event.name} - {self.name}"
 
+
+class CategoryAllocation(models.Model):
+    """Represents a seat category for an EventSession with pricing and inventory tracking."""
+
+    class Status(models.TextChoices):
+        ACTIVE = 'active', 'Active'
+        INACTIVE = 'inactive', 'Inactive'
+
+    event_session = models.ForeignKey(
+        'events.EventSession',
+        on_delete=models.CASCADE,
+        related_name='category_allocations',
+        help_text='The event session this category belongs to'
+    )
+    name = models.CharField(
+        max_length=100,
+        help_text='Category name (e.g., "VIP", "General", "Balcony")'
+    )
+    description = models.TextField(
+        blank=True,
+        help_text='Optional category description'
+    )
+    price = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0,
+        help_text='Price per seat in this category'
+    )
+    tracked_total = models.PositiveIntegerField(
+        help_text='Total inventory count for this category in the session'
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['event_session', 'name'],
+                name='unique_category_per_session',
+                violation_error_message='A category with this name already exists in this session.'
+            ),
+            models.CheckConstraint(
+                condition=Q(price__gte=0),
+                name='category_price_nonnegative',
+            ),
+            models.CheckConstraint(
+                condition=Q(tracked_total__gte=0),
+                name='category_tracked_total_nonnegative',
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=['event_session', 'created_at'],
+                name='idx_category_session_created',
+            ),
+            models.Index(
+                fields=['event_session', 'name'],
+                name='idx_category_session_name',
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.event_session.event.name} - {self.name}"
+
+    def get_available_inventory(self) -> int:
+        """Calculate available = tracked_total - reserved - confirmed."""
+        from bookings.models import SessionHold, SessionBookingItem
+        reserved = SessionHold.objects.filter(
+            category_allocation=self,
+            status=SessionHold.Status.ACTIVE
+        ).aggregate(total=models.Sum('quantity'))['total'] or 0
+        confirmed = SessionBookingItem.objects.filter(
+            category_allocation=self,
+            status=SessionBookingItem.Status.CONFIRMED
+        ).aggregate(total=models.Sum('quantity'))['total'] or 0
+        return self.tracked_total - reserved - confirmed
+
+    def get_reserved_count(self) -> int:
+        """Count of active session holds for this category."""
+        from bookings.models import SessionHold
+        return SessionHold.objects.filter(
+            category_allocation=self,
+            status=SessionHold.Status.ACTIVE
+        ).aggregate(total=models.Sum('quantity'))['total'] or 0
+
+    def get_confirmed_count(self) -> int:
+        """Count of confirmed session booking items for this category."""
+        from bookings.models import SessionBookingItem
+        return SessionBookingItem.objects.filter(
+            category_allocation=self,
+            status=SessionBookingItem.Status.CONFIRMED
+        ).aggregate(total=models.Sum('quantity'))['total'] or 0
 
 
 class EventSeat(models.Model):

@@ -98,7 +98,11 @@ export function SeatSelectionPage() {
     setSubmitting(true)
     setHoldError('')
     try {
-      const { data } = await api.createHold(id, selectedSeats.map((seat) => seat.id))
+      const sessionId = selectedSeats[0]?.session_id
+      const seatIds = selectedSeats.map((seat) => seat.id)
+      const { data } = sessionId
+        ? await api.createSessionHold(sessionId, seatIds)
+        : await api.createHold(id, seatIds)
       navigate(`/checkout/${data.id}`)
     } catch (cause) {
       setHoldError(getApiErrorMessage(cause))

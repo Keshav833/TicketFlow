@@ -92,13 +92,60 @@ class PaymentReconciliationAttemptSerializer(serializers.ModelSerializer):
 
 # Returns booking details with nested items
 class BookingSerializer(serializers.ModelSerializer):
-    items = BookingItemSerializer(many=True, read_only=True)
-    # session_items = SessionBookingItemSerializer(many=True, read_only=True)
+    items = serializers.SerializerMethodField()
     hold_expires_at = serializers.SerializerMethodField()
     cancellation = BookingCancellationSerializer(read_only=True)
     refunds = RefundSerializer(many=True, read_only=True)
-# read_only=True -  Prevents clients from changing fields through this serializer
-# many=True	   -    Serializes multiple items belonging to a booking
+
+    def get_items(self, booking):
+        legacy_items = list(booking.items.all())
+        if legacy_items:
+            return BookingItemSerializer(legacy_items, many=True).data
+
+        session_items = list(
+            booking.session_items.select_related(
+                "session_seat__session__event",
+                "session_seat__seat",
+                "session_seat__tier",
+            ).all()
+        )
+        if session_items:
+            return [
+                {
+                    "id": si.id,
+                    "event_seat": si.session_seat_id,
+                    "event_id": si.session_seat.session.event_id,
+                    "event_name": si.session_seat.session.event.name,
+                    "seat_row": si.session_seat.seat.row,
+                    "seat_number": si.session_seat.seat.number,
+                    "price": str(si.price_snapshot if si.price_snapshot is not None else si.price),
+                }
+                for si in session_items
+            ]
+
+        active_holds = list(
+            booking.session_holds.filter(status="active").select_related(
+                "session_seat__session__event",
+                "session_seat__seat",
+                "session_seat__tier",
+            )
+        )
+        return [
+            {
+                "id": sh.id,
+                "event_seat": sh.session_seat_id,
+                "event_id": sh.session_seat.session.event_id,
+                "event_name": sh.session_seat.session.event.name,
+                "seat_row": sh.session_seat.seat.row,
+                "seat_number": sh.session_seat.seat.number,
+                "price": str(
+                    sh.session_seat.price
+                    if sh.session_seat.price is not None
+                    else sh.session_seat.tier.price
+                ),
+            }
+            for sh in active_holds
+        ]
 
     def get_hold_expires_at(self, booking) -> Optional[str]:
         prefetched_holds = getattr(
@@ -116,6 +163,9 @@ class BookingSerializer(serializers.ModelSerializer):
             for hold in holds
             if hold.status == "active"
         ]
+        for sh in booking.session_holds.all():
+            if sh.status == "active":
+                expirations.append(sh.expires_at)
         return min(expirations).isoformat() if expirations else None
 
     class Meta:

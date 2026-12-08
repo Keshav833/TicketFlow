@@ -13,6 +13,13 @@ from .views import (
     OrganizerEventDetailView,
     OrganizerEventListView,
     OrganizerDashboardStatsView,
+    OrganizerVenueCreateView,
+    OrganizerVenueUpdateView,
+    OrganizerVenueSpaceCreateView,
+    OrganizerVenueSpaceUpdateView,
+    OrganizerSpaceGenerateSeatsView,
+    OrganizerSpaceBulkAssignCategoryView,
+    OrganizerVenueSpaceAvailabilityView,
     # Phase 2: Applications & Staff
     OrganizerApplicationCreateView,
     OrganizerApplicationListView,
@@ -49,6 +56,13 @@ urlpatterns = [
     path("organizer/events/<int:event_id>/update/", OrganizerEventUpdateView.as_view(), name="organizer-event-update"),
     path("organizer/events/<int:event_id>/delete/", OrganizerEventDeleteView.as_view(), name="organizer-event-delete"),
     path("organizer/dashboard/stats/", OrganizerDashboardStatsView.as_view(), name="organizer-dashboard-stats"),
+    path("organizer/venues/", OrganizerVenueCreateView.as_view(), name="organizer-venue-create"),
+    path("organizer/venues/<int:venue_id>/", OrganizerVenueUpdateView.as_view(), name="organizer-venue-update"),
+    path("organizer/venues/<int:venue_id>/spaces/", OrganizerVenueSpaceCreateView.as_view(), name="organizer-venue-space-create"),
+    path("organizer/venues/<int:venue_id>/spaces/<int:space_id>/", OrganizerVenueSpaceUpdateView.as_view(), name="organizer-venue-space-update"),
+    path("organizer/venues/<int:venue_id>/spaces/<int:space_id>/generate-seats/", OrganizerSpaceGenerateSeatsView.as_view(), name="organizer-space-generate-seats"),
+    path("organizer/venues/<int:venue_id>/spaces/<int:space_id>/seats/category/", OrganizerSpaceBulkAssignCategoryView.as_view(), name="organizer-space-assign-seat-category"),
+    path("organizer/venue-spaces/availability/", OrganizerVenueSpaceAvailabilityView.as_view(), name="organizer-venue-space-availability"),
     
     # Phase 2: Organizer Applications
     path("organizer/apply/", OrganizerApplicationCreateView.as_view(), name="organizer-apply"),

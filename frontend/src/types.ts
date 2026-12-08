@@ -13,6 +13,25 @@ export interface Venue {
   name: string
   address: string
   city: string
+  seat_count?: number
+  space_count?: number
+}
+
+export interface VenueSpace {
+  id: number
+  venue: number
+  name: string
+  capacity: number
+  is_active: boolean
+}
+
+export interface VenueSeat {
+  id: number
+  venue: number
+  space: number | null
+  row: string
+  number: number
+  category?: string
 }
 
 export interface EventSeat {
@@ -23,8 +42,10 @@ export interface EventSeat {
   seat_number: number
   ticket_tier: number
   ticket_tier_name: string
+  category?: string
   price: string
   availability_status: 'available' | 'held' | 'sold'
+  session_id?: number
 }
 
 export interface BookingItem {

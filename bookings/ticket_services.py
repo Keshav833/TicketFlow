@@ -62,6 +62,8 @@ def generate_tickets(booking_id):
 
     tickets = []
 
+    from bookings.models import SessionBookingItem
+
     booking_items = BookingItem.objects.filter(
         booking=booking
     )
@@ -71,6 +73,24 @@ def generate_tickets(booking_id):
             booking_item=item,
             defaults={
                 "ticket_number": f"TKT-{item.id}-{booking.id}",
+            },
+        )
+
+        # Generate QR only when it doesn't already exist.
+        if not ticket.qr_code:
+            generate_ticket_qr(ticket)
+
+        tickets.append(ticket)
+
+    session_items = SessionBookingItem.objects.filter(
+        booking=booking
+    )
+
+    for s_item in session_items:
+        ticket, created = Ticket.objects.get_or_create(
+            session_booking_item=s_item,
+            defaults={
+                "ticket_number": f"TKT-S{s_item.id}-{booking.id}",
             },
         )
 
@@ -504,14 +524,23 @@ def customer_visible_tickets(user):
     if not getattr(user, "is_authenticated", False):
         return Ticket.objects.none()
 
+    from django.db.models import Q
+
     succeeded_payment = Payment.objects.filter(
-        booking_id=OuterRef("booking_item__booking_id"),
+        Q(booking_id=OuterRef("booking_item__booking_id"))
+        | Q(booking_id=OuterRef("session_booking_item__booking_id")),
         status=Payment.Status.SUCCEEDED,
     )
     return (
         Ticket.objects.filter(
-            booking_item__booking__user=user,
-            booking_item__booking__status=Booking.Status.CONFIRMED,
+            Q(
+                booking_item__booking__user=user,
+                booking_item__booking__status=Booking.Status.CONFIRMED,
+            )
+            | Q(
+                session_booking_item__booking__user=user,
+                session_booking_item__booking__status=Booking.Status.CONFIRMED,
+            )
         )
         .filter(Exists(succeeded_payment))
         .select_related(

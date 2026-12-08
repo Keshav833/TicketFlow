@@ -1,13 +1,19 @@
 ﻿import { useEffect, useState } from 'react'
 import { useAuth } from '../../auth/AuthProvider'
 import { LoadingState, ErrorState } from '../../components/Feedback'
-import { Plus, TrendingUp, Ticket, AlertCircle, Users, DollarSign, BarChart3, Calendar } from 'lucide-react'
+import { Plus, TrendingUp, Ticket, Users, DollarSign, BarChart3, Calendar, Building2 } from 'lucide-react'
 import type { OrganizerDashboardStats, OrganizerEvent } from '../../types/dashboards'
 import OrganizerEventList from '../../components/dashboards/OrganizerEventList'
 import OrganizerEventForm from '../../components/dashboards/OrganizerEventForm'
+import OrganizerVenues from '../../components/dashboards/OrganizerVenues'
 import { api } from '../../api'
 
-type TabType = 'overview' | 'events' | 'create'
+type TabType = 'overview' | 'events' | 'venues' | 'create'
+
+function safeNum(value: unknown): number {
+  const num = Number(value)
+  return Number.isFinite(num) ? num : 0
+}
 
 export default function OrganizerDashboard() {
   const { user } = useAuth()
@@ -74,6 +80,7 @@ export default function OrganizerDashboard() {
             [
               { id: 'overview' as TabType, label: 'Overview', icon: TrendingUp },
               { id: 'events' as TabType, label: 'My Events', icon: Ticket },
+              { id: 'venues' as TabType, label: 'My Venues', icon: Building2 },
               { id: 'create' as TabType, label: 'Create Event', icon: Plus },
             ] as const
           ).map(({ id, label, icon: Icon }) => (
@@ -97,6 +104,7 @@ export default function OrganizerDashboard() {
             <>
               {activeTab === 'overview' && stats && <OverviewTab data={stats} />}
               {activeTab === 'events' && <OrganizerEventList events={events} onEventUpdate={fetchEvents} />}
+              {activeTab === 'venues' && <OrganizerVenues />}
               {activeTab === 'create' && <OrganizerEventForm onEventCreated={fetchEvents} />}
             </>
           )}
@@ -107,8 +115,21 @@ export default function OrganizerDashboard() {
 }
 
 function OverviewTab({ data }: { data: OrganizerDashboardStats }) {
-  const totalSeats = data.total_seats_available + data.total_seats_sold + data.total_seats_held
-  const soldPercentage = totalSeats > 0 ? Math.round((data.total_seats_sold / totalSeats) * 100) : 0
+  const seatsAvailable = safeNum(data.total_seats_available)
+  const seatsSold = safeNum(data.total_seats_sold)
+  const seatsHeld = safeNum(data.total_seats_held)
+  const totalSeats = seatsAvailable + seatsSold + seatsHeld
+  const soldPercentage = totalSeats > 0 ? Math.round((seatsSold / totalSeats) * 100) : 0
+
+  const totalEvents = safeNum(data.total_events)
+  const upcomingEvents = safeNum(data.upcoming_events)
+  const pastEvents = safeNum(data.past_events)
+  const cancelledEvents = safeNum(data.cancelled_events)
+  const totalBookings = safeNum(data.total_bookings)
+  const totalTicketsSold = safeNum(data.total_tickets_sold)
+  const totalRevenue = safeNum(data.total_revenue).toFixed(2)
+  const pendingAmount = safeNum(data.pending_amount).toFixed(2)
+  const avgTicketsPerEvent = totalEvents > 0 ? Math.round(totalTicketsSold / totalEvents) : 0
 
   return (
     <div className="dashboard-overview">
@@ -116,25 +137,25 @@ function OverviewTab({ data }: { data: OrganizerDashboardStats }) {
       <div className="stats-grid">
         <StatCard 
           label="Total Events" 
-          value={data.total_events} 
+          value={totalEvents} 
           icon={<Calendar size={22} />}
           color="purple"
         />
         <StatCard 
           label="Upcoming Events" 
-          value={data.upcoming_events} 
+          value={upcomingEvents} 
           icon={<BarChart3 size={22} />}
           color="blue"
         />
         <StatCard 
           label="Total Revenue" 
-          value={`$${data.total_revenue}`} 
+          value={`$${totalRevenue}`} 
           icon={<DollarSign size={22} />}
           color="green"
         />
         <StatCard 
           label="Tickets Sold" 
-          value={data.total_tickets_sold} 
+          value={totalTicketsSold} 
           icon={<Users size={22} />}
           color="orange"
         />
@@ -149,10 +170,10 @@ function OverviewTab({ data }: { data: OrganizerDashboardStats }) {
             <h3>Events Overview</h3>
           </div>
           <div className="stat-detail-body">
-            <StatRow label="Total Events" value={data.total_events} />
-            <StatRow label="Upcoming" value={data.upcoming_events} highlight="accent" />
-            <StatRow label="Past Events" value={data.past_events} />
-            <StatRow label="Cancelled" value={data.cancelled_events} highlight="muted" />
+            <StatRow label="Total Events" value={totalEvents} />
+            <StatRow label="Upcoming" value={upcomingEvents} highlight="accent" />
+            <StatRow label="Past Events" value={pastEvents} />
+            <StatRow label="Cancelled" value={cancelledEvents} highlight="muted" />
           </div>
         </div>
 
@@ -163,9 +184,9 @@ function OverviewTab({ data }: { data: OrganizerDashboardStats }) {
             <h3>Revenue & Bookings</h3>
           </div>
           <div className="stat-detail-body">
-            <StatRow label="Total Bookings" value={data.total_bookings} />
-            <StatRow label="Total Revenue" value={`$${data.total_revenue}`} highlight="success" />
-            <StatRow label="Pending Amount" value={`$${data.pending_amount}`} highlight="warning" />
+            <StatRow label="Total Bookings" value={totalBookings} />
+            <StatRow label="Total Revenue" value={`$${totalRevenue}`} highlight="success" />
+            <StatRow label="Pending Amount" value={`$${pendingAmount}`} highlight="warning" />
           </div>
         </div>
 
@@ -177,9 +198,9 @@ function OverviewTab({ data }: { data: OrganizerDashboardStats }) {
           </div>
           <div className="stat-detail-body">
             <StatRow label="Total Seats" value={totalSeats} />
-            <StatRow label="Available" value={data.total_seats_available} highlight="success" />
-            <StatRow label="Held" value={data.total_seats_held} highlight="warning" />
-            <StatRow label="Sold" value={data.total_seats_sold} highlight="accent" />
+            <StatRow label="Available" value={seatsAvailable} highlight="success" />
+            <StatRow label="Held" value={seatsHeld} highlight="warning" />
+            <StatRow label="Sold" value={seatsSold} highlight="accent" />
             {totalSeats > 0 && (
               <div className="stat-progress">
                 <div className="stat-progress-bar">
@@ -198,10 +219,10 @@ function OverviewTab({ data }: { data: OrganizerDashboardStats }) {
             <h3>Ticket Sales</h3>
           </div>
           <div className="stat-detail-body">
-            <StatRow label="Total Tickets Sold" value={data.total_tickets_sold} highlight="accent" />
+            <StatRow label="Total Tickets Sold" value={totalTicketsSold} highlight="accent" />
             <div className="stat-insight">
               <span>Average per event</span>
-              <strong>{Math.round(data.total_tickets_sold / Math.max(data.total_events, 1))}</strong>
+              <strong>{avgTicketsPerEvent}</strong>
             </div>
           </div>
         </div>

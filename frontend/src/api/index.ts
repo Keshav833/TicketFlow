@@ -12,6 +12,8 @@ import type {
   TokenPair,
   User,
   Venue,
+  VenueSpace,
+  VenueSeat,
 } from '../types'
 
 export interface EventQuery {
@@ -43,6 +45,16 @@ export const api = {
     apiClient.get<Paginated<Venue>>('/venues/', config),
   venue: (id: number, config?: AxiosRequestConfig) =>
     apiClient.get<Venue>(`/venues/${id}/`, config),
+  listVenueSpaces: (venueId: number, config?: AxiosRequestConfig) =>
+    apiClient.get<Paginated<VenueSpace> | VenueSpace[]>('/venue-spaces/', {
+      ...config,
+      params: { venue: venueId, ...(config?.params || {}) },
+    }),
+  listVenueSeats: (venueId: number, spaceId?: number, config?: AxiosRequestConfig) =>
+    apiClient.get<Paginated<VenueSeat> | VenueSeat[]>(`/venues/${venueId}/seats/`, {
+      ...config,
+      params: { ...(spaceId ? { space: spaceId } : {}), ...(config?.params || {}) },
+    }),
   eventSeats: (eventId: number, page: number, config?: AxiosRequestConfig) =>
     apiClient.get<Paginated<EventSeat>>(`/events/${eventId}/seats/`, {
       ...config,
@@ -52,6 +64,11 @@ export const api = {
     apiClient.post<Booking>('/bookings/holds/', {
       event_id: eventId,
       event_seat_ids: eventSeatIds,
+    }),
+  createSessionHold: (sessionId: number, sessionSeatIds: number[]) =>
+    apiClient.post<Booking>('/bookings/session-holds/', {
+      session_id: sessionId,
+      session_seat_ids: sessionSeatIds,
     }),
   bookings: (config?: AxiosRequestConfig) =>
     apiClient.get<Paginated<Booking>>('/bookings/', config),
@@ -96,6 +113,53 @@ export const api = {
     apiClient.get('/organizer/events/'),
   createOrganizerEvent: (data: any) =>
     apiClient.post('/organizer/events/create/', data),
+  listOrganizerVenues: () =>
+    apiClient.get<Paginated<Venue> | Venue[]>('/organizer/venues/'),
+  createOrganizerVenue: (data: { name: string; address: string; city: string }) =>
+    apiClient.post<Venue>('/organizer/venues/', data),
+  updateOrganizerVenue: (venueId: number, data: Partial<{ name: string; address: string; city: string }>) =>
+    apiClient.patch<Venue>(`/organizer/venues/${venueId}/`, data),
+  createOrganizerVenueSpace: (venueId: number, data: { name: string; capacity: number; is_active?: boolean }) =>
+    apiClient.post<VenueSpace>(`/organizer/venues/${venueId}/spaces/`, data),
+  updateOrganizerVenueSpace: (venueId: number, spaceId: number, data: Partial<{ name: string; capacity: number; is_active: boolean }>) =>
+    apiClient.patch<VenueSpace>(`/organizer/venues/${venueId}/spaces/${spaceId}/`, data),
+  generateSpaceSeats: (
+    venueId: number,
+    spaceId: number,
+    data: { rows: number; seats_per_row: number; start_row?: string; start_number?: number; category?: string }
+  ) =>
+    apiClient.post<{ created_count: number; total_space_seats: number }>(
+      `/organizer/venues/${venueId}/spaces/${spaceId}/generate-seats/`,
+      data
+    ),
+  assignSpaceSeatCategory: (
+    venueId: number,
+    spaceId: number,
+    data: { seat_ids: number[]; category: string }
+  ) =>
+    apiClient.patch<{ updated_count: number; category: string }>(
+      `/organizer/venues/${venueId}/spaces/${spaceId}/seats/category/`,
+      data
+    ),
+  checkVenueSpaceAvailability: (venueId: number, startsAt: string, endsAt: string) =>
+    apiClient.get<
+      Array<{
+        id: number
+        name: string
+        capacity: number
+        is_available: boolean
+        conflicts: Array<{
+          session_id: number
+          event_id: number
+          event_name: string
+          starts_at: string
+          ends_at: string
+          status: string
+        }>
+      }>
+    >('/organizer/venue-spaces/availability/', {
+      params: { venue_id: venueId, starts_at: startsAt, ends_at: endsAt },
+    }),
 
   // Admin endpoints
   adminStats: () =>
