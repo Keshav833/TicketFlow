@@ -30,6 +30,12 @@ from .views import (
     EventStaffListView,
     EventStaffRevokeView,
 )
+from .buyer_attendee_views import (
+    EventDashboardStatsView,
+    EventBuyersListView,
+    EventBuyerDetailView,
+    EventAttendeesListView,
+)
 
 router = DefaultRouter()
 router.register("events", EventViewSet, basename="event")
@@ -75,6 +81,12 @@ urlpatterns = [
     path("staff/accept-invite/", EventStaffAcceptInviteView.as_view(), name="staff-accept-invite"),
     path("events/<int:event_id>/staff/", EventStaffListView.as_view(), name="staff-list"),
     path("events/<int:event_id>/staff/<int:staff_id>/revoke/", EventStaffRevokeView.as_view(), name="staff-revoke"),
-    
+
+    # Buyer & Attendee Management
+    path("organizer/events/<int:event_id>/dashboard/stats/", EventDashboardStatsView.as_view(), name="event-dashboard-stats"),
+    path("organizer/events/<int:event_id>/buyers/", EventBuyersListView.as_view(), name="event-buyers-list"),
+    path("organizer/events/<int:event_id>/buyers/<int:buyer_id>/", EventBuyerDetailView.as_view(), name="event-buyer-detail"),
+    path("organizer/events/<int:event_id>/attendees/", EventAttendeesListView.as_view(), name="event-attendees-list"),
+
     path("", include(router.urls)),
 ]

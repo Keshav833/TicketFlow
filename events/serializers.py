@@ -15,10 +15,62 @@ from decimal import Decimal
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
-from bookings.models import SessionSeat
+from django.db.models import Count, Exists, OuterRef, Q
+from django.utils import timezone
+from bookings.models import Booking, BookingItem, Hold, SessionSeat
 
 
 User = get_user_model()
+
+
+def event_seat_counts(event):
+    """Compute sellable-seat inventory for an event across legacy and session-based seats."""
+    cached = getattr(event, "_seat_counts", None)
+    if cached is not None:
+        return cached
+
+    legacy = (
+        EventSeat.objects.filter(event=event)
+        .annotate(
+            is_sold=Exists(
+                BookingItem.objects.filter(
+                    event_seat_id=OuterRef("pk"),
+                    booking__status=Booking.Status.CONFIRMED,
+                )
+            ),
+            has_active_hold=Exists(
+                Hold.objects.filter(
+                    event_seat_id=OuterRef("pk"),
+                    status=Hold.Status.ACTIVE,
+                    expires_at__gt=timezone.now(),
+                )
+            ),
+        )
+        .aggregate(
+            total=Count("id"),
+            sold=Count("id", filter=Q(is_sold=True)),
+            held=Count("id", filter=Q(is_sold=False, has_active_hold=True)),
+        )
+    )
+    session = SessionSeat.objects.filter(session__event=event).aggregate(
+        total=Count("id"),
+        sold=Count("id", filter=Q(status=SessionSeat.Status.SOLD)),
+        held=Count("id", filter=Q(status=SessionSeat.Status.HELD)),
+    )
+
+    total = (legacy["total"] or 0) + (session["total"] or 0)
+    sold = (legacy["sold"] or 0) + (session["sold"] or 0)
+    held = (legacy["held"] or 0) + (session["held"] or 0)
+
+    cached = {
+        "total_seats": total,
+        "available_seats": total - sold - held,
+        "held_seats": held,
+        "sold_seats": sold,
+        "cancelled_seats": 0,
+    }
+    event._seat_counts = cached
+    return cached
 
 
 class VenueSerializer(serializers.ModelSerializer):
@@ -96,6 +148,11 @@ class EventDetailSerializer(serializers.ModelSerializer):
         choices=Event.Status.choices,
         read_only=True,
     )
+    total_seats = serializers.SerializerMethodField()
+    available_seats = serializers.SerializerMethodField()
+    held_seats = serializers.SerializerMethodField()
+    sold_seats = serializers.SerializerMethodField()
+    cancelled_seats = serializers.SerializerMethodField()
 
     class Meta:
         model = Event
@@ -110,10 +167,33 @@ class EventDetailSerializer(serializers.ModelSerializer):
             'ends_at',
             'status',
             'ticket_tiers',
+            'total_seats',
+            'available_seats',
+            'held_seats',
+            'sold_seats',
+            'cancelled_seats',
             'created_at',
             'updated_at',
         ]
         read_only_fields = ['id', 'organizer', 'organizer_name', 'ticket_tiers', 'created_at', 'updated_at']
+
+    def _seat_counts(self, obj):
+        return event_seat_counts(obj)
+
+    def get_total_seats(self, obj):
+        return self._seat_counts(obj)["total_seats"]
+
+    def get_available_seats(self, obj):
+        return self._seat_counts(obj)["available_seats"]
+
+    def get_held_seats(self, obj):
+        return self._seat_counts(obj)["held_seats"]
+
+    def get_sold_seats(self, obj):
+        return self._seat_counts(obj)["sold_seats"]
+
+    def get_cancelled_seats(self, obj):
+        return self._seat_counts(obj)["cancelled_seats"]
 
 
 class EventListSerializer(serializers.ModelSerializer):

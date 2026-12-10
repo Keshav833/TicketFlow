@@ -16,6 +16,7 @@ import AdminDashboard from './pages/admin/AdminDashboard'
 import AdminDashboardEnhanced from './pages/admin/AdminDashboardEnhanced'
 import OrganizerDashboard from './pages/organizer/OrganizerDashboard'
 import OrganizerDashboardEnhanced from './pages/organizer/OrganizerDashboardEnhanced'
+import EventManagementDashboard from './pages/organizer/EventManagementDashboard'
 import StaffScanner from './pages/staff/StaffScanner'
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
@@ -93,6 +94,9 @@ export function App() {
           } />
           <Route path="organizer" element={
             <ProtectedRoute><OrganizerDashboard /></ProtectedRoute>
+          } />
+          <Route path="organizer/events/:eventId" element={
+            <ProtectedRoute><EventManagementDashboard /></ProtectedRoute>
           } />
           <Route path="staff/scanner" element={
             <ProtectedRoute><StaffScanner /></ProtectedRoute>

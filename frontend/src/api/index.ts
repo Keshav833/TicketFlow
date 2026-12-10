@@ -131,6 +131,18 @@ export const api = {
     apiClient.get('/organizer/dashboard/stats/'),
   organizerEvents: () =>
     apiClient.get('/organizer/events/'),
+  organizerEvent: (eventId: number) =>
+    apiClient.get(`/organizer/events/${eventId}/`),
+  eventSessions: (eventId: number) =>
+    apiClient.get(`/events/${eventId}/sessions/`),
+  eventDashboardStats: (eventId: number) =>
+    apiClient.get(`/organizer/events/${eventId}/dashboard/stats/`),
+  eventBuyers: (eventId: number, params?: { search?: string; session?: number; payment_status?: string; booking_date_from?: string; booking_date_to?: string; check_in_status?: string; page?: number; page_size?: number; export?: string }) =>
+    apiClient.get(`/organizer/events/${eventId}/buyers/`, { params }),
+  eventBuyerDetail: (eventId: number, buyerId: number) =>
+    apiClient.get(`/organizer/events/${eventId}/buyers/${buyerId}/`),
+  eventAttendees: (eventId: number, params?: { search?: string; session?: number; check_in_status?: string; page?: number; page_size?: number }) =>
+    apiClient.get(`/organizer/events/${eventId}/attendees/`, { params }),
   createOrganizerEvent: (data: any) =>
     apiClient.post('/organizer/events/create/', data),
   listOrganizerVenues: () =>

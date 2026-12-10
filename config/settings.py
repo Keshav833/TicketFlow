@@ -370,31 +370,45 @@ STORAGES = {
 }
 
 
-_email_backend = os.getenv(
-    "EMAIL_BACKEND",
-    "django.core.mail.backends.console.EmailBackend",
+_sendgrid_api_key = os.getenv("SENDGRID_API_KEY", "").strip()
+
+# Default to SendGrid SMTP when an API key is available; fall back to the
+# console backend so local development never accidentally sends real email.
+_email_backend = os.getenv("EMAIL_BACKEND") or (
+    "django.core.mail.backends.smtp.EmailBackend"
+    if _sendgrid_api_key
+    else "django.core.mail.backends.console.EmailBackend"
 )
 _email_options = {}
 if _email_backend == "django.core.mail.backends.smtp.EmailBackend":
-    _email_options = {
-        "host": os.getenv("EMAIL_HOST", "localhost"),
-        "port": int(os.getenv("EMAIL_PORT", "25")),
-        "username": os.getenv("EMAIL_HOST_USER", ""),
-        "password": os.getenv("EMAIL_HOST_PASSWORD", ""),
-        "use_tls": _env_bool("EMAIL_USE_TLS", False),
-        "use_ssl": _env_bool("EMAIL_USE_SSL", False),
-        "timeout": int(os.getenv("EMAIL_TIMEOUT", "10")),
-    }
+    if _sendgrid_api_key:
+        _email_options = {
+            "host": "smtp.sendgrid.net",
+            "port": 587,
+            "username": "apikey",
+            "password": _sendgrid_api_key,
+            "use_tls": True,
+            "timeout": int(os.getenv("EMAIL_TIMEOUT", "10")),
+        }
+    else:
+        _email_options = {
+            "host": os.getenv("EMAIL_HOST", "localhost"),
+            "port": int(os.getenv("EMAIL_PORT", "25")),
+            "username": os.getenv("EMAIL_HOST_USER", ""),
+            "password": os.getenv("EMAIL_HOST_PASSWORD", ""),
+            "use_tls": _env_bool("EMAIL_USE_TLS", False),
+            "use_ssl": _env_bool("EMAIL_USE_SSL", False),
+            "timeout": int(os.getenv("EMAIL_TIMEOUT", "10")),
+        }
 
 # Email configuration (Django 6.1+)
 MAILERS = {
     "default": {
-        "BACKEND": os.getenv(
-            "EMAIL_BACKEND",
-            "django.core.mail.backends.console.EmailBackend",
-        ),
+        "BACKEND": _email_backend,
     }
 }
+if _email_options:
+    MAILERS["default"]["OPTIONS"] = _email_options
 DEFAULT_FROM_EMAIL = os.getenv(
     "DEFAULT_FROM_EMAIL",
     "TicketFlow <no-reply@ticketflow.com>",

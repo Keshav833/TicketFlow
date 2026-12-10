@@ -103,20 +103,48 @@ export interface SystemHealth {
 }
 
 // Organizer Dashboard Types
+export interface OrganizerEventVenue {
+  id: number
+  name: string
+  address: string
+  city: string
+  seat_count: number
+  space_count: number
+}
+
 export interface OrganizerEvent {
   id: number
   name: string
-  venue: number
-  venue_name: string
-  status: 'draft' | 'published' | 'cancelled'
+  description?: string
+  venue: OrganizerEventVenue
+  organizer: number
+  organizer_name: string
+  status: 'draft' | 'pending_review' | 'published' | 'rejected' | 'completed' | 'cancelled'
   starts_at: string
   ends_at: string
+  ticket_tiers?: Array<{ id: number; name: string; price: string }>
   total_seats: number
   available_seats: number
   held_seats: number
   sold_seats: number
   cancelled_seats: number
   created_at: string
+  updated_at?: string
+}
+
+export interface EventSessionRecord {
+  id: number
+  starts_at: string
+  ends_at: string
+  status: string
+  seating_mode: string
+  space: {
+    id: number
+    venue: number
+    name: string
+    capacity: number
+    is_active: boolean
+  }
 }
 
 export interface OrganizerDashboardStats {
@@ -345,4 +373,98 @@ export interface AdminAuditLogEntry {
   target_id: number
   metadata: Record<string, any>
   timestamp: string
+}
+
+// Event Dashboard Stats
+export interface EventDashboardStats {
+  total_bookings: number
+  unique_buyers: number
+  tickets_sold: number
+  successful_revenue: string
+  pending_payments: string
+  refunded_bookings: number
+  checked_in_tickets: number
+}
+
+// Event Buyers
+export interface EventBuyer {
+  buyer_id: number
+  buyer_name: string
+  email: string
+  phone: string
+  booking_id: number
+  booking_date: string
+  tickets_purchased: number
+  ticket_categories: string[]
+  seat_numbers: string[]
+  total_amount: string
+  payment_status: string | null
+  check_in_summary: string
+}
+
+export interface EventBuyersListResponse {
+  count: number
+  next: string | null
+  previous: string | null
+  results: EventBuyer[]
+}
+
+export interface EventAttendeesListResponse {
+  count: number
+  next: string | null
+  previous: string | null
+  results: EventAttendee[]
+}
+
+export interface EventBuyerDetail {
+  buyer_details: {
+    buyer_id: number
+    buyer_name: string
+    email: string
+    phone: string
+  }
+  bookings: Array<{
+    booking_id: number
+    booking_date: string
+    event_sessions: string[]
+    ticket_quantities: number
+    ticket_categories: string[]
+    seat_numbers: string[]
+    total_amount: string
+    payment_details: {
+      status: string
+      provider_reference: string | null
+      amount_paid: string
+      created_at: string
+    } | null
+    refund_details: {
+      status: string
+      amount: string
+      processed_at: string | null
+    } | null
+    ticket_details: Array<{
+      ticket_id: number
+      ticket_number: string
+      qr_status: string
+      category: string
+      seat: string
+      check_in_status: string
+      check_in_timestamp: string | null
+    }>
+  }>
+}
+
+// Event Attendees
+export interface EventAttendee {
+  ticket_id: number
+  ticket_number: string
+  attendee_name: string
+  buyer_name: string
+  buyer_email: string
+  booking_id: number
+  session: string | null
+  seat: string
+  check_in_status: string
+  check_in_timestamp: string | null
+  qr_verification_status: string
 }
